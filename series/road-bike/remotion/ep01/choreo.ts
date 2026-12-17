@@ -773,7 +773,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   for (let t = tzTick0; t < tickEnd; t += FPS * lerp(0.12, 0.18, prog(t, tzTick0, tickEnd))) ticks.push(Math.round(t));
   const tickPawl = (m: number): { j: number; tooth: number } => {
     const j = (PAWLS - ((m + 1) % PAWLS)) % PAWLS; // the pawl that is lined up with a tooth after m+1 steps of 1/3 tooth
-    return { j, tooth: ((m + 1 + j) / PAWLS + 6 * j) % RATCHET_TEETH };
+    return { j, tooth: ((m + 1 + j) / PAWLS + (RATCHET_TEETH / PAWLS) * j) % RATCHET_TEETH };
   };
   const ratchetAt = (f: number): NonNullable<FrameState["ratchet"]> => {
     let k = 0;
@@ -924,6 +924,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     top?: number;
     /** Fraction of the frame height the subject box ends at (default: the bible stage zone's bottom, 0.66): a smaller value keeps the subject clear of the brand closer pill. */
     bottom?: number;
+    /** A deep dive to a point: the look-at point follows the distance travelled (the destination never drifts out of frame on the way). */
+    panLead?: boolean;
   }
   const bikeShot = (pts: Vec3[]) => (f: number): Vec3[] => pts.map((p) => toWorld(p, f));
   /** The push beat: the modern bike (Ghost, stepped aside) and the high-wheeler at its giant size (a little over, for the pop): static, so the camera never breathes with the growth. */
@@ -963,7 +965,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     return [...b, [left, 0, -2], [left, 0, 2], [right, 0, 0]];
   };
   /** The teaser's end framing: the hub (radius 4.5 cm): the ratchet ring inside it fills the frame above the closer; the CTA + pill sit below. */
-  const HUB_END: Vec3[] = [...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 45, 0), ...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 45, 40)];
+  const HUB_END: Vec3[] = [...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 40, 0), ...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 40, 40)];
   // Every shot is the AT (arrival) of a move that starts earlier: the move takes at least `move` seconds, and at least what the bible
   // look.camera limits need (see movePlan); it is written against the spoken words, and the pauses of the paced narration are where the
   // camera holds still. Arrival times sit on the word the shot is about; a long dolly / orbit therefore starts in the pause before it.
@@ -979,7 +981,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     { at: rel("chain", 2.7), move: 3.2, pts: bikeShot(DRIVETRAIN_POINTS), az: -10, el: 10, drift: 2, fill: 0.95 },
     // ratio: the camera HOLDS the drivetrain (chain beat's shot) while the "50 TEETH" / "11 TEETH" callouts are up (both the chainring and the cog inside the stage zone),
     // then the slow pull-back to the whole bike with the ruler starts when they leave (on "Every pedal turn") and counts the turns
-    { at: c.ratioEvery + sec(4.4), move: 4.1, pts: rulerPts, az: 34, el: 14, fill: 0.95 },
+    { at: c.ratioEvery + sec(4.4), move: 4.1, pts: rulerPts, az: 34, el: 14, fill: 0.95, panLead: true },
     // the camera rides along with the bike, then settles on the slope (the climb must read: the road is still, the bike moves up it)
     { at: rel("problem-hill", 2.7), move: 3.5, pts: hillPts, az: -9, el: 8, fill: 1.0 },
     // cassette: starts pushing in on the hub when the bike has stalled, in the silence after "stop."
@@ -996,7 +998,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     // payoff: pull back from the caliper to the whole bike (starts a beat into the payoff beat)
     { at: rel("payoff", 2.6), move: 2.6, pts: bikeShot(BIKE_POINTS), az: -6, el: 12, fill: 0.9 },
     // teaser: ONE smooth dive from the payoff's whole bike to the rear hub (the wheel coasts, the question is asked); it eases to rest just as the brand closer arrives
-    { at: B("teaser").startFrame + sec(4.3), move: 4.4, pts: bikeShot(HUB_END), az: -24, el: 9, fill: 0.95, bottom: 0.45 },
+    { at: B("teaser").startFrame + sec(5.3), move: 5.2, pts: bikeShot(HUB_END), az: -24, el: 9, fill: 0.95, top: 0.12, bottom: 0.48, panLead: true },
   ];
 
   // ---- Camera comfort: every move is eased in and out and never faster than the bible look.camera limits --------------------------------
@@ -1068,7 +1070,10 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
         // dolly: the distance is interpolated geometrically (a linear distance would start a far pull-back with a huge on-screen zoom speed); the
         // look-at point travels in proportion to the on-screen zoom (1/distance); azimuth and elevation stay eased-linear
         const d = a.distance * Math.pow(orbit.distance / a.distance, e);
-        const w = Math.abs(1 / orbit.distance - 1 / a.distance) < 1e-9 ? e : (1 / d - 1 / a.distance) / (1 / orbit.distance - 1 / a.distance);
+        let w = Math.abs(1 / orbit.distance - 1 / a.distance) < 1e-9 ? e : (1 / d - 1 / a.distance) / (1 / orbit.distance - 1 / a.distance);
+        // panLead (a deep dive to a point): the look-at point travels in proportion to the DISTANCE covered, so the destination only ever moves towards the screen centre
+        // (with the 1/distance weighting the pan comes last and the destination swings far out of frame first)
+        if (cur.panLead && Math.abs(orbit.distance - a.distance) > 1e-9) w = (a.distance - d) / (a.distance - orbit.distance);
         orbit = { ...lin, distance: d, target: [0, 1, 2].map((i) => a.target[i] + (orbit.target[i] - a.target[i]) * w) as [number, number, number] };
       }
     }

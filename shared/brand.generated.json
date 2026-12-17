@@ -31,9 +31,8 @@
       "a": "Every part has a reason.",
       "b": "See how it works."
     },
-    "slot_y": 0.56,
-    "line_gap_px": 22,
-    "line_height": 1.1,
+    "slot_y": 0.64,
+    "line_gap_px": 18,
     "enter": {
       "rise_frac": 0.04,
       "scale_from": 0.92,
@@ -41,38 +40,46 @@
       "stagger_s": 0.45
     },
     "tagline": {
-      "size_px": 64,
+      "family": "Chakra Petch",
+      "size_px": 80,
       "weight": 700,
       "color": "#FFFFFF",
       "tracking_em": 0.01,
       "shadow": "0 4px 18px rgba(0,0,0,0.65), 0 2px 3px rgba(0,0,0,0.8)",
-      "opacity": 1
+      "opacity": 1,
+      "line_height": 1.1,
+      "max_width": 0.8
     },
     "cta": {
-      "size_px": 74,
-      "weight": 700,
+      "family": "Montserrat",
+      "size_px": 112,
+      "weight": 900,
       "color": "#FFFFFF",
-      "tracking_em": 0.03,
-      "shadow": "0 4px 18px rgba(0,0,0,0.65), 0 2px 3px rgba(0,0,0,0.8)",
+      "tracking_em": 0.01,
+      "shadow": "0 5px 22px rgba(0,0,0,0.7), 0 2px 4px rgba(0,0,0,0.85)",
       "opacity": 1,
+      "line_height": 1.05,
       "max_width": 0.9
     },
     "handle": {
-      "size_px": 44,
+      "family": "Chakra Petch",
+      "size_px": 48,
       "weight": 600,
       "color": "#E6EEF8",
       "tracking_em": 0.02,
       "shadow": "0 3px 12px rgba(0,0,0,0.6)",
-      "opacity": 0.85
+      "opacity": 0.85,
+      "line_height": 1.1,
+      "max_width": 0.94
     },
     "scrim": {
       "from_y": 0.42,
-      "full_y": 0.54,
+      "full_y": 0.52,
       "max_opacity": 0.62
     },
     "sfx": {
       "file": "sfx/closer_land.wav",
-      "volume": 0.12
+      "volume": 0.21
     }
   }
 }

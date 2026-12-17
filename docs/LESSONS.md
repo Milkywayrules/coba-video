@@ -23,6 +23,13 @@ Newest first. Each lesson says what happened and the rule we now follow (and whe
 - The "first pedal bikes" gag put pedals and a giant wheel on the modern frame: physically incoherent. **Rule:** a historical object is its own asset (`bike/HighWheeler.tsx`) and the current build steps back as Ghost; never deform the modern bike into it.
 - A drivetrain shown without its chain looks wrong: show the chain as Ghost (context) when it is not the subject.
 - A teaser that opens on a wide all-ghost bike with a tiny marker is weak. Continue from the payoff's solid bike and dive smoothly to the target. A floating marker was rejected too ("floating is not an AHA"): the teaser is a reveal instead, an x-ray cutaway (hub + cassette turn Ghost, the hidden ratchet and pawls appear inside, teeth light teal with a self-generated tick each). Ghost the spokes there: coasting spokes smear into streaks in a close-up.
+### Round 10 (v004 review)
+- A swap of two objects in the same spot (high-wheeler over a Ghost bike) reads as confusion. **Rule:** hide the first object completely, let the new one ROLL IN along the road (wheel spin follows the distance), stand alone, then roll out as the first returns. No drops from the air.
+- A cutaway must read at a glance: pawls INSIDE a clean round ratchet ring (never sticking out like spikes), unlit teeth dark teal, lit teeth bright teal. The reveal should fill the frame (give the camera a taller stage rect via `top` / `bottom`), but the dive speed limit decides how close it can get in time.
+- A deep dive to a point (shot option `panLead`) must lead with the pan: with the default weighting the destination swings out of frame first and returns only at the end. The same option keeps the bike in frame during the ratio pull-back.
+- The closer is the headline: tagline ~80 px, CTA in the caption font (Montserrat 900) ~112 px on two lines, handle 48 px; the layout measures the line count (`measureText`) so the stack stays centred.
+- SFX levels are measured, not guessed: ffmpeg `astats` on the final mix (voice peak about -3 dBFS); ticks and tocks sit 12-15 dB below it.
+
 - Ghost is a tool, not a pattern: any parts, any sequence (A->B->A, A->B->C->D...), only when it serves the explanation (GLOSSARY, bible `ghost.focus_rule`).
 
 ### Look

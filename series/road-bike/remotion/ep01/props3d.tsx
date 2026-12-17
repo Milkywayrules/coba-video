@@ -76,70 +76,58 @@ export const Sparks: React.FC<SparksProps> = ({ t, position }) => {
   );
 };
 
-export const RATCHET_TEETH = 18;
+export const RATCHET_TEETH = 24;
 /** Pitch of the ratchet teeth (rad). */
 export const RATCHET_STEP = (Math.PI * 2) / RATCHET_TEETH;
 /** Number of spring pawls riding the ratchet ring. */
 export const PAWLS = 3;
-/** Ratchet ring (a simplified freehub: outward saw teeth), world units (1 = 100 mm). Smaller than the 11T cog (tip radius ~0.25) and than the freehub body (radius 0.165). */
-const R_HOLE = 0.065;
-const R_BODY = 0.105;
-const R_ROOT = 0.118;
-const R_TIP = 0.16;
+/**
+ * The ratchet (a simplified freehub cutaway), world units (1 = 100 mm): a clean ROUND ring with fine saw teeth on its INSIDE, and the three short spring-loaded pawls sit INSIDE it
+ * (on a small carrier hub between the axle and the ring), each tilted so its tip leans on the teeth. Nothing sticks out of the ring: it fits in the freehub body (radius 0.165).
+ */
+const R_OUT = 0.15; // ring outside (a clean circle)
+const R_ROOT = 0.118; // tooth roots (the ring wall is R_ROOT..R_OUT)
+const R_TIP = 0.097; // tooth tips
+const R_CARRIER = 0.068; // the pawl carrier disc
+const R_HOLE = 0.022; // axle hole
 const RING_Z = 0.07;
 
+const polar = (ang: number, r: number): [number, number] => [r * Math.cos(ang), r * Math.sin(ang)];
 const toothShape = (i: number): THREE.Shape => {
   const a0 = i * RATCHET_STEP;
-  const p = (ang: number, r: number): [number, number] => [r * Math.cos(ang), r * Math.sin(ang)];
   const sh = new THREE.Shape();
-  // saw tooth: a ramp up to the tip over 85% of the pitch, then a straight drop
-  const pts = [p(a0, R_BODY), p(a0, R_ROOT), p(a0 + RATCHET_STEP * 0.85, R_TIP), p(a0 + RATCHET_STEP, R_ROOT), p(a0 + RATCHET_STEP, R_BODY)];
+  // internal saw tooth: a ramp inwards to the tip over 85% of the pitch, then a straight drop (overlaps the ring wall a little)
+  const pts = [polar(a0, R_ROOT + 0.006), polar(a0, R_ROOT), polar(a0 + RATCHET_STEP * 0.85, R_TIP), polar(a0 + RATCHET_STEP, R_ROOT), polar(a0 + RATCHET_STEP, R_ROOT + 0.006)];
   sh.moveTo(...pts[0]);
   for (const q of pts.slice(1)) sh.lineTo(...q);
   sh.closePath();
   return sh;
 };
-const ringOutline = (grow: number): THREE.Shape => {
-  const sh = new THREE.Shape();
-  for (let i = 0; i < RATCHET_TEETH; i++) {
-    const a0 = i * RATCHET_STEP;
-    const q = (ang: number, r: number): [number, number] => [(r + grow) * Math.cos(ang), (r + grow) * Math.sin(ang)];
-    const [rx, ry] = q(a0, R_ROOT);
-    const [tx, ty] = q(a0 + RATCHET_STEP * 0.85, R_TIP);
-    if (i === 0) sh.moveTo(rx, ry);
-    else sh.lineTo(rx, ry);
-    sh.lineTo(tx, ty);
-  }
-  sh.closePath();
-  const h = new THREE.Path();
-  h.absarc(0, 0, R_HOLE - grow, 0, Math.PI * 2, true);
-  sh.holes.push(h);
-  return sh;
-};
-/** A pawl in its own frame: it points inwards (-X) at the ring, pivot at +X (radius 0.25). */
+/** A pawl in its own frame: a short tapered tongue, its pivot on the carrier (radius ~0.078) leaning outwards at ~35 degrees to the radius, tip at radius ~0.104. */
+const PAWL_PIVOT: [number, number] = [0.078, -0.012];
 const pawlShape = (): THREE.Shape => {
   const sh = new THREE.Shape();
-  sh.moveTo(0.142, 0);
-  sh.lineTo(0.2, 0.026);
-  sh.lineTo(0.262, 0.02);
-  sh.lineTo(0.262, -0.02);
-  sh.lineTo(0.2, -0.026);
+  sh.moveTo(0.072, -0.024);
+  sh.lineTo(0.088, -0.004);
+  sh.lineTo(0.106, 0.026);
+  sh.lineTo(0.1, 0.032);
+  sh.lineTo(0.074, 0.01);
   sh.closePath();
   return sh;
 };
-/** The pawl's spring: a small zig-zag running outwards from the pawl's pivot end. */
+/** The pawl's spring: a small zig-zag between the carrier and the back of the pawl. */
 const springCurve = (): THREE.CatmullRomCurve3 => {
   const pts: THREE.Vector3[] = [];
-  for (let k = 0; k <= 8; k++) pts.push(new THREE.Vector3(0.262 + k * 0.01, (k % 2 === 0 ? -1 : 1) * 0.016 * (k === 0 || k === 8 ? 0 : 1), 0));
+  for (let k = 0; k <= 6; k++) pts.push(new THREE.Vector3(0.056 + k * 0.0075, 0.021 - k * 0.0035 + (k % 2 === 0 ? 1 : -1) * 0.007 * (k === 0 || k === 6 ? 0 : 1), 0));
   return new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.1);
 };
 
 export interface FreehubCoreProps {
   /** 0..1 fade-in (the cutaway reveals it). */
   appear: number;
-  /** Rotation (rad) of the pawl carrier about the ring: the hub shell turns around the ring while the wheel coasts (slowed right down, one step per tick). */
+  /** Rotation (rad) of the pawl carrier inside the ring: the hub shell turns around the carrier while the wheel coasts (slowed right down, one step per tick). */
   phi: number;
-  /** Per tooth 0..1: lit by a tick (teal -> bright teal, fading). */
+  /** Per tooth 0..1: lit by a tick (dark teal -> bright teal, fading). */
   glow: number[];
   /** Per pawl 0..1: lifted over a tooth (it snaps back with the tick). */
   kick: number[];
@@ -148,20 +136,47 @@ export interface FreehubCoreProps {
 }
 
 /**
- * "The click was inside all along": the freehub's ratchet ring with spring pawls, a simplified cutaway (axis +Z, the scene places it inside the rear hub).
- * Solid and teal (bible pair_b: the teaser's diagram colour). The wheel's hub / cassette are Ghost around it; each tick lights one tooth and flicks one pawl.
+ * "The click was inside all along": the freehub's ratchet ring with spring pawls inside it (axis +Z, the scene places it inside the rear hub).
+ * Solid and teal (bible pair_b: the teaser's diagram colour): unlit = dark teal, lit = bright teal. The wheel's hub / cassette are Ghost around it; each tick lights one tooth and flicks one pawl.
  */
 export const FreehubCore: React.FC<FreehubCoreProps> = ({ appear, phi, glow, kick, pulse }) => {
   const pal = usePalette();
   const { look } = useBible();
-  const body = useMemo(() => {
+  const ring = useMemo(() => {
     const sh = new THREE.Shape();
-    sh.absarc(0, 0, R_BODY + 0.004, 0, Math.PI * 2, false);
+    sh.absarc(0, 0, R_OUT, 0, Math.PI * 2, false);
+    const h = new THREE.Path();
+    h.absarc(0, 0, R_ROOT + 0.004, 0, Math.PI * 2, true);
+    sh.holes.push(h);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: RING_Z, bevelEnabled: false, curveSegments: 64 });
+    g.translate(0, 0, -RING_Z / 2);
+    return g;
+  }, []);
+  const ringHull = useMemo(() => {
+    const sh = new THREE.Shape();
+    sh.absarc(0, 0, R_OUT + 0.012, 0, Math.PI * 2, false);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: RING_Z, bevelEnabled: false, curveSegments: 64 });
+    g.translate(0, 0, -RING_Z / 2 - 0.005);
+    return g;
+  }, []);
+  const carrier = useMemo(() => {
+    const sh = new THREE.Shape();
+    sh.absarc(0, 0, R_CARRIER, 0, Math.PI * 2, false);
     const h = new THREE.Path();
     h.absarc(0, 0, R_HOLE, 0, Math.PI * 2, true);
     sh.holes.push(h);
-    const g = new THREE.ExtrudeGeometry(sh, { depth: RING_Z, bevelEnabled: false, curveSegments: 40 });
-    g.translate(0, 0, -RING_Z / 2);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false, curveSegments: 48 });
+    g.translate(0, 0, -0.025);
+    return g;
+  }, []);
+  const carrierHull = useMemo(() => {
+    const sh = new THREE.Shape();
+    sh.absarc(0, 0, R_CARRIER + 0.01, 0, Math.PI * 2, false);
+    const h = new THREE.Path();
+    h.absarc(0, 0, R_HOLE - 0.008, 0, Math.PI * 2, true);
+    sh.holes.push(h);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false, curveSegments: 48 });
+    g.translate(0, 0, -0.025 - 0.01);
     return g;
   }, []);
   const teeth = useMemo(
@@ -173,69 +188,66 @@ export const FreehubCore: React.FC<FreehubCoreProps> = ({ appear, phi, glow, kic
       }),
     [],
   );
-  const hull = useMemo(() => {
-    const g = new THREE.ExtrudeGeometry(ringOutline(0.012), { depth: RING_Z, bevelEnabled: false, curveSegments: 40 });
-    g.translate(0, 0, -RING_Z / 2 - 0.012); // sits BEHIND the ring face: only its outline rim shows (an ink border), never over the lit teeth
-    return g;
-  }, []);
   const pawl = useMemo(() => {
     const g = new THREE.ExtrudeGeometry(pawlShape(), { depth: 0.05, bevelEnabled: false });
-    g.translate(0, 0, -0.025);
+    g.translate(0, 0, -0.025 + 0.012);
     return g;
   }, []);
   const pawlHull = useMemo(() => {
-    const sh = pawlShape();
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.012, bevelSegments: 1 });
-    g.translate(0, 0, -0.037);
+    const g = new THREE.ExtrudeGeometry(pawlShape(), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.01, bevelSegments: 1 });
+    g.translate(0, 0, -0.025 - 0.004);
     return g;
   }, []);
-  const spring = useMemo(() => new THREE.TubeGeometry(springCurve(), 24, 0.006, 6, false), []);
-  useEffect(() => () => { body.dispose(); teeth.forEach((g) => g.dispose()); hull.dispose(); pawl.dispose(); pawlHull.dispose(); spring.dispose(); }, [body, teeth, hull, pawl, pawlHull, spring]);
+  const spring = useMemo(() => new THREE.TubeGeometry(springCurve(), 20, 0.0045, 6, false), []);
+  useEffect(() => () => { ring.dispose(); ringHull.dispose(); carrier.dispose(); carrierHull.dispose(); teeth.forEach((g) => g.dispose()); pawl.dispose(); pawlHull.dispose(); spring.dispose(); }, [ring, ringHull, carrier, carrierHull, teeth, pawl, pawlHull, spring]);
 
   const teal = useMemo(() => new THREE.Color(pal.pair_b), [pal.pair_b]);
-  const dim = useMemo(() => new THREE.Color(pal.pair_b).lerp(new THREE.Color(pal.background), 0.55), [pal.pair_b, pal.background]);
-  const bright = useMemo(() => new THREE.Color(pal.pair_b).lerp(new THREE.Color("#FFFFFF"), 0.55), [pal.pair_b]);
+  const dark = useMemo(() => new THREE.Color(pal.pair_b).lerp(new THREE.Color(pal.background), 0.6), [pal.pair_b, pal.background]);
+  const mid = useMemo(() => new THREE.Color(pal.pair_b).lerp(new THREE.Color(pal.background), 0.5), [pal.pair_b, pal.background]);
+  const bright = useMemo(() => new THREE.Color(pal.pair_b).lerp(new THREE.Color("#FFFFFF"), 0.6), [pal.pair_b]);
   const ink = useMemo(() => new THREE.Color(look.outline_color), [look.outline_color]);
   const mk = (c: THREE.Color) => new THREE.MeshBasicMaterial({ color: c.clone(), transparent: true, toneMapped: false });
   const mats = useMemo(
-    () => ({ body: mk(dim), ink: mk(ink), pawl: mk(teal), spring: mk(teal), teeth: Array.from({ length: RATCHET_TEETH }, () => mk(dim)) }),
-    [dim, ink, teal], // eslint-disable-line react-hooks/exhaustive-deps
+    () => ({ ring: mk(mid), carrier: mk(dark), ink: mk(ink), pawl: mk(teal), spring: mk(bright), teeth: Array.from({ length: RATCHET_TEETH }, () => mk(dark)) }),
+    [dark, mid, ink, teal, bright], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  useEffect(() => () => { mats.body.dispose(); mats.ink.dispose(); mats.pawl.dispose(); mats.spring.dispose(); mats.teeth.forEach((m) => m.dispose()); }, [mats]);
+  useEffect(() => () => { mats.ring.dispose(); mats.carrier.dispose(); mats.ink.dispose(); mats.pawl.dispose(); mats.spring.dispose(); mats.teeth.forEach((m) => m.dispose()); }, [mats]);
 
   const a = Math.min(1, Math.max(0, appear));
   if (a <= 0.001) return null;
   // ALWAYS explicit values (R3F keeps stale ones)
-  mats.body.opacity = a;
-  mats.ink.opacity = a;
-  mats.pawl.opacity = a;
-  mats.spring.opacity = a;
-  mats.body.color.copy(dim).lerp(teal, 0.25 * pulse);
+  for (const m of [mats.ring, mats.carrier, mats.ink, mats.pawl, mats.spring]) m.opacity = a;
+  mats.ring.color.copy(mid).lerp(teal, 0.2 * pulse);
   mats.teeth.forEach((m, i) => {
     const g = Math.min(1, Math.max(0, glow[i] ?? 0));
     m.opacity = a;
-    m.color.copy(dim).lerp(teal, Math.min(1, g * 1.6)).lerp(bright, Math.max(0, g - 0.45) * 1.4).lerp(teal, 0.25 * pulse * (1 - g));
+    // unlit = dark teal, lit = bright teal (with a white-ish flash right after the tick)
+    m.color.copy(dark).lerp(teal, Math.min(1, g * 1.7)).lerp(bright, Math.max(0, g - 0.5) * 2);
   });
-  const pawlBase = (j: number) => phi + j * (((Math.PI * 2) / PAWLS) + RATCHET_STEP / 3);
+  const pawlBase = (j: number) => phi - 0.24 + j * (((Math.PI * 2) / PAWLS) + RATCHET_STEP / PAWLS); // -0.24: the pawl tip leans 0.24 rad ahead of its base, so it ends on the tooth that lights
   return (
-    <group scale={0.82 + 0.18 * a}>
-      <mesh geometry={hull} material={mats.ink} renderOrder={6} />
-      <mesh geometry={body} material={mats.body} renderOrder={7} />
+    <group scale={0.85 + 0.15 * a}>
+      <mesh geometry={ringHull} material={mats.ink} renderOrder={8} />
+      <mesh geometry={ring} material={mats.ring} renderOrder={9} />
       {teeth.map((g, i) => (
-        <mesh key={i} geometry={g} material={mats.teeth[i]} renderOrder={7} />
+        <mesh key={i} geometry={g} material={mats.teeth[i]} renderOrder={9} />
       ))}
+      <group rotation={[0, 0, phi]}>
+        <mesh geometry={carrierHull} material={mats.ink} renderOrder={8} />
+        <mesh geometry={carrier} material={mats.carrier} renderOrder={9} />
+      </group>
       {Array.from({ length: PAWLS }, (_, j) => {
         const k = Math.min(1, Math.max(0, kick[j] ?? 0));
         return (
           <group key={j} rotation={[0, 0, pawlBase(j)]}>
-            {/* the pawl turns about its pivot (the outer end): a kick lifts its tip over the tooth */}
-            <group position={[0.262, 0, 0]} rotation={[0, 0, 0.42 * k]}>
-              <group position={[-0.262, 0, 0]}>
-                <mesh geometry={pawlHull} material={mats.ink} renderOrder={6} />
-                <mesh geometry={pawl} material={mats.pawl} renderOrder={7} />
+            {/* the pawl turns about its pivot on the carrier: a kick lifts its tip off the tooth (rotates it inwards) */}
+            <group position={[PAWL_PIVOT[0], PAWL_PIVOT[1], 0]} rotation={[0, 0, -0.5 * k]}>
+              <group position={[-PAWL_PIVOT[0], -PAWL_PIVOT[1], 0]}>
+                <mesh geometry={pawlHull} material={mats.ink} renderOrder={10} />
+                <mesh geometry={pawl} material={mats.pawl} renderOrder={11} />
               </group>
             </group>
-            <mesh geometry={spring} material={mats.spring} renderOrder={7} position={[0, 0, 0]} />
+            <mesh geometry={spring} material={mats.spring} renderOrder={11} position={[0, 0, 0.03]} />
           </group>
         );
       })}
@@ -259,8 +271,8 @@ export interface HubGlowProps {
 export const HubGlow: React.FC<HubGlowProps> = ({ appear, pulse, radius = 0.68 }) => {
   const pal = usePalette();
   const core = useMemo(() => new THREE.RingGeometry(radius - 0.018, radius + 0.018, 96), [radius]);
-  const halo = useMemo(() => new THREE.RingGeometry(radius + 0.018, radius + 0.15, 96), [radius]);
-  const inner = useMemo(() => new THREE.RingGeometry(radius - 0.12, radius - 0.018, 96), [radius]);
+  const halo = useMemo(() => new THREE.RingGeometry(radius + 0.018, radius + 0.075, 96), [radius]);
+  const inner = useMemo(() => new THREE.RingGeometry(radius - 0.05, radius - 0.018, 96), [radius]);
   useEffect(() => () => { core.dispose(); halo.dispose(); inner.dispose(); }, [core, halo, inner]);
   const coreMat = useMat(pal.pair_b, 0.5);
   const haloMat = useMat(pal.pair_b, 0.3);

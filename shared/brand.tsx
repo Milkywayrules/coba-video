@@ -6,6 +6,7 @@ import React from "react";
 import { Audio, Easing, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import brandJson from "./brand.generated.json";
 import { BrandSchema, type Brand } from "./brandSchema";
+import { measureText } from "@remotion/layout-utils";
 import { fontFamily, useFontsReady } from "./fonts";
 
 export const brand: Brand = BrandSchema.parse(brandJson);
@@ -97,13 +98,19 @@ const CloserText: React.FC<{ startFrame: number; tagline: string; cta?: string }
   const fontsReady = useFontsReady();
   const c = brand.closer;
   if (!fontsReady || frame < startFrame) return null;
-  const family = fontFamily(brand.font.family);
   const stack = stackOf(!!cta);
   const e = c.enter;
   // entry progress of element i (0..1, ease-out, no bounce)
   const prog = (i: number) => interpolate(frame, [startFrame + i * e.stagger_s * fps, startFrame + (i * e.stagger_s + e.dur_s) * fps], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
   const spec = { tagline: { ...c.tagline, text: tagline }, cta: { ...c.cta, text: cta ?? "" }, handle: { ...c.handle, text: brand.handle } };
-  const hOf = (k: StackKey) => px(spec[k].size_px * c.line_height, width);
+  // block height = lines x size x line height; the number of lines is measured (balanced wrap inside max_width)
+  const hOf = (k: StackKey) => {
+    const sp = spec[k];
+    const text = k === "cta" ? sp.text.toUpperCase() : sp.text;
+    const w = measureText({ text, fontFamily: sp.family, fontWeight: String(sp.weight), fontSize: px(sp.size_px, width), letterSpacing: `${sp.tracking_em}em` }).width;
+    const lines = Math.max(1, Math.ceil(w / (px(1080, width) * sp.max_width) - 0.02));
+    return lines * px(sp.size_px * sp.line_height, width);
+  };
   const gap = px(c.line_gap_px, width);
   const dist = (a: StackKey, b: StackKey) => (hOf(a) + hOf(b)) / 2 + gap; // centre to centre
   const pushes = stack.filter((s) => s.kind === "push");
@@ -142,11 +149,11 @@ const CloserText: React.FC<{ startFrame: number; tagline: string; cta?: string }
             <div
               style={{
                 transform: `translateY(-50%) scale(${e.scale_from + (1 - e.scale_from) * p})`,
-                maxWidth: `${(s.key === "cta" ? c.cta.max_width : 0.94) * 100}%`,
-                fontFamily: family,
+                maxWidth: `${k.max_width * 100}%`,
+                fontFamily: fontFamily(k.family),
                 fontWeight: k.weight,
                 fontSize: px(k.size_px, width),
-                lineHeight: c.line_height,
+                lineHeight: k.line_height,
                 color: k.color,
                 textTransform: s.key === "cta" ? "uppercase" : undefined,
                 letterSpacing: `${k.tracking_em}em`,
