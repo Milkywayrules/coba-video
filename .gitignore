@@ -1,0 +1,11 @@
+node_modules/
+out/
+.cache/
+*.wav
+*.mp3
+*.mp4
+!**/fixtures/*.wav
+.venv/
+__pycache__/
+.DS_Store
+.env

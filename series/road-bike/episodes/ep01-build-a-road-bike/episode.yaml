@@ -1,0 +1,127 @@
+# Episode 01: Build a road bike from zero
+# `say` = exact TTS text (numbers spelled out). Cards use digits.
+# Facts checked against bible/canon.md reference bike (50/34, 11-30, 700x25c ≈ 2.1 m).
+id: ep01
+title:
+  en: Build a Road Bike From Zero
+  id: Rakit Sepeda Balap dari Nol
+thing: { en: a road bike, id: sepeda balap }
+status: draft
+
+beats:
+  - id: hook
+    say:
+      en: "Let's build a road bike. From zero."
+      id: "Yuk, kita rakit sepeda balap. Dari nol."
+    visual: Empty asphalt slab with dashed road line on the navy grid. Title card slams in. Two wheels drop onto the slab with a bounce.
+    parts_added: [wheel_front, wheel_rear]
+    cards: [{ type: title, text: { en: "BUILD A ROAD BIKE | FROM ZERO", id: "RAKIT SEPEDA BALAP | DARI NOL" } }]
+    camera: wide, slow orbit left
+
+  - id: wheels
+    say:
+      en: "Start with two wheels: skinny tires, and thin spokes pulling the rim tight around the hub."
+      id: "Mulai dari dua roda: ban tipis, dan jari-jari tipis yang menarik pelek erat ke hub."
+    visual: Push in on the rear wheel. Spokes pulse with a tension highlight from rim to hub.
+    callouts: [{ part: hub, text: { en: HUB, id: HUB } }, { part: spokes, text: { en: SPOKES, id: JARI-JARI } }]
+    camera: push in on rear hub, then ease back
+
+  - id: frame
+    say:
+      en: "Now connect them. A frame made of two triangles, because triangles barely flex, so your push turns into speed, not wobble."
+      id: "Sekarang sambungkan. Rangkanya dua segitiga, karena segitiga hampir nggak melentur. Jadi tenagamu jadi kecepatan, bukan goyangan."
+    visual: Tubes fly in one by one and weld together; the two triangles flash in accent orange and teal. Fork, seat and handlebar snap on.
+    parts_added: [frame, fork, saddle, handlebar]
+    camera: side view, slight high angle
+
+  - id: problem-push
+    say:
+      en: "But how do you push it? The first bikes put the pedals right on the front wheel. One pedal turn, one wheel turn. Want more speed? Build a giant wheel."
+      id: "Tapi gimana cara mendorongnya? Sepeda pertama memasang pedal langsung di roda depan. Satu putaran pedal, satu putaran roda. Mau lebih cepat? Bikin rodanya raksasa."
+    visual: Ghost pedals appear on the front hub; the front wheel inflates comically huge (penny-farthing silhouette), then pops back.
+    cards: [{ type: alert, text: { en: "1 PEDAL TURN = 1 WHEEL TURN", id: "1 PUTARAN PEDAL = 1 PUTARAN RODA" } }]
+    camera: front three-quarter, tilt up as wheel grows
+
+  - id: chain
+    say:
+      en: "Then in eighteen eighty-five, the safety bicycle moved the pedals to the middle, and sent the power back with a chain."
+      id: "Lalu tahun seribu delapan ratus delapan puluh lima, sepeda safety memindahkan pedal ke tengah, dan mengirim tenaganya ke belakang lewat rantai."
+    visual: Crankset drops into the bottom bracket, one rear cog slides onto the hub, chain links stream around both.
+    parts_added: [crankset_big_ring, pedals, cog_single, chain]
+    cards: [{ type: stat, text: { en: "1885 | SAFETY BICYCLE", id: "1885 | SEPEDA SAFETY" } }]
+    camera: drivetrain side, follow the chain path
+
+  - id: ratio
+    say:
+      en: "Big ring up front, tiny cog in back. Fifty teeth turning eleven: every pedal turn spins the wheel four and a half times. That's almost ten meters per turn!"
+      id: "Gir besar di depan, gir kecil di belakang. Lima puluh gigi memutar sebelas: tiap satu putaran pedal, roda berputar empat setengah kali. Hampir sepuluh meter sekali kayuh!"
+    visual: Pedal does one slow full turn with a counter; rear wheel spins 4.5 times; a distance ruler unrolls along the road line.
+    cards: [{ type: stat, text: { en: "50 ÷ 11 = 4.5 TURNS | ≈ 9.5 M PER PEDAL TURN", id: "50 ÷ 11 = 4,5 PUTARAN | ≈ 9,5 M SEKALI KAYUH" } }]
+    camera: low side angle tracking the ruler
+
+  - id: problem-hill
+    say:
+      en: "Perfect on the flat. But then: a hill. Same gear, and your legs just... stop."
+      id: "Mantap di jalan datar. Tapi lalu... tanjakan. Gir yang sama, dan kakimu langsung... berhenti."
+    visual: The slab tilts up into a steep road. Cranks slow to a grinding halt; a little strain wobble.
+    cards: [{ type: alert, text: { en: "TOO HEAVY", id: "TERLALU BERAT" } }]
+    camera: hold, slight shake on stop
+
+  - id: cassette
+    say:
+      en: "So stack bigger cogs in the back, and add a smaller ring up front. Thirty-four turning thirty? Barely one wheel turn per pedal. Slow, but easy."
+      id: "Jadi tumpuk gir yang lebih besar di belakang, dan tambah gir depan yang lebih kecil. Tiga puluh empat memutar tiga puluh? Cuma sekitar satu putaran roda. Pelan, tapi ringan."
+    visual: Ten more cogs slide onto the hub in a cascade (11 total); small chainring pops in beside the big one; cranks spin easily up the hill.
+    parts_added: [cassette_11_30, crankset_small_ring]
+    cards: [{ type: stat, text: { en: "34 ÷ 30 = 1.1 TURNS | EASY MODE", id: "34 ÷ 30 = 1,1 PUTARAN | MODE RINGAN" } }]
+    camera: rear three-quarter on cassette
+
+  - id: problem-shift
+    say:
+      en: "But wait. The chain is stuck on one cog. How does it jump?"
+      id: "Tapi tunggu. Rantainya nyangkut di satu gir. Gimana cara pindahnya?"
+    visual: Chain highlighted on one cog; question mark tag pops beside the cassette.
+    cards: [{ type: alert, text: { en: "STUCK?", id: "NYANGKUT?" } }]
+    camera: tight on chain and cassette
+
+  - id: derailleur
+    say:
+      en: "Meet the derailleur: a spring-loaded arm with two little pulleys. Pull the cable, it swings sideways and walks the chain onto the next cog. The spring keeps everything tight."
+      id: "Kenalan sama derailleur: lengan berpegas dengan dua katrol kecil. Tarik kabelnya, dia bergeser ke samping dan menuntun rantai ke gir berikutnya. Pegasnya bikin rantai tetap kencang."
+    visual: Rear derailleur assembles under the cassette; cable tightens (glow), cage swings and the chain climbs one cog; spring flexes.
+    parts_added: [rear_derailleur, shift_cable]
+    callouts: [{ part: rear_derailleur, text: { en: DERAILLEUR, id: DERAILLEUR } }, { part: jockey_wheels, text: { en: PULLEYS, id: KATROL } }]
+    camera: macro on derailleur, slow orbit
+
+  - id: gears-count
+    say:
+      en: "Same trick up front. Two rings times eleven cogs: twenty-two gears."
+      id: "Trik yang sama di depan. Dua gir depan kali sebelas gir belakang: dua puluh dua kombinasi gigi."
+    visual: Front derailleur snaps on and flicks the chain between rings; a grid of 22 dots fills in.
+    parts_added: [front_derailleur]
+    cards: [{ type: stat, text: { en: "2 × 11 = 22 GEARS", id: "2 × 11 = 22 GIGI" } }]
+    camera: pull back to show both derailleurs
+
+  - id: brakes
+    say:
+      en: "One last thing: it has to stop. Pull the lever, and two pads squeeze the rim."
+      id: "Satu lagi: harus bisa berhenti. Tarik tuasnya, dan dua kampas menjepit pelek."
+    visual: Brake calipers and levers snap on; lever pulls, pads clamp the rim, wheel halts with a tiny spark.
+    parts_added: [brake_calipers, brake_levers]
+    camera: front wheel caliper close-up
+
+  - id: payoff
+    say:
+      en: "Congratulations! You built a road bike."
+      id: "Selamat! Kamu baru saja merakit sepeda balap."
+    visual: Camera pulls back; the slab becomes a road and the finished bike rides off along the dashed line.
+    cards: [{ type: title, text: { en: "CONGRATULATIONS! | YOU BUILT A ROAD BIKE", id: "SELAMAT! | KAMU MERAKIT SEPEDA BALAP" } }]
+    camera: wide pull-back, slow orbit
+
+  - id: teaser
+    say:
+      en: "Next time: why does the back wheel click when you stop pedaling?"
+      id: "Selanjutnya: kenapa roda belakang bunyi tik-tik-tik waktu kamu berhenti mengayuh?"
+    visual: Freeze on the rear hub with a glowing ratchet silhouette and a "NEXT" tag.
+    cards: [{ type: stat, text: { en: "NEXT | THE CLICK", id: "BERIKUTNYA | BUNYI TIK-TIK" } }]
+    camera: push in on rear hub

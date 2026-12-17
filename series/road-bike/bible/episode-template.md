@@ -1,0 +1,35 @@
+# Episode template: "build from zero"
+
+Every episode is one continuous build. Each new part solves a problem the previous state created.
+The viewer should always be one question ahead of the narration.
+
+| Beat | Job | Length |
+|---|---|---|
+| 1. Hook | Title card + the bare starting part on the road slab. Promise: "let's build X from zero". | ≤ 3 s, ≤ 12 words |
+| 2..n-2. Problem → part | "But …" (problem, often an alert card) → "So add …" (part drops in, callout tag) → one stat card when a number makes it click. | 4–10 s each |
+| n-1. Payoff | Camera pulls back to the whole assembly working. | 3–5 s |
+| n. Outro | Signature line ("Congratulations! You built …") + teaser for next episode. | ≤ 5 s |
+
+Rules:
+- One idea per beat. If a beat needs two stat cards, split it.
+- At most one history card per episode (year + name).
+- Numbers on cards use digits; the spoken `say` text spells them out.
+- Vary the order of problems, camera moves and stat types between episodes so episodes never feel templated.
+- Every episode ends on a teaser that points to a real next episode in `bible/roadmap.md`.
+
+## episode.yaml shape
+
+```yaml
+id: ep01
+title: { en: ..., id: ... }
+thing: { en: a road bike, id: sepeda balap }
+beats:
+  - id: hook
+    say: { en: "...", id: "..." }        # exactly what the TTS speaks
+    caption: { en: "...", id: "..." }    # optional, if on-screen text differs from say (digits etc.)
+    visual: "plain-language description of what happens on screen"
+    parts_added: [wheel_front, wheel_rear]
+    cards: [{ type: title, text: { en: ..., id: ... } }]
+    callouts: [{ part: hub, text: { en: HUB, id: HUB } }]
+    camera: "slow orbit left, start wide"
+```

@@ -1,0 +1,76 @@
+# Series identity: How a Road Bike Works. Every episode reads these values; do not override per episode.
+slug: road-bike
+title:
+  en: How a Road Bike Works
+  id: Cara Kerja Sepeda Balap
+tagline:
+  en: We build it from zero, one part at a time.
+  id: Kita rakit dari nol, satu komponen demi satu.
+languages: [en, id]          # en is primary; id is rendered when the ID voice passes QA
+format:
+  aspect: "9:16"
+  resolution: [1080, 1920]
+  fps: 30
+  target_length_s: [60, 90]  # hard cap 180
+  structure: build-from-zero # see episode-template.md
+
+voice:
+  engine: voxcpm2            # fallback: kokoro (en only)
+  persona: energetic young narrator, curious and amused, fast but clear, smiles while talking
+  style_prompt:
+    en: "energetic, fast-paced, enthusiastic young narrator"
+    id: "energetic, fast-paced, enthusiastic young narrator"
+  pace_wpm: 175              # target words per minute; TTS speed tuned to land near this
+  pause_between_beats_ms: 120
+
+palette:                     # our own identity: night road, not the reference video's purple
+  background: "#0F1B2D"      # deep navy
+  grid: "#1E3350"            # floor grid lines
+  stage: "#2B2F36"           # asphalt slab the bike is built on
+  stage_line: "#F4F1E8"      # dashed road line on the slab
+  steel: "#A9B4BF"
+  steel_dark: "#5E6873"
+  rubber: "#22252A"
+  accent: "#FF5A36"          # signal orange: the part being introduced right now
+  pair_a: "#FF5A36"          # paired parts (front/rear, left/right)
+  pair_b: "#2EC4B6"          # teal
+  gold: "#F2B632"            # chain, cogs, chainrings
+  card_bg: "#F4F1E8"         # off-white "spec tag"
+  card_text: "#0F1B2D"
+  card_alert_bg: "#FF5A36"
+  card_alert_text: "#F4F1E8"
+
+look:
+  shading: toon              # 3-band cel shading, no photoreal materials
+  outlines: true             # dark inverted-hull outline, ~2% of object size
+  outline_color: "#0A1220"
+  textures: subtle brushed / grain noise, posterized; no brand logos ever
+  camera: continuous; never hard-cut inside an episode. Slow orbit + push-ins on the new part
+  part_entrance: drop-in with small bounce, or fly in along the axis it mounts on
+  particles: allowed for force/energy (small spheres), palette colors only
+
+typography:                  # all OFL Google fonts, loaded via @remotion/google-fonts
+  cards: "Chakra Petch"      # 700, uppercase, letter-spacing 0.04em
+  captions: "Montserrat"     # 900
+  callouts: "Chakra Petch"   # 600, uppercase, small
+
+cards:
+  title:  { style: spec-tag, position: top, text_case: upper }
+  stat:   { style: spec-tag, position: top, lines: 2 }    # big line + small subline
+  alert:  { style: spec-tag-alert, position: top }        # "PROBLEM" moments
+  callout: { style: leader-line, max_words: 2 }           # tag pointing at a part
+
+captions:
+  words_per_chunk: [1, 3]
+  position_y: 0.72           # fraction of height, center of caption block
+  size_px: 78
+  fill: "#FFFFFF"
+  stroke: "#0A1220"
+  stroke_px: 10
+  highlight_current_word: "#F2B632"
+
+signature:
+  # recurring end beat, every episode
+  outro_en: "Congratulations! You built {thing}."
+  outro_id: "Selamat! Kamu baru saja merakit {thing}."
+  teaser: true               # last line teases the next episode
