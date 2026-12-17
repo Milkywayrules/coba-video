@@ -1,4 +1,4 @@
-// Small 3D props that only the episode scenes use: the distance ruler, the brake spark, the freehub ratchet silhouette.
+// Small 3D props that only the episode scenes use: the distance ruler, the brake spark, the teaser's glow ring on the rear hub.
 // All palette colors come from the bible (diagram colors pair_a / pair_b, card_bg).
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
@@ -76,62 +76,36 @@ export const Sparks: React.FC<SparksProps> = ({ t, position }) => {
   );
 };
 
-const RATCHET_TEETH = 18;
-const ratchetShape = (outer: number, inner: number, hole: number): THREE.Shape => {
-  const sh = new THREE.Shape();
-  const step = (Math.PI * 2) / RATCHET_TEETH;
-  for (let i = 0; i < RATCHET_TEETH; i++) {
-    const a = i * step;
-    const root = inner;
-    // sawtooth: ramps from the root up to the tip over 85% of the pitch, then drops straight back down
-    const p = (ang: number, r: number): [number, number] => [r * Math.cos(ang), r * Math.sin(ang)];
-    const [rx, ry] = p(a, root);
-    const [tx, ty] = p(a + step * 0.85, outer);
-    if (i === 0) sh.moveTo(rx, ry);
-    else sh.lineTo(rx, ry);
-    sh.lineTo(tx, ty);
-  }
-  sh.closePath();
-  const h = new THREE.Path();
-  h.absarc(0, 0, hole, 0, Math.PI * 2, true);
-  sh.holes.push(h);
-  return sh;
-};
-
-export interface RatchetProps {
+export interface HubGlowProps {
   /** 0..1 fade-in. */
   appear: number;
-  /** Rotation (rad) about the hub axis. */
-  angle: number;
-  /** Glow pulse 0..1. */
+  /** Glow pulse 0..1 (gentle). */
   pulse: number;
+  /** Ring radius in world units. */
+  radius?: number;
 }
 
-/** The freehub's ratchet ring as a glowing teal silhouette (the teaser for episode 2). Axis along +Z, radius ~5 cm. */
-export const RatchetSilhouette: React.FC<RatchetProps> = ({ appear, angle, pulse }) => {
+/**
+ * A soft teal ring around the rear hub (the teaser for episode 2: "what lives inside the hub?"). Lies in the XY plane (axis along +Z)
+ * and is drawn on top of the cassette; the bike's own parts stay untouched. Colors: bible `pair_b` (a diagram color, glow only).
+ */
+export const HubGlow: React.FC<HubGlowProps> = ({ appear, pulse, radius = 0.36 }) => {
   const pal = usePalette();
-  const geo = useMemo(() => {
-    const g = new THREE.ExtrudeGeometry(ratchetShape(0.52, 0.42, 0.3), { depth: 0.07, bevelEnabled: false });
-    g.translate(0, 0, -0.035);
-    return g;
-  }, []);
-  const hull = useMemo(() => {
-    const g = new THREE.ExtrudeGeometry(ratchetShape(0.575, 0.375, 0.27), { depth: 0.09, bevelEnabled: false });
-    g.translate(0, 0, -0.045);
-    return g;
-  }, []);
-  useEffect(() => () => { geo.dispose(); hull.dispose(); }, [geo, hull]);
-  const fill = useMat(pal.pair_b, 0.5);
-  const glow = useMat(pal.pair_b, 0.3);
-  fill.opacity = appear * (0.45 + 0.2 * pulse);
-  glow.opacity = appear * (0.16 + 0.2 * pulse);
-  fill.side = THREE.DoubleSide;
-  glow.side = THREE.BackSide;
+  const core = useMemo(() => new THREE.RingGeometry(radius - 0.018, radius + 0.018, 96), [radius]);
+  const halo = useMemo(() => new THREE.RingGeometry(radius + 0.018, radius + 0.15, 96), [radius]);
+  const inner = useMemo(() => new THREE.RingGeometry(radius - 0.12, radius - 0.018, 96), [radius]);
+  useEffect(() => () => { core.dispose(); halo.dispose(); inner.dispose(); }, [core, halo, inner]);
+  const coreMat = useMat(pal.pair_b, 0.5);
+  const haloMat = useMat(pal.pair_b, 0.3);
+  coreMat.opacity = appear * (0.8 + 0.2 * pulse);
+  haloMat.opacity = appear * (0.14 + 0.1 * pulse);
+  coreMat.side = haloMat.side = THREE.DoubleSide;
   if (appear <= 0.001) return null;
   return (
-    <group rotation={[0, 0, angle]}>
-      <mesh geometry={hull} material={glow} renderOrder={6} />
-      <mesh geometry={geo} material={fill} renderOrder={7} />
+    <group>
+      <mesh geometry={halo} material={haloMat} renderOrder={6} />
+      <mesh geometry={inner} material={haloMat} renderOrder={6} />
+      <mesh geometry={core} material={coreMat} renderOrder={7} />
     </group>
   );
 };

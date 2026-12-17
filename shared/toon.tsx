@@ -159,6 +159,7 @@ interface FocusUniforms {
   uHiAmt: Uniform<number>;
   uHiPulse: Uniform<number>;
   uHiTint: Uniform<number>;
+  uMetal: Uniform<number>;
   uGhostWin: Uniform<THREE.Vector4>;
   uViewport: Uniform<THREE.Vector2>;
   uIdMode: Uniform<number>;
@@ -178,6 +179,7 @@ uniform vec3 uHiColor;
 uniform float uHiAmt;
 uniform float uHiPulse;
 uniform float uHiTint;
+uniform float uMetal;
 uniform vec4 uGhostWin;
 uniform vec2 uViewport;
 uniform float uIdMode;
@@ -204,7 +206,25 @@ const FRAGMENT_MAIN = /* glsl */ `
   float baseL = dot( diffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
   float dark = 1.0 - smoothstep( 0.05, 0.22, baseL );
   float rim = smoothstep( uRimStart, uRimStart + 0.10, fres ) * dark;
-  vec3 solidRGB = mix( outgoingLight, uRimColor, rim * uRimStrength );
+  vec3 lit = outgoingLight;
+  #if NUM_DIR_LIGHTS > 0
+  if ( uMetal > 0.001 ) {
+    // Polished metal, still toon: the three cel bands stay, plus (1) a banded "studio sky" reflection (bright upper band,
+    // dark lower band, hard edges) and (2) one hard-edged specular band from the key light.
+    vec3 Ld = normalize( directionalLights[ 0 ].direction );
+    vec3 V = normalize( vViewPosition );
+    float ndh = max( dot( nrm, normalize( Ld + V ) ), 0.0 );
+    vec3 R = reflect( -V, nrm );
+    float e = R.y * 0.85 + R.x * 0.30;
+    float sky = smoothstep( 0.16, 0.19, e );
+    float ground = 1.0 - smoothstep( -0.32, -0.29, e );
+    float spec = smoothstep( 0.962, 0.970, ndh );
+    vec3 m = outgoingLight * ( 1.0 + 0.32 * sky - 0.42 * ground );
+    m = mix( m, vec3( 0.97, 0.985, 1.0 ), spec * 0.92 );
+    lit = mix( outgoingLight, m, uMetal );
+  }
+  #endif
+  vec3 solidRGB = mix( lit, uRimColor, rim * uRimStrength );
   float hl = uHiAmt * uHiTint * smoothstep( 0.30, 0.75, fres ) * ( 0.55 + 0.45 * uHiPulse );
   solidRGB = mix( solidRGB, uHiColor, clamp( hl, 0.0, 1.0 ) );
   float edgeT = smoothstep( 0.25, 0.9, fres );
@@ -265,6 +285,7 @@ const makeBodyMaterial = (color: string, bible: Bible): { material: THREE.MeshTo
     uHiAmt: { value: 0 },
     uHiPulse: { value: 0 },
     uHiTint: { value: 1 },
+    uMetal: { value: 0 },
     uGhostWin: GHOST_WINDOW,
     uViewport: GHOST_VIEWPORT,
     uIdMode: { value: 0 },
@@ -276,7 +297,7 @@ const makeBodyMaterial = (color: string, bible: Bible): { material: THREE.MeshTo
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = shader.fragmentShader.replace("void main() {", `${UNIFORM_DECLS}\n${GHOST_MASK_FN}\nvoid main() {`).replace("#include <opaque_fragment>", FRAGMENT_MAIN);
   };
-  material.customProgramCacheKey = () => "focus-toon-v2";
+  material.customProgramCacheKey = () => "focus-toon-v3";
   return { material, uniforms };
 };
 
@@ -321,7 +342,7 @@ const tmpA = new THREE.Color();
  * Body + outline materials for one color, kept in sync with the focus state of the nearest FocusPart/Ghost/Highlight.
  * Share them between the meshes of one part (ToonMesh does this for you; instanced meshes call it directly).
  */
-export const useToonMaterials = (color: string, rimLight = true, highlightTint = 1): ToonMaterials => {
+export const useToonMaterials = (color: string, rimLight = true, highlightTint = 1, metal = 0): ToonMaterials => {
   const bible = useBible();
   const vis = usePartVisual();
   const dark = useMemo(() => (rimLight ? darknessOf(color) : 0), [color, rimLight]);
@@ -346,6 +367,7 @@ export const useToonMaterials = (color: string, rimLight = true, highlightTint =
   u.uHiAmt.value = vis.highlight;
   u.uHiPulse.value = vis.pulse;
   u.uHiTint.value = highlightTint;
+  u.uMetal.value = metal;
   if (vis.highlightColor) u.uHiColor.value.set(vis.highlightColor);
   else u.uHiColor.value.copy(palette.highlight);
   u.uRimStrength.value = rimLight ? RIM_STRENGTH : 0;
@@ -381,6 +403,8 @@ export interface ToonMeshProps extends Omit<React.ComponentProps<"group">, "chil
   highlightTint?: number;
   /** Draw the Highlight outline + halo hull. Default true; false for parts that get their own clean glow (cogs). */
   highlightHull?: boolean;
+  /** 0..1: polished metal look (banded sky reflection + one hard specular band on top of the toon bands). Default 0 (matte). */
+  metal?: number;
   children?: React.ReactNode;
 }
 
@@ -399,11 +423,12 @@ export const ToonMesh: React.FC<ToonMeshProps> = ({
   rimLight = true,
   highlightTint = 1,
   highlightHull = true,
+  metal = 0,
   children,
   ...groupProps
 }) => {
   const { look, highlight } = useBible();
-  const { body, hull: hullMat, vis, dark, idMode } = useToonMaterials(color, rimLight, highlightTint);
+  const { body, hull: hullMat, vis, dark, idMode } = useToonMaterials(color, rimLight, highlightTint, metal);
   const wantOutline = outline !== false && look.outlines;
   const auto = useMemo(() => defaultOutlineThickness(geometry), [geometry]);
   const t = typeof outline === "number" ? outline : dark > 0.5 ? Math.max(auto * 1.25, DARK_OUTLINE_MIN) : auto;
@@ -429,8 +454,9 @@ export const ToonMesh: React.FC<ToonMeshProps> = ({
   }, [highlight.color]);
   useEffect(() => () => hlMat.dispose(), [hlMat]);
   useEffect(() => () => haloMat.dispose(), [haloMat]);
-  hlMat.opacity = vis.highlight * (0.62 + 0.38 * vis.pulse);
-  haloMat.opacity = vis.highlight * (0.10 + 0.22 * vis.pulse);
+  // gentle pulse: the ring stays readable all the time and only breathes a little
+  hlMat.opacity = vis.highlight * (0.78 + 0.22 * vis.pulse);
+  haloMat.opacity = vis.highlight * (0.13 + 0.1 * vis.pulse);
   if (vis.highlightColor) {
     hlMat.color.set(vis.highlightColor);
     haloMat.color.set(vis.highlightColor);

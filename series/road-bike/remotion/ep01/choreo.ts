@@ -3,11 +3,10 @@
 // Timing comes from `EpisodeTiming` (real manifest or the estimate): every beat starts when its narration starts, and the
 // actions inside a beat hang on the spoken words (`cue`), so the visuals stretch to any voice and any language.
 //
-// Vocabulary: shared/GLOSSARY.md (Ghost, Focus parts, Highlight, Callout, Spec tag, Captions, Drop-in, Isolate, Push-in...).
+// Vocabulary: docs/GLOSSARY.md (Ghost, Focus parts, Highlight, Callout, Spec tag, Captions, Drop-in, Isolate, Push-in...).
 // Two Focus layers drive the bike (see bike/Bike.tsx):
 //   L1 = the parts that are BUILT: solid, or Ghost when they are not the subject of the beat (Isolate); hidden before they land
 //   L2 = placeholders: the Ghost of parts that are not built yet ("where will it go"); hidden once the part has landed
-import * as THREE from "three";
 import {
   cueFrame,
   fitOrbit,
@@ -48,11 +47,15 @@ const sec = (s: number) => Math.round(s * FPS);
 
 /** The bike stands centred on the road slab (its extremes are ~74 cm behind and ~92 cm ahead of the bottom bracket). */
 export const BIKE_X = -0.88;
-/** Where the road bends up into the hill: in a gap between two dashes, just behind the rear tyre's contact point. */
-export const HINGE_X = -5.25;
+/** The hill: the road bends up by this angle (rad, 14.6 degrees) at a hinge AHEAD of the bike (`Choreo.hingeX`). */
+export const HILL_TILT = 0.255;
 /** Tyre radius in world units (700x25c: 336 mm). One wheel turn rolls 2 * pi * this = 2.11 m. */
 const TIRE_R_U = DIMS.TIRE_R * DIMS.MM;
 const BB_Y = DIMS.BB[1] * DIMS.MM;
+/** Rear / front tyre contact points in the bike frame (the bike's pose is built from them: they stay ON the road). */
+const REAR_X = DIMS.REAR_AXLE[0] * DIMS.MM;
+const FRONT_X = DIMS.FRONT_AXLE[0] * DIMS.MM;
+const WHEELBASE_U = FRONT_X - REAR_X;
 export const FOV = 24;
 /** The distance label on the ruler (digits, as on the Stat tag). */
 export const RULER_LABEL = "~9.5 M";
@@ -64,6 +67,8 @@ const ids = (...keys: string[]): PartId[] => PART_IDS.filter((id) => keys.includ
 const WHEEL_REAR = ids("wheel_rear");
 const WHEEL_FRONT = ids("wheel_front");
 const REAR_TIRE_RIM_SPOKES = ids("tire_rear", "rim_rear", "spokes_rear");
+/** The close-ups of the shift beats sit inside the rear wheel: its Ghost spokes would sweep across the cassette (white clutter, and a lot of frame-to-frame change), so only tyre + rim stay as the hint. */
+const REAR_TIRE_RIM = ids("tire_rear", "rim_rear");
 const HUB_REAR = ids("hub_rear");
 const WHEELS = ids("wheels");
 const FRAME = ids("frame");
@@ -127,14 +132,16 @@ export interface FrameState {
   squeeze?: number;
   lever?: number;
   penny?: { appear: number; angle: number };
-  /** Treadmill: how far the road has moved under the bike (world units, positive = bike went forward). */
+  /** Treadmill: how far the road has moved under the bike (world units, positive = bike went forward). Frozen on the hill. */
   scroll: number;
+  /** Ramp angle (rad) about the hinge. */
   tilt: number;
-  wobble: number;
+  /** Where the bike is: its rear tyre contact point on the road (world) and its pitch (rad, includes the little wobble after the stall). */
+  bike: { x: number; y: number; pitch: number };
   ruler?: { x0: number; x1: number };
   sparkT: number;
-  ratchet?: { appear: number; angle: number; pulse: number };
-  shake: [number, number];
+  /** Teaser: the glow ring on the rear hub. */
+  hubGlow?: { appear: number; pulse: number };
 }
 
 export interface CardSpec {
@@ -152,6 +159,8 @@ export interface CalloutSpec {
   end: number;
   /** Where the tag sits relative to the anchor, px. */
   offset: [number, number];
+  /** Ring around the part. False when a 3D Highlight rings the same part meanwhile: one ring at a time. */
+  marker: boolean;
 }
 
 export interface Choreo {
@@ -162,10 +171,12 @@ export interface Choreo {
   callouts: CalloutSpec[];
   frame: (f: number) => FrameState;
   camera: (f: number, width: number, height: number) => CameraPose;
-  /** Bike frame -> world (ramp tilt + bike position). */
+  /** Bike frame -> world (the bike's pose: it rides up the ramp on the hill). */
   toWorld: (p: Vec3, f: number) => Vec3;
-  /** Ruler-and-road frame -> world (ramp tilt only). */
+  /** Road frame -> world (ramp tilt only: the part of the road beyond the hinge swings up). */
   rampToWorld: (p: Vec3, f: number) => Vec3;
+  /** World X where the road bends up into the hill. */
+  hingeX: number;
   dots: { from: number; to: number; end: number };
   counter: { start: number; end: number; turnsAt: (f: number) => number };
   rulerLabel: { start: number; end: number };
@@ -322,8 +333,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   at(rel("problem-hill", 0.0), () => push(rel("problem-hill", 0.0), [...WHEELS, ...FRAME, ...FORK, ...SADDLE, ...BARS, ...CRANKSET, ...COG11, ...CHAIN], [], 0.6));
   // cassette: isolate the drivetrain; the chain steps out (the gears are the subject), it comes back in problem-shift
   at(rel("cassette", 0.1), () => push(rel("cassette", 0.1), [...HUB_REAR, ...CRANKSET, ...COG11], [...WHEEL_FRONT, ...REAR_TIRE_RIM_SPOKES, ...FRAME, ...FORK, ...SADDLE, ...BARS], 0.6));
-  at(rel("problem-shift", 0.0), () => push(rel("problem-shift", 0.0), [...HUB_REAR, ...CRANKSET, ...COGS_ALL, ...SMALL_RING, ...CHAIN], [...WHEEL_FRONT, ...REAR_TIRE_RIM_SPOKES, ...FRAME, ...FORK, ...SADDLE, ...BARS], 0.4));
-  at(rel("derailleur", 0.0), () => push(rel("derailleur", 0.0), [...HUB_REAR, ...CRANKSET, ...COGS_ALL, ...SMALL_RING, ...CHAIN], [...WHEEL_FRONT, ...REAR_TIRE_RIM_SPOKES, ...FRAME, ...FORK, ...SADDLE, ...BARS], 0.4));
+  at(rel("problem-shift", 0.0), () => push(rel("problem-shift", 0.0), [...HUB_REAR, ...CRANKSET, ...COGS_ALL, ...SMALL_RING, ...CHAIN], [...WHEEL_FRONT, ...REAR_TIRE_RIM, ...FRAME, ...FORK, ...SADDLE, ...BARS], 0.4));
+  at(rel("derailleur", 0.0), () => push(rel("derailleur", 0.0), [...HUB_REAR, ...CRANKSET, ...COGS_ALL, ...SMALL_RING, ...CHAIN], [...WHEEL_FRONT, ...REAR_TIRE_RIM, ...FRAME, ...FORK, ...SADDLE, ...BARS], 0.4));
   at(c.gcTwo - sec(0.2), () => push(c.gcTwo - sec(0.2), [...ALL.filter((p) => !BRAKES_ALL.includes(p))], [], 0.9));
   at(rel("brakes", 0.3), () =>
     push(
@@ -382,10 +393,11 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     hl(["chainring_small"], c.cass34 - sec(0.1), c.cass30),
     hl(["cog_30"], c.cass30 - sec(0.05), c.cass30 + sec(1.5)),
     // problem-shift: the chain sits on one cog
-    hl(["chain"], c.shChain, end("problem-shift")),
-    hl(["cog_11"], c.shStuck, end("problem-shift")),
-    // derailleur
-    hl(["derailleur_rear"], c.drMeet - sec(0.1), c.drCable - sec(0.15)),
+    // (one ring at a time: the chain first, then the cog it sits on)
+    hl(["chain"], c.shChain, c.shStuck - sec(0.05)),
+    hl(["cog_11"], c.shStuck, c.shJump - sec(0.3)),
+    // derailleur: the body and cage, then (callout on the pulleys) nothing, then the cable, then the body again
+    hl(["derailleur_rear"], c.drMeet - sec(0.1), c.drPulleys - sec(0.4)),
     hl(["cable_shift"], c.drCable - sec(0.05), c.drSwings + sec(0.6)),
     hl(["derailleur_rear"], c.drSpring, end("derailleur") - sec(0.1)),
     // gears-count
@@ -423,8 +435,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       { part: "hub", anchor: "hub_rear", start: c.around - sec(0.05), end: end("wheels") + sec(0.45), offset: [250, 190] },
     ],
     ratio: [
-      { part: "chainring_big", anchor: "chainring_big", start: c.ratioFifty, end: c.ratioEvery - sec(0.15), offset: [-40, -250] },
-      { part: "cog_11", anchor: "cog_11", start: c.ratioEleven - sec(0.1), end: c.ratioEvery - sec(0.15), offset: [60, -250] },
+      { part: "chainring_big", anchor: "chainring_big", start: c.ratioFifty, end: c.ratioEvery - sec(0.15), offset: [170, -250] },
+      { part: "cog_11", anchor: "cog_11", start: c.ratioEleven - sec(0.1), end: c.ratioEvery - sec(0.15), offset: [-170, -250] },
     ],
     cassette: [
       { part: "cassette", anchor: "cassette", start: c.cassBack - sec(0.2), end: c.cassSmaller + sec(0.1), offset: [200, -290] },
@@ -432,7 +444,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     ],
     "problem-shift": [{ part: "cassette", anchor: "cassette", start: c.shJump - sec(0.15), offset: [180, -270] }],
     derailleur: [
-      { part: "rear_derailleur", anchor: "derailleur_rear", start: c.drMeet + sec(0.1), end: c.drPulleys - sec(0.2), offset: [-260, 270] },
+      { part: "rear_derailleur", anchor: "derailleur_rear", start: c.drMeet + sec(0.1), end: c.drPulleys - sec(0.4), offset: [-260, 270] },
       { part: "jockey_wheels", anchor: "jockey_wheels", start: c.drPulleys - sec(0.35), end: c.drCable - sec(0.1), offset: [-260, 280] },
     ],
     "gears-count": [{ part: "derailleur_front", anchor: "derailleur_front", start: c.gcFront, end: c.gcTwo - sec(0.3), offset: [-30, -170] }],
@@ -442,11 +454,16 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   for (const b of timing.beats) {
     for (const p of calloutPlan[b.id] ?? []) {
       const label = calloutData[b.id]?.[p.part];
-      if (label) callouts.push({ anchor: p.anchor, label, start: p.start, end: p.end ?? b.endFrame - sec(0.1), offset: p.offset });
+      if (!label) continue;
+      const cEnd = p.end ?? b.endFrame - sec(0.1);
+      // the 3D Highlight ring and the Callout ring never stack: a Callout over a part that is Highlighted meanwhile gets a dot instead
+      const target = p.anchor === "jockey_wheels" ? "derailleur_rear" : p.anchor;
+      const ringed = highlights.some((h) => (Array.isArray(h.ids) ? h.ids : [h.ids]).includes(target) && h.from < cEnd && (h.to ?? Infinity) > p.start);
+      callouts.push({ anchor: p.anchor, label, start: p.start, end: cEnd, offset: p.offset, marker: !ringed });
     }
   }
   // Not in episode.yaml: the distance the ruler measures.
-  callouts.push({ anchor: "ruler_end", label: RULER_LABEL, start: c.ratioMeters - sec(0.15), end: B("problem-hill").startFrame + sec(0.2), offset: [0, -230] });
+  callouts.push({ anchor: "ruler_end", label: RULER_LABEL, start: c.ratioMeters - sec(0.15), end: B("problem-hill").startFrame + sec(0.2), offset: [0, -230], marker: true });
 
   // ---- Pedals ---------------------------------------------------------------------------------------------------------------
   const pk: Key[] = [[0, 0]];
@@ -462,30 +479,64 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     turns += count;
     pk.push([to, turns, e]);
   };
-  const CAD = 0.3; // slow, readable cadence (rev/s)
   pHold(c.chainBack);
   pSpin(end("chain"), 0.14, "in");
   pSpin(rel("ratio", 0.55), 0.14 / 3, "out"); // coast to a stop under the highlights
   pTurn(c.ratioEvery - sec(0.1), c.ratioAlmost + sec(0.3), 1);
+  // Hill: the bike rolls forward on the flat, meets the ramp when the narration says "hill", then loses speed and stalls on "stop".
+  // The speed is a smooth profile (rev/s) integrated per frame, so the pedals, the wheels and the distance travelled stay in sync.
+  const HILL_V = 0.28; // pedal rev/s at cruise: about 27 units (2.7 m) per second
   const hillGo = rel("problem-hill", 0.15);
+  const hillMeet = c.hillHill + sec(0.1); // the front tyre reaches the hinge
+  const hillStop = c.hillStop + sec(0.3); // standing still
+  const hillSpeed = (f: number): number => {
+    if (f <= hillGo || f >= hillStop) return 0;
+    const up = smooth(prog(f, hillGo, hillGo + sec(0.7)));
+    const u = prog(f, hillMeet, hillStop);
+    return HILL_V * up * (1 - u) ** 2.4; // from the meeting point on: gentle, ever-slower, ends with zero slope (the climb is ~18 units)
+  };
+  const hillTurns = new Float64Array(hillStop - hillGo + 2); // cumulative pedal turns since hillGo, per frame
+  for (let k = 1; k < hillTurns.length; k++) hillTurns[k] = hillTurns[k - 1] + (hillSpeed(hillGo + k - 1) + hillSpeed(hillGo + k)) / 2 / FPS;
   pHold(hillGo);
-  pSpin(hillGo + sec(0.8), 0.9 / 3, "in");
-  pSpin(c.hillLegs, 0.9);
-  pSpin(c.hillStop + sec(0.35), 0.9 / 3, "out");
+  const hillBase = turns;
+  turns += hillTurns[hillStop - hillGo];
+  pk.push([hillStop, turns]);
+  // Close-up beats: the whole cassette turns with the pedals, so its speed is capped by the 30-tooth cog (12 degree pitch):
+  // at most about 1/3 of a tooth per frame, or the teeth strobe like a wagon wheel.
+  const CAD_CASS = 0.25; // cassette beat: 34/30 -> the 30T cog turns 0.28 rev/s (3.4 deg/frame)
+  const CAD_CLOSE = (CAD_CASS * (34 / 30)) / (50 / 11); // the same cog speed with the chain on the 11T cog (0.062 pedal rev/s)
+  const CAD_RIDE = 0.15; // brakes beat: a slower roll keeps even the small cassette below half a tooth per frame
   const cassSpin = c.cass34 - sec(0.5);
   pHold(cassSpin);
-  pSpin(cassSpin + sec(0.5), CAD / 3, "in");
-  pSpin(end("cassette"), CAD);
-  pSpin(end("problem-shift"), CAD);
-  pSpin(end("derailleur"), CAD);
-  pSpin(end("gears-count"), CAD);
-  pSpin(c.brSqueeze - sec(0.1), CAD);
-  pSpin(c.brSqueeze + sec(0.5), CAD / 3, "out");
+  pSpin(cassSpin + sec(0.5), CAD_CASS / 3, "in");
+  pSpin(end("cassette"), CAD_CASS);
+  pSpin(end("gears-count"), CAD_CLOSE); // problem-shift, derailleur, gears-count
+  {
+    // smooth ramp up to the brakes beat's cadence (speed follows a smoothstep, the turns are its integral)
+    const from = pk[pk.length - 1][0];
+    const to = rel("brakes", 1.2);
+    const t0 = turns;
+    const n = Math.max(1, to - from);
+    for (let k = 1; k <= n; k++) {
+      const u = k / n;
+      pk.push([from + k, t0 + (n / FPS) * (CAD_CLOSE * u + (CAD_RIDE - CAD_CLOSE) * (u ** 3 - u ** 4 / 2))]);
+    }
+    turns = pk[pk.length - 1][1];
+  }
+  pSpin(c.brSqueeze - sec(0.1), CAD_RIDE);
+  pSpin(c.brSqueeze + sec(0.5), CAD_RIDE / 3, "out");
   pHold(rel("payoff", 0.0));
   pSpin(end("payoff"), 0.75 / 3, "in"); // the finished bike rides off: accelerating
   pSpin(c.tzStop, 0.95);
   pSpin(c.tzStop + sec(0.45), 0.95 / 3, "out");
-  const pedalAt = (f: number) => track(pk, f);
+  const pedalAt = (f: number) => {
+    if (f > hillGo && f < hillStop) {
+      const k = f - hillGo;
+      const k0 = Math.floor(k);
+      return hillBase + lerp(hillTurns[k0], hillTurns[Math.min(hillTurns.length - 1, k0 + 1)], k - k0);
+    }
+    return track(pk, f);
+  };
 
   // ---- Drive layout sequence -------------------------------------------------------------------------------------------------
   const trans: { from: DriveSpec; to: DriveSpec; a: number; b: number }[] = [
@@ -511,6 +562,9 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const roll = new Float64Array(N);
   const cog = new Float64Array(N);
   const scroll = new Float64Array(N);
+  /** How far the bike itself has ridden (only on the hill: everywhere else the road slides under a bike that stays put). */
+  const travel = new Float64Array(N);
+  const hillStart = B("problem-hill").startFrame;
   const ringFor = (t: number) => CRANK_START - Math.PI / 2 - 2 * Math.PI * t;
   const lockedRoll = (f: number) => {
     const d = driveAt(f);
@@ -541,7 +595,11 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       cog[f] = roll[f];
     }
     const dRoll = f > 0 ? Math.abs(roll[f] - roll[f - 1]) : 0;
-    scroll[f] = (f > 0 ? scroll[f - 1] : 0) + (dRoll < 0.6 ? dRoll * TIRE_R_U : 0);
+    const rolled = dRoll < 0.6 ? dRoll * TIRE_R_U : 0;
+    // on the hill the BIKE rides (the road stays still); everywhere else the road slides under the bike
+    const riding = f >= hillStart && f < cassStart;
+    scroll[f] = (f > 0 ? scroll[f - 1] : 0) + (riding ? 0 : rolled);
+    travel[f] = (f > 0 ? travel[f - 1] : 0) + (riding ? rolled : 0);
   }
   const idx = (f: number) => Math.min(N - 1, Math.max(0, Math.round(f)));
 
@@ -562,13 +620,15 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     return lerp(2.15, 1, ease("outback", prog(f, pop, pop + sec(0.3))) ) < 1 ? 1 : lerp(2.15, 1, ease("inout", prog(f, pop, pop + sec(0.3))));
   };
 
-  // hill
+  // hill: the ramp rises ahead of the bike while the bike rolls up to it; it flattens again at the end of the cassette beat
   const tiltKeys: Key[] = [
-    [c.hillHill - sec(0.7), 0],
-    [c.hillHill + sec(0.55), 0.22, "inout"],
-    [rel("cassette", 6.9), 0.22],
+    [c.hillHill - sec(0.9), 0],
+    [hillMeet + sec(0.1), HILL_TILT, "inout"],
+    [rel("cassette", 6.9), HILL_TILT],
     [end("cassette") - sec(0.1), 0, "inout"],
   ];
+  /** Where the road bends: the bike's front tyre contact when it meets the ramp. */
+  const hingeX = BIKE_X + FRONT_X + travel[Math.min(N - 1, hillMeet)];
 
   // ratio ruler (road-fixed: it slides back with the road)
   const rulerX1 = BIKE_X + DIMS.FRONT_AXLE[0] * DIMS.MM; // front tyre contact
@@ -576,7 +636,28 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const rulerEndFrame = B("problem-hill").startFrame + sec(0.35);
 
   // payoff / teaser: slow orbit etc live in the camera; nothing else here
-  const pulseAt = (f: number) => 0.5 + 0.5 * Math.sin((f / FPS) * Math.PI * 2 * 1.5);
+  const pulseAt = (f: number) => 0.5 + 0.5 * Math.sin((f / FPS) * Math.PI * 2 * 0.8);
+
+  /**
+   * The bike's pose: the rear tyre contact point rides along the road (flat, then up the ramp), the front contact is one
+   * wheelbase ahead along the road, and the pitch is the line between them. A bike straddling the hinge therefore tips smoothly.
+   */
+  const bikePose = (f: number): { x: number; y: number; pitch: number } => {
+    const th = track(tiltKeys, f);
+    const sr = BIKE_X + REAR_X - hingeX + travel[idx(f)]; // rear contact along the road, from the hinge (negative = on the flat)
+    const ct = Math.cos(th);
+    const st = Math.sin(th);
+    const L = WHEELBASE_U;
+    const sf = sr >= 0 ? sr + L : sr + L <= 0 ? sr + L : sr * ct + Math.sqrt(L * L - sr * sr * st * st); // front contact: one wheelbase of chord ahead
+    const at = (s: number): [number, number] => (s >= 0 ? [hingeX + s * ct, s * st] : [hingeX + s, 0]);
+    const r = at(sr);
+    const fr = at(sf);
+    const pitch = Math.atan2(fr[1] - r[1], fr[0] - r[0]);
+    // after the stall the bike rocks a little on its rear tyre
+    const wobbleT = (f - (c.hillStop + sec(0.1))) / FPS;
+    const wobble = wobbleT > 0 && wobbleT < 1.5 ? 0.012 * Math.sin(wobbleT * Math.PI * 2 * 6) * Math.exp(-wobbleT * 3) : 0;
+    return { x: r[0], y: r[1], pitch: pitch + wobble };
+  };
 
   const frame = (f: number): FrameState => {
     const i = idx(f);
@@ -615,19 +696,12 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
 
     // hill
     const tilt = track(tiltKeys, f);
-    const wobbleT = (f - (c.hillStop + sec(0.1))) / FPS;
-    const wobble = wobbleT > 0 && wobbleT < 1.5 ? 0.012 * Math.sin(wobbleT * Math.PI * 2 * 6) * Math.exp(-wobbleT * 3) : 0;
-    const shakeT = (f - (c.hillStop + sec(0.05))) / FPS;
-    const sh = shakeT > 0 && shakeT < 0.9 ? 0.06 * Math.exp(-shakeT * 4.5) : 0;
 
     const ruler = f >= rulerStart && f < rulerEndFrame ? { x0: rulerX1 - (scroll[idx(f)] - scroll[idx(rulerStart)]), x1: rulerX1 } : undefined;
 
-    // ratchet silhouette (teaser)
-    const tzP = prog(f, c.tzClick - sec(0.2), c.tzClick + sec(0.3));
-    const clicks = Math.floor(Math.max(0, f - c.tzClick) / sec(0.42));
-    const within = ((Math.max(0, f - c.tzClick) % sec(0.42)) / sec(0.42));
-    const stepAng = ((clicks + (within < 0.25 ? smooth(within / 0.25) : 1)) * Math.PI * 2) / 18;
-    const ratchet = tzP > 0 ? { appear: tzP, angle: -stepAng, pulse: pulseAt(f) } : undefined;
+    // teaser: the glow ring comes up on the word "click" and then breathes
+    const tzP = ease("out", prog(f, c.tzClick - sec(0.2), c.tzClick + sec(0.5)));
+    const hubGlow = tzP > 0 ? { appear: tzP, pulse: pulseAt(f) } : undefined;
 
     const blurRear = Math.abs(roll[i] - roll[Math.max(0, i - 1)]);
     return {
@@ -648,22 +722,27 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       penny: pennyAppear > 0 ? { appear: pennyAppear, angle: (frontRoll ?? 0) - 0.8 } : undefined,
       scroll: scroll[i],
       tilt,
-      wobble,
+      bike: bikePose(f),
       ruler,
       sparkT: sparkT > 0 && sparkT < 0.5 ? sparkT : 0,
-      ratchet,
-      shake: [sh * Math.sin(shakeT * 70), sh * Math.cos(shakeT * 60)],
+      hubGlow,
     };
   };
 
   // ---- Space transforms -----------------------------------------------------------------------------------------------------------
-  const tmp = new THREE.Vector3();
   const rampToWorld = (p: Vec3, f: number): Vec3 => {
+    if (p[0] <= hingeX) return p;
     const t = track(tiltKeys, f);
-    tmp.set(p[0] - HINGE_X, p[1], p[2]).applyAxisAngle(new THREE.Vector3(0, 0, 1), t);
-    return [tmp.x + HINGE_X, tmp.y, tmp.z];
+    const dx = p[0] - hingeX;
+    return [hingeX + dx * Math.cos(t) - p[1] * Math.sin(t), dx * Math.sin(t) + p[1] * Math.cos(t), p[2]];
   };
-  const toWorld = (p: Vec3, f: number): Vec3 => rampToWorld([p[0] + BIKE_X, p[1], p[2]], f);
+  const toWorld = (p: Vec3, f: number): Vec3 => {
+    const b = bikePose(f);
+    const dx = p[0] - REAR_X;
+    const cp = Math.cos(b.pitch);
+    const sp = Math.sin(b.pitch);
+    return [b.x + dx * cp - p[1] * sp, b.y + dx * sp + p[1] * cp, p[2]];
+  };
 
   // ---- Camera -----------------------------------------------------------------------------------------------------------------------
   interface Shot {
@@ -704,6 +783,21 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const [cpx, cpy] = FRONT_CALIPER.pivot;
   /** The front caliper, both pads and the rim between them. */
   const CALIPER_ZONE: Vec3[] = [mm(cpx - 110, cpy + 40, 70), mm(cpx + 110, cpy + 40, -70), mm(cpx - 110, cpy - 120, 70), mm(cpx + 110, cpy - 120, -70)];
+  /**
+   * The hill beat: the camera rides along with the bike, then (as it nears the ramp) the box it frames stretches from "the bike"
+   * to "the foot of the ramp + where the bike stalls", so the camera ends still, with the whole climb in view. The bike is always inside the box.
+   */
+  const stalled = bikeShot(BIKE_POINTS)(hillStop + sec(0.3));
+  const stallRight = Math.max(...stalled.map((p) => p[0]));
+  const hillPts = (f: number): Vec3[] => {
+    const b = bikeShot(BIKE_POINTS)(f);
+    const w = smooth(prog(f, rel("problem-hill", 1.2), rel("problem-hill", 2.7)));
+    const left = lerp(Math.min(...b.map((p) => p[0])), hingeX - 3.5, w);
+    const right = lerp(Math.max(...b.map((p) => p[0])), stallRight, w);
+    return [...b, [left, 0, -2], [left, 0, 2], [right, 0, 0]];
+  };
+  /** The teaser's push-in: just the hub and the smallest cogs. */
+  const HUB_PUSH: Vec3[] = [...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 70, 0), ...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 70, DIMS.Z_CHAIN + 12)];
   const shots: Shot[] = [
     { at: 0, move: 0, pts: bikeShot(BIKE_POINTS), az: -34, el: 15, drift: 4, fill: 0.95 },
     { at: c.skinny + sec(0.5), move: 1.1, pts: bikeShot(REAR_WHEEL_POINTS), az: -16, el: 12, fill: 0.97 },
@@ -714,8 +808,9 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     { at: rel("chain", 1.7), move: 1.5, pts: bikeShot(DRIVETRAIN_POINTS), az: -10, el: 10, drift: 3, fill: 0.95 },
     { at: c.ratioEvery + sec(0.4), move: 1.1, pts: bikeShot(BIKE_POINTS), az: -5, el: 8, fill: 0.95 },
     { at: c.ratioMeters + sec(0.5), move: 1.1, pts: rulerPts, az: 58, el: 17, fill: 0.95 },
-    { at: rel("problem-hill", 1.0), move: 1.1, pts: bikeShot(BIKE_POINTS), az: -9, el: 9, fill: 0.95 },
-    { at: rel("cassette", 1.0), move: 1.2, pts: bikeShot(HUB_CONTEXT), az: -44, el: 13, fill: 0.95 },
+    // the camera rides along with the bike, then settles on the slope (the climb must read: the road is still, the bike moves up it)
+    { at: rel("problem-hill", 0.9), move: 1.1, pts: hillPts, az: -9, el: 8, fill: 1.0 },
+    { at: rel("cassette", 1.15), move: 1.2, pts: bikeShot(HUB_CONTEXT), az: -44, el: 13, fill: 0.95 },
     { at: c.cassSmaller + sec(0.7), move: 1.2, pts: bikeShot(DRIVETRAIN_POINTS), az: -24, el: 12, drift: 2, fill: 0.95 },
     { at: rel("problem-shift", 0.9), move: 0.9, pts: bikeShot(REAR_HUB_POINTS), az: -30, el: 10, fill: 0.95 },
     { at: rel("derailleur", 1.2), move: 1.0, pts: bikeShot(CASSETTE_POINTS), az: -40, el: 12, drift: -3.5, fill: 0.95 },
@@ -726,7 +821,9 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     // payoff: pull back from the caliper (it starts at the end of the brakes beat) to the whole bike, then a little further as it rolls off
     { at: rel("payoff", 1.2), move: 1.8, pts: bikeShot(BIKE_POINTS), az: -18, el: 12, fill: 0.9 },
     { at: end("payoff") - sec(0.1), move: 1.3, pts: bikeShot(BIKE_POINTS), az: -12, el: 12, fill: 0.7 },
-    { at: rel("teaser", 1.9), move: 1.3, pts: bikeShot(REAR_HUB_POINTS), az: -28, el: 10, drift: 1.5, fill: 0.95 },
+    // teaser: the rear hub dead centre in the stage zone, then a slow push-in to the end
+    { at: rel("teaser", 1.1), move: 1.4, pts: bikeShot(REAR_HUB_POINTS), az: -28, el: 10, fill: 0.95 },
+    { at: end("teaser"), move: Math.max(0.5, (end("teaser") - rel("teaser", 1.1)) / FPS), pts: bikeShot(HUB_PUSH), az: -22, el: 8, fill: 0.95 },
   ];
 
   const orbitOf = (sh: Shot, f: number, width: number, height: number) => {
@@ -745,9 +842,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       const t = prog(f, cur.at - sec(cur.move), cur.at);
       if (t < 1) orbit = lerpOrbit(orbitOf(shots[k - 1], f, width, height), orbit, ease("inout", t));
     }
-    const pose = orbitPose(orbit);
-    const sh = frame(f).shake;
-    return { ...pose, position: [pose.position[0] + sh[0], pose.position[1] + sh[1], pose.position[2]], target: [pose.target[0] + sh[0], pose.target[1] + sh[1], pose.target[2]] };
+    return orbitPose(orbit);
   };
 
   return {
@@ -760,6 +855,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     camera,
     toWorld,
     rampToWorld,
+    hingeX,
     dots: { from: c.gcTwo, to: c.gcTwenty + sec(0.6), end: end("gears-count") - sec(0.1) },
     counter: { start: c.ratioEvery, end: c.ratioMeters + sec(0.3), turnsAt: (f) => (pedalAt(f) - pedalAt(c.ratioEvery - sec(0.1))) * (50 / 11) },
     rulerLabel: { start: c.ratioMeters - sec(0.1), end: rulerEndFrame },

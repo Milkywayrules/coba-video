@@ -24,7 +24,7 @@ code (component names match) and feedback. Applies to every series; a series bib
 
 | # | Name | What it is | Component |
 |---|---|---|---|
-| 1 | **Background** | Navy backdrop + floor **Grid** | `Stage` |
+| 1 | **Background** | The **Backdrop** (navy with a soft glow behind the stage zone and a vignette in the corners, bible `look.backdrop`; `flat` = plain navy) + the floor **Grid** | `backdropCss`, `Stage` |
 | 2 | **Stage** | The asphalt slab with the dashed **Road line** that everything is built on | `Stage` |
 | 3 | **Ghost** | The full real object (e.g. the whole road bike) drawn see-through, to show *where* things live | `Ghost` |
 | 4 | **Focus parts** | The parts this beat is about, drawn solid in their real colors | `FocusPart` |

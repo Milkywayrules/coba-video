@@ -1,4 +1,4 @@
-// Frame (pearl white, plain shapes, thin dark pinstripe on the down tube, no text/logos) and fork with 45 mm rake.
+// Frame (bible frame_paint, plain shapes, thin pinstripe on the down tube, no text/logos) and fork with 45 mm rake.
 // Parts: top_tube, down_tube, seat_tube, head_tube, seat_stays, chain_stays, bb_shell, fork.
 import React from "react";
 import * as THREE from "three";
@@ -20,6 +20,9 @@ import {
 } from "./dims";
 import { ball, cylZ, merge, sweep, tube, world, type V3 } from "./geom";
 import { useGeometry } from "./hooks";
+
+/** Clear-coat gloss of the paint: a fraction of the polished-metal look (sky reflection band + specular band). */
+const PAINT_GLOSS = 0.4;
 
 const v3 = (p: [number, number], z = 0): V3 => [p[0], p[1], z];
 
@@ -132,29 +135,29 @@ export const Frameset: React.FC = () => {
   return (
     <>
       <BikePart id="top_tube">
-        <ToonMesh geometry={gTop} color={paint} />
+        <ToonMesh geometry={gTop} color={paint} metal={PAINT_GLOSS} />
       </BikePart>
       <BikePart id="down_tube">
-        <ToonMesh geometry={gDown} color={paint} />
+        <ToonMesh geometry={gDown} color={paint} metal={PAINT_GLOSS} />
         <ToonMesh geometry={gStripe} color={materials.frame_decal} outline={false} castShadow={false} />
       </BikePart>
       <BikePart id="seat_tube">
-        <ToonMesh geometry={gSeat} color={paint} />
+        <ToonMesh geometry={gSeat} color={paint} metal={PAINT_GLOSS} />
       </BikePart>
       <BikePart id="head_tube">
-        <ToonMesh geometry={gHead} color={paint} />
+        <ToonMesh geometry={gHead} color={paint} metal={PAINT_GLOSS} />
       </BikePart>
       <BikePart id="bb_shell">
-        <ToonMesh geometry={gBB} color={paint} />
+        <ToonMesh geometry={gBB} color={paint} metal={PAINT_GLOSS} />
       </BikePart>
       <BikePart id="seat_stays">
-        <ToonMesh geometry={gSeatStays} color={paint} />
+        <ToonMesh geometry={gSeatStays} color={paint} metal={PAINT_GLOSS} />
       </BikePart>
       <BikePart id="chain_stays">
-        <ToonMesh geometry={gChainStays} color={paint} />
+        <ToonMesh geometry={gChainStays} color={paint} metal={PAINT_GLOSS} />
       </BikePart>
       <BikePart id="fork">
-        <ToonMesh geometry={gFork} color={paint} />
+        <ToonMesh geometry={gFork} color={paint} metal={PAINT_GLOSS} />
       </BikePart>
     </>
   );

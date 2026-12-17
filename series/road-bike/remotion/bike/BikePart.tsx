@@ -32,13 +32,11 @@ export const resolveMotion = (motion: BikeMotion, id: string, tags: readonly str
 export const BikePart: React.FC<{ id: PartId; motion?: boolean; children?: React.ReactNode }> = ({ id, motion = true, children }) => {
   const m = useContext(MotionContext);
   const mo = motion ? resolveMotion(m, id, PART_TAGS[id]) : undefined;
+  // ALWAYS pass explicit values. R3F does not reset `position`/`scale` when a prop goes from a value to `undefined`: the part
+  // would keep the last animated offset (a stale drop-in bounce) and, with parallel render tabs that each saw different frames,
+  // the same frame would render differently per tab. That was the "wobbling frame / cog / derailleur / pads" in the first draft.
   return (
-    <FocusPart
-      id={id}
-      tags={PART_TAGS[id]}
-      position={mo && (mo.dx || mo.dy || mo.dz) ? [mo.dx ?? 0, mo.dy ?? 0, mo.dz ?? 0] : undefined}
-      scale={mo?.scale}
-    >
+    <FocusPart id={id} tags={PART_TAGS[id]} position={[mo?.dx ?? 0, mo?.dy ?? 0, mo?.dz ?? 0]} scale={mo?.scale ?? 1}>
       {children}
     </FocusPart>
   );

@@ -16,11 +16,13 @@ export interface CalloutProps {
   label: string;
   /** Radius in px of the ring drawn around the pointed-at part. Default 22. */
   markerRadius?: number;
+  /** Draw the ring around the part. Default true; false when a 3D Highlight already rings the part (one ring at a time): a small dot marks the spot. */
+  marker?: boolean;
   startFrame: number;
   endFrame?: number;
 }
 
-export const Callout: React.FC<CalloutProps> = ({ anchor, offset, label, markerRadius = 22, startFrame, endFrame }) => {
+export const Callout: React.FC<CalloutProps> = ({ anchor, offset, label, markerRadius: markerRadiusProp = 22, marker = true, startFrame, endFrame }) => {
   const { palette, look, typography, cards, safe_zones: safe } = useBible();
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -49,6 +51,7 @@ export const Callout: React.FC<CalloutProps> = ({ anchor, offset, label, markerR
   const pop = spring({ frame: local - 7, fps, config: { damping: 12, stiffness: 260, mass: 0.6 } });
   const dot = spring({ frame: local, fps, config: { damping: 10, stiffness: 300, mass: 0.5 } });
   const [ax, ay] = anchor;
+  const markerRadius = marker ? markerRadiusProp : 7;
 
   // Keep the tag inside the side margins and the stage zone (shadow 7px extra to the bottom right).
   const m = safe.side_margin * width;
@@ -70,8 +73,17 @@ export const Callout: React.FC<CalloutProps> = ({ anchor, offset, label, markerR
       <svg width={width} height={height} style={{ position: "absolute", inset: 0 }}>
         <line x1={sx} y1={sy} x2={lx} y2={ly} stroke={ink} strokeWidth={linePx + 8} strokeLinecap="round" />
         <line x1={sx} y1={sy} x2={lx} y2={ly} stroke={palette.card_bg} strokeWidth={linePx} strokeLinecap="round" />
-        <circle cx={ax} cy={ay} r={r} fill="none" stroke={ink} strokeWidth={linePx + 7} />
-        <circle cx={ax} cy={ay} r={r} fill="none" stroke={palette.accent} strokeWidth={linePx} />
+        {marker ? (
+          <>
+            <circle cx={ax} cy={ay} r={r} fill="none" stroke={ink} strokeWidth={linePx + 7} />
+            <circle cx={ax} cy={ay} r={r} fill="none" stroke={palette.accent} strokeWidth={linePx} />
+          </>
+        ) : (
+          <>
+            <circle cx={ax} cy={ay} r={r + 3} fill={ink} />
+            <circle cx={ax} cy={ay} r={r} fill={palette.accent} />
+          </>
+        )}
       </svg>
       <div
         style={{

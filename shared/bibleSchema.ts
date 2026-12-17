@@ -11,6 +11,9 @@ const range = z.tuple([z.number(), z.number()]);
 export const PaletteSchema = z
   .object({
     background: hex,
+    /** Backdrop gradient: lighter navy behind the stage zone / deeper navy in the corners (see `look.backdrop`). */
+    background_glow: hex.optional(),
+    background_edge: hex.optional(),
     grid: hex,
     stage: hex,
     stage_line: hex,
@@ -30,14 +33,33 @@ export const MaterialsSchema = z
   .object({
     frame_paint: hex,
     frame_decal: hex,
+    /** Named paint jobs for the frame + fork (and the pinstripe that reads on each); `frame_paint` is the default. */
+    frame_paint_options: z.record(z.string(), z.object({ paint: hex, decal: hex })).optional(),
+    polished_silver: hex,
     alloy_silver: hex,
+    steel_mid: hex,
     steel_dark: hex,
+    spacer_dark: hex,
     anodized_black: hex,
+    jockey_black: hex,
     rubber_black: hex,
     saddle_black: hex,
     bar_tape: hex,
     rim: hex,
     brake_track: hex,
+  })
+  .loose();
+
+/** The backdrop behind the subject: a radial glow behind the stage zone plus a soft vignette, or the plain background color. */
+export const BackdropSchema = z
+  .object({
+    style: z.enum(["flat", "gradient"]).default("gradient"),
+    /** Centre of the glow, fractions of the frame (x, y). */
+    glow_center: range.default([0.5, 0.45]),
+    /** Fractions of the frame width / height at which the glow has faded to `palette.background`. */
+    glow_radius: range.default([0.95, 0.5]),
+    /** Opacity of `palette.background_edge` in the corners. */
+    vignette: z.number().min(0).max(1).default(0.6),
   })
   .loose();
 
@@ -60,7 +82,7 @@ export const GhostSchema = z
 
 export const HighlightSchema = z.object({ color: hex, style: z.string().optional() }).loose();
 
-/** Fractions of frame height (and of width for the side margin). See shared/GLOSSARY.md. */
+/** Fractions of frame height (and of width for the side margin). See docs/GLOSSARY.md. */
 export const SafeZonesSchema = z
   .object({
     top_zone: range,
@@ -98,6 +120,8 @@ export const BibleSchema = z
         min_edge_contrast: z.number().min(1),
         outlines: z.boolean(),
         outline_color: hex,
+        /** What is behind the subject. Absent = flat `palette.background`. */
+        backdrop: BackdropSchema.optional(),
       })
       .loose(),
     ghost: GhostSchema,
@@ -135,6 +159,7 @@ export const BibleSchema = z
 
 export type Palette = z.infer<typeof PaletteSchema>;
 export type Materials = z.infer<typeof MaterialsSchema>;
+export type Backdrop = z.infer<typeof BackdropSchema>;
 export type GhostStyle = z.infer<typeof GhostSchema>;
 export type HighlightStyle = z.infer<typeof HighlightSchema>;
 export type SafeZones = z.infer<typeof SafeZonesSchema>;

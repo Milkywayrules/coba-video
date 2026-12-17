@@ -1,7 +1,7 @@
 // The set every episode is built on: navy void with a fading floor grid, an asphalt slab, and a dashed road line.
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { usePalette } from "./bible";
+import { hasGradientBackdrop, useBible, usePalette } from "./bible";
 import { ToonMesh } from "./toon";
 
 const roundedRect = (w: number, d: number, r: number): THREE.Shape => {
@@ -36,6 +36,8 @@ uniform float uHalfWidth;
 uniform float uFadeStart;
 uniform float uFadeEnd;
 uniform vec2 uScroll;
+uniform float uCenterX;
+uniform float uOpaque;
 varying vec2 vXZ;
 void main() {
   vec2 p = (vXZ - uScroll) / uCell;
@@ -43,8 +45,10 @@ void main() {
   vec2 aa = fwidth(vXZ) * 0.75;
   vec2 l = 1.0 - smoothstep(uHalfWidth - aa, uHalfWidth + aa, d);
   float line = max(l.x, l.y);
-  float fade = 1.0 - smoothstep(uFadeStart, uFadeEnd, length(vXZ));
-  gl_FragColor = vec4(mix(uBg, uLine, line * fade), 1.0);
+  float fade = 1.0 - smoothstep(uFadeStart, uFadeEnd, length(vXZ - vec2(uCenterX, 0.0)));
+  float a = line * fade;
+  // opaque: the plane carries the background color; otherwise only the lines are drawn (the CSS gradient backdrop shows through)
+  gl_FragColor = vec4(mix(uBg, uLine, a), mix(a, 1.0, uOpaque));
   #include <colorspace_fragment>
 }`;
 
@@ -58,16 +62,22 @@ export interface FloorGridProps {
   fadeEnd?: number;
   /** Moves the grid pattern along X (world units) without moving the fade: a treadmill floor for "the bike rolls" shots. */
   scrollX?: number;
+  /** World X the grid (and its fade-out) is centred on: follow the subject when it travels far from the origin. Default 0. */
+  centerX?: number;
 }
 
-export const FloorGrid: React.FC<FloorGridProps> = ({ y, cell = 2, halfWidth = 0.02, fadeStart = 10, fadeEnd = 34, scrollX = 0 }) => {
-  const { background, grid } = usePalette();
+export const FloorGrid: React.FC<FloorGridProps> = ({ y, cell = 2, halfWidth = 0.02, fadeStart = 10, fadeEnd = 34, scrollX = 0, centerX = 0 }) => {
+  const bible = useBible();
+  const { background, grid } = bible.palette;
+  const opaque = !hasGradientBackdrop(bible);
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
         vertexShader: gridVertex,
         fragmentShader: gridFragment,
+        transparent: !opaque,
         uniforms: {
+          uOpaque: { value: opaque ? 1 : 0 },
           uBg: { value: new THREE.Color(background) },
           uLine: { value: new THREE.Color(grid) },
           uCell: { value: cell },
@@ -75,14 +85,16 @@ export const FloorGrid: React.FC<FloorGridProps> = ({ y, cell = 2, halfWidth = 0
           uFadeStart: { value: fadeStart },
           uFadeEnd: { value: fadeEnd },
           uScroll: { value: new THREE.Vector2(0, 0) },
+          uCenterX: { value: 0 },
         },
       }),
-    [background, grid, cell, halfWidth, fadeStart, fadeEnd],
+    [background, grid, cell, halfWidth, fadeStart, fadeEnd, opaque],
   );
   material.uniforms.uScroll.value.set(scrollX, 0);
+  material.uniforms.uCenterX.value = centerX;
   useEffect(() => () => material.dispose(), [material]);
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} material={material} receiveShadow={false}>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[centerX, y, 0]} material={material} receiveShadow={false} renderOrder={-10}>
       <planeGeometry args={[120, 120]} />
     </mesh>
   );

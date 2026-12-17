@@ -45,8 +45,8 @@ npm install
 npm run bible        # series/<slug>/bible/series.yaml -> series/<slug>/remotion/bible.generated.json (commit the JSON)
 npm run fonts        # only if public/fonts is missing: download the OFL fonts the bible names
 npm run studio       # live preview
-npm run still  -- RoadBike-GhostDemo out/ghost_f90.png --frame=90
-npm run render -- RoadBike-GhostDemo out/ghost_demo.mp4   # REMOTION_CONCURRENCY=2 if the machine is busy
+npm run still  -- RoadBike-Hero out/hero.png --frame=0
+npm run render:ep -- --concurrency=3                         # full episode (see scripts/render-episode.ts)
 ```
 
 ### Episodes with real narration

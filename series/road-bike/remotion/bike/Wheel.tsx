@@ -151,18 +151,18 @@ export const Wheel: React.FC<WheelProps> = ({ side, angle, blur = 0 }) => {
         </BikePart>
         <BikePart id={id("rim")} motion={false}>
           <ToonMesh geometry={rim} color={materials.rim} outline={0.034} />
-          <ToonMesh geometry={track} color={materials.brake_track} outline={false} />
+          <ToonMesh geometry={track} color={materials.brake_track} metal={0.8} outline={false} />
         </BikePart>
         <BikePart id={id("spokes")} motion={false}>
           {Math.abs(blur) > 0.09 ? (
-            <SpokesBlur geometry={spokes} blur={blur} color={materials.alloy_silver} />
+            <SpokesBlur geometry={spokes} blur={blur} color={materials.steel_mid} />
           ) : (
-            <ToonMesh geometry={spokes} color={materials.alloy_silver} outline={0.014} />
+            <ToonMesh geometry={spokes} color={materials.steel_mid} metal={0.9} outline={0.014} />
           )}
         </BikePart>
         <BikePart id={id("hub")} motion={false}>
-          <ToonMesh geometry={hub} color={materials.alloy_silver} outline={0.016} />
-          {side === "rear" ? <ToonMesh geometry={freehub} color={materials.steel_dark} outline={0.016} /> : null}
+          <ToonMesh geometry={hub} color={materials.alloy_silver} metal={1} outline={0.016} />
+          {side === "rear" ? <ToonMesh geometry={freehub} color={materials.steel_dark} metal={0.8} outline={0.016} /> : null}
         </BikePart>
       </group>
     </group>

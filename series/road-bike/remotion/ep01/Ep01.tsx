@@ -17,6 +17,7 @@ import {
   Scene3D,
   SpecTagCard,
   Stage,
+  backdropCss,
   buildTiming,
   loadBible,
   loadManifest,
@@ -28,10 +29,10 @@ import {
 } from "../../../../shared";
 import bibleJson from "../bible.generated.json";
 import { Bike, DIMS, PART_ANCHORS } from "../bike";
-import { BIKE_X, HINGE_X, FPS, RULER_Z, buildChoreo, type Choreo } from "./choreo";
+import { FPS, RULER_Z, buildChoreo, type Choreo } from "./choreo";
 import { beatScript, cardText, episode } from "./episode";
 import { DotsGrid } from "./overlays";
-import { Ruler, RatchetSilhouette, Sparks } from "./props3d";
+import { HubGlow, Ruler, Sparks } from "./props3d";
 
 const bible = loadBible(bibleJson, "series/road-bike/remotion/bible.generated.json");
 
@@ -85,7 +86,8 @@ const choreoFor = (timing: EpisodeTiming): Choreo => {
 };
 
 const ROAD_X0 = -140;
-const ROAD_X1 = 60;
+/** The road runs this far past the hinge (the bike climbs about 20 units of it). */
+const ROAD_AFTER_HINGE = 70;
 const ROAD_DEPTH = 7;
 // Square corners: the two road pieces of the hill meet at the hinge and must not show a notch.
 const STAGE = { depth: ROAD_DEPTH, dashLength: 6, dashGap: 4.5, dashWidth: 0.45, cornerRadius: 0.02 } as const;
@@ -118,35 +120,34 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
   const rampTilt = st.tilt;
   const split = rampTilt > 0.0001;
   const scrollX = -st.scroll;
+  const hingeX = ch.hingeX;
+  const roadX1 = hingeX + ROAD_AFTER_HINGE;
   const rearHub = ch.toWorld([DIMS.REAR_AXLE[0] * DIMS.MM, DIMS.REAR_AXLE[1] * DIMS.MM, 0], f);
 
   return (
     <BibleProvider bible={bible}>
-      <AbsoluteFill style={{ background: bible.palette.background }}>
-        <Scene3D width={width} height={height} pose={pose} shadowExtent={16}>
-          {/* the road: one slab, or (on the hill) the flat part + a ramp that tilts about the hinge */}
-          <FloorGrid y={GRID_Y} />
+      <AbsoluteFill style={{ background: backdropCss(bible) }}>
+        <Scene3D width={width} height={height} pose={pose} shadowExtent={16} lightTarget={[st.bike.x, 0, 0]}>
+          {/* the road: one slab, or (on the hill) the flat part + a ramp that tilts about the hinge, which lies AHEAD of the bike */}
+          <FloorGrid y={GRID_Y} centerX={st.bike.x} />
           {split ? (
             <>
-              <Stage {...STAGE} xMin={ROAD_X0} xMax={HINGE_X} grid={false} scrollX={scrollX} />
-              <group position={[HINGE_X, 0, 0]} rotation={[0, 0, rampTilt]}>
-                <group position={[-HINGE_X, 0, 0]}>
-                  <Stage {...STAGE} xMin={HINGE_X} xMax={ROAD_X1} grid={false} scrollX={scrollX} />
-                  <BikeGroup ch={ch} f={f} st={st} idPass={idPass} />
+              <Stage {...STAGE} xMin={ROAD_X0} xMax={hingeX} grid={false} scrollX={scrollX} />
+              <group position={[hingeX, 0, 0]} rotation={[0, 0, rampTilt]}>
+                <group position={[-hingeX, 0, 0]}>
+                  <Stage {...STAGE} xMin={hingeX} xMax={roadX1} grid={false} scrollX={scrollX} />
                 </group>
               </group>
             </>
           ) : (
-            <>
-              <Stage {...STAGE} xMin={ROAD_X0} xMax={ROAD_X1} grid={false} scrollX={scrollX} />
-              <BikeGroup ch={ch} f={f} st={st} idPass={idPass} />
-            </>
+            <Stage {...STAGE} xMin={ROAD_X0} xMax={roadX1} grid={false} scrollX={scrollX} />
           )}
+          <BikeGroup ch={ch} f={f} st={st} idPass={idPass} />
           {st.ruler ? <Ruler x0={st.ruler.x0} x1={st.ruler.x1} z={RULER_Z} /> : null}
           {st.sparkT > 0 ? <Sparks t={st.sparkT} position={ch.toWorld(PART_ANCHORS.brake_front!.at, f).map((v, i) => (i === 1 ? v - 1.1 : v)) as Vec3} /> : null}
-          {st.ratchet ? (
-            <group position={[rearHub[0], rearHub[1], DIMS.cogZ(0) * DIMS.MM + 1.2]}>
-              <RatchetSilhouette appear={st.ratchet.appear} angle={st.ratchet.angle} pulse={st.ratchet.pulse} />
+          {st.hubGlow ? (
+            <group position={[rearHub[0], rearHub[1], DIMS.cogZ(0) * DIMS.MM + 0.12]}>
+              <HubGlow appear={st.hubGlow.appear} pulse={st.hubGlow.pulse} />
             </group>
           ) : null}
         </Scene3D>
@@ -159,7 +160,7 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
             {ch.callouts.map((c, i) => {
               if (f < c.start || f > c.end + 8) return null;
               const a = anchorPx(c.anchor);
-              return <Callout key={i} anchor={a.screen} offset={c.offset} label={c.label} markerRadius={a.radius} startFrame={c.start} endFrame={c.end} />;
+              return <Callout key={i} anchor={a.screen} offset={c.offset} label={c.label} markerRadius={a.radius} marker={c.marker} startFrame={c.start} endFrame={c.end} />;
             })}
             <DotsGrid from={ch.dots.from} to={ch.dots.to} top={0.255} endFrame={ch.dots.end} />
             <Captions words={words} />
@@ -171,8 +172,10 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
   );
 };
 
+/** The bike stands on the road at its rear tyre contact point and is pitched along the road (see choreo bikePose). */
 const BikeGroup: React.FC<{ ch: Choreo; f: number; st: ReturnType<Choreo["frame"]>; idPass: boolean }> = ({ ch, st, idPass }) => (
-  <group position={[BIKE_X, 0, 0]} rotation={[0, 0, st.wobble]}>
+  <group position={[st.bike.x, st.bike.y, 0]} rotation={[0, 0, st.bike.pitch]}>
+   <group position={[-DIMS.REAR_AXLE[0] * DIMS.MM, 0, 0]}>
     <Bike
       pedalTurns={st.pedalTurns}
       timeline={ch.focus}
@@ -194,5 +197,6 @@ const BikeGroup: React.FC<{ ch: Choreo; f: number; st: ReturnType<Choreo["frame"
       lever={st.lever}
       pennyCranks={st.penny}
     />
+   </group>
   </group>
 );

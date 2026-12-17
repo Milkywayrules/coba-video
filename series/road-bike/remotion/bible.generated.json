@@ -28,7 +28,7 @@
   "voice": {
     "engine": "voxcpm2",
     "narrator": "S2",
-    "reference": "bible/voices/narrator_ref.wav",
+    "reference": "bible/voices/S2_sarcastic_buddy.wav",
     "persona": "young American man, playful and lightly sarcastic, quick comedic timing; excited \"bro\" energy",
     "style_prompt": {
       "en": "young American man, playful and lightly sarcastic, quick comedic timing"
@@ -41,7 +41,9 @@
   },
   "palette": {
     "background": "#0F1B2D",
-    "grid": "#1E3350",
+    "background_glow": "#1B3453",
+    "background_edge": "#070E1A",
+    "grid": "#2B4A73",
     "stage": "#2B2F36",
     "stage_line": "#F4F1E8",
     "accent": "#FF5A36",
@@ -54,11 +56,29 @@
     "card_alert_text": "#F4F1E8"
   },
   "materials": {
-    "frame_paint": "#E9E6DF",
-    "frame_decal": "#2B2F35",
-    "alloy_silver": "#B8BEC6",
-    "steel_dark": "#6B737C",
+    "frame_paint": "#2E6B4F",
+    "frame_decal": "#E9E6DF",
+    "frame_paint_options": {
+      "racing_green": {
+        "paint": "#2E6B4F",
+        "decal": "#E9E6DF"
+      },
+      "sand": {
+        "paint": "#C9B48A",
+        "decal": "#2B2F35"
+      },
+      "burgundy": {
+        "paint": "#7A2236",
+        "decal": "#E9E6DF"
+      }
+    },
+    "polished_silver": "#DDE2E8",
+    "alloy_silver": "#B1B8C1",
+    "steel_mid": "#98A0AA",
+    "steel_dark": "#4A515A",
+    "spacer_dark": "#2B2F35",
     "anodized_black": "#2B2F35",
+    "jockey_black": "#1E2126",
     "rubber_black": "#24272C",
     "saddle_black": "#202328",
     "bar_tape": "#202328",
@@ -71,6 +91,18 @@
     "min_edge_contrast": 3,
     "outlines": true,
     "outline_color": "#0A1220",
+    "backdrop": {
+      "style": "gradient",
+      "glow_center": [
+        0.5,
+        0.45
+      ],
+      "glow_radius": [
+        0.95,
+        0.5
+      ],
+      "vignette": 0.6
+    },
     "textures": "subtle brushed / grain noise, posterized; no brand logos ever",
     "camera": "continuous; never hard-cut inside an episode. Slow orbit + push-ins on the new part",
     "part_entrance": "drop-in with small bounce, or fly in along the axis it mounts on",
@@ -80,8 +112,8 @@
     "subject": "full_road_bike",
     "style": "x-ray",
     "color": "#C9D6E3",
-    "opacity": 0.18,
-    "edge_opacity": 0.55,
+    "opacity": 0.1,
+    "edge_opacity": 0.38,
     "fade_s": 1.2,
     "focus_rule": "focus parts are solid in real materials; everything else is Ghost or gone",
     "supports": "none"

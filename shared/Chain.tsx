@@ -106,12 +106,12 @@ export const Chain: React.FC<ChainProps> = ({
   pinColor,
 }) => {
   const { materials } = useBible();
-  const outerC = outerColor ?? materials.alloy_silver;
+  const outerC = outerColor ?? materials.steel_mid;
   const innerC = innerColor ?? materials.steel_dark;
   const pinC = pinColor ?? materials.steel_dark;
-  const inner = useToonMaterials(innerC);
-  const outer = useToonMaterials(outerC);
-  const pin = useToonMaterials(pinC);
+  const inner = useToonMaterials(innerC, true, 1, 0.5);
+  const outer = useToonMaterials(outerC, true, 1, 0.85);
+  const pin = useToonMaterials(pinC, true, 1, 0.6);
   const vis = outer.vis;
 
   const half = gearThicknessMm / 2;

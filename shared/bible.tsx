@@ -9,6 +9,42 @@ export type { Bible, Palette };
 export const loadBible = (generatedJson: unknown, source = "bible.generated.json"): Bible =>
   parseBible(generatedJson, source);
 
+/** A copy of the bible with the frame + fork painted in one of `materials.frame_paint_options` (review stills; the default stays the bible's). */
+export const withFramePaint = (bible: Bible, key: string): Bible => {
+  const opt = bible.materials.frame_paint_options?.[key];
+  if (!opt) throw new Error(`Unknown frame paint "${key}" (bible materials.frame_paint_options: ${Object.keys(bible.materials.frame_paint_options ?? {}).join(", ")})`);
+  return { ...bible, materials: { ...bible.materials, frame_paint: opt.paint, frame_decal: opt.decal } };
+};
+
+/** A copy of the bible with the flat or the gradient backdrop (review stills: compare the two). */
+export const withBackdrop = (bible: Bible, style: "flat" | "gradient"): Bible => ({
+  ...bible,
+  look: { ...bible.look, backdrop: { glow_center: [0.5, 0.45], glow_radius: [0.95, 0.5], vignette: 0.6, ...bible.look.backdrop, style } },
+});
+
+/** True when the backdrop is a CSS gradient behind a transparent canvas (the canvas then must not paint its own background). */
+export const hasGradientBackdrop = (bible: Bible): boolean => (bible.look.backdrop?.style ?? "flat") === "gradient";
+
+const rgba = (hex: string, a: number): string => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+};
+
+/** CSS `background` of the composition root: the plain navy, or the glow behind the stage zone + vignette (layers are under the 3D canvas, so parts are never darkened). */
+export const backdropCss = (bible: Bible): string => {
+  const { palette } = bible;
+  const b = bible.look.backdrop;
+  if (!b || b.style === "flat") return palette.background;
+  const glow = palette.background_glow ?? palette.background;
+  const edge = palette.background_edge ?? palette.background;
+  const [cx, cy] = b.glow_center;
+  const [rx, ry] = b.glow_radius;
+  return [
+    `radial-gradient(ellipse 78% 62% at 50% 48%, ${rgba(edge, 0)} 38%, ${rgba(edge, b.vignette * 0.55)} 72%, ${rgba(edge, b.vignette)} 100%)`,
+    `radial-gradient(ellipse ${rx * 100}% ${ry * 100}% at ${cx * 100}% ${cy * 100}%, ${glow} 0%, ${palette.background} 100%)`,
+  ].join(", ");
+};
+
 const BibleContext = createContext<Bible | null>(null);
 
 /**

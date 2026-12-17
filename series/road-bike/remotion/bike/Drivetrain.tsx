@@ -138,17 +138,26 @@ const pedalBody = (s: 1 | -1) => () => {
 
 const dir = (phi: number): P2 => [Math.sin(phi), -Math.cos(phi)];
 
-const rearDerailleurBody = () => {
-  const zO = Z_CHAIN + 4.6; // outer cage plate inner face
-  const parts: THREE.BufferGeometry[] = [];
+/** Black part of the rear derailleur: hanger tab, B-knuckle and P-knuckle (the cage pivot). */
+const rearDerailleurBlack = () => {
   const b = RD.bKnuckle;
   const p = RD.pivot;
-  parts.push(slot(REAR_AXLE, b, 7, 61.5, 65.5)); // hanger tab on the dropout
-  parts.push(cylZ(b[0], b[1], 65, 76, 10, 20)); // B-knuckle
-  parts.push(slot(b, p, 11, 57, 72)); // parallelogram body
-  parts.push(cylZ(p[0], p[1], zO + 1.6, 63, 10.5, 20)); // P-knuckle (cage pivot)
-  parts.push(cylZ(b[0], b[1], 76, 79, 4.5, 12)); // hanger bolt head
-  return merge(parts);
+  const zO = Z_CHAIN + 4.6;
+  return merge([
+    slot(REAR_AXLE, b, 7, 61.5, 65.5), // hanger tab on the dropout
+    cylZ(b[0], b[1], 65, 76, 10, 20), // B-knuckle
+    cylZ(p[0], p[1], zO + 1.6, 63, 10.5, 20), // P-knuckle (cage pivot)
+  ]);
+};
+
+/** Silver part of the rear derailleur: the parallelogram plates and the hanger bolt. */
+const rearDerailleurSilver = () => {
+  const b = RD.bKnuckle;
+  const p = RD.pivot;
+  return merge([
+    slot(b, p, 11, 57, 72), // parallelogram body
+    cylZ(b[0], b[1], 76, 79, 4.5, 12), // hanger bolt head
+  ]);
 };
 
 const cageGeometry = () => {
@@ -159,12 +168,25 @@ const cageGeometry = () => {
   return merge([
     slot(p, end, 9, zi, zi + 1.6), // outer plate
     slot(p, end, 9, 2 * Z_CHAIN - zi - 1.6, 2 * Z_CHAIN - zi), // inner plate
-    cylZ(TENSION_POS[0], TENSION_POS[1], Z_CHAIN - 4.6, Z_CHAIN + 4.6, 4.2, 14), // pulley bolts
-    cylZ(GUIDE_POS[0], GUIDE_POS[1], Z_CHAIN - 4.6, Z_CHAIN + 4.6, 4.2, 14),
   ]);
 };
 
+/** The two pulley bolts through the cage (silver). */
+const cageBolts = () =>
+  merge([
+    cylZ(TENSION_POS[0], TENSION_POS[1], Z_CHAIN - 4.6, Z_CHAIN + 4.6, 4.2, 14),
+    cylZ(GUIDE_POS[0], GUIDE_POS[1], Z_CHAIN - 4.6, Z_CHAIN + 4.6, 4.2, 14),
+  ]);
+
 const jockeyHub = (pos: P2) => cylZ(pos[0], pos[1], Z_CHAIN - 6, Z_CHAIN + 7.3, 5.5, 14);
+
+/** Dark spacer between cog i-1 and cog i (relative to the axle): a disc a little smaller than the smaller of the two cogs. */
+const cassetteSpacer = (i: number) => () => {
+  if (i === 0) return cylZ(0, 0, 0, 0.01, 0.01, 4);
+  const z0 = cogZ(i) + COG_THICK / 2 - 0.2;
+  const z1 = cogZ(i - 1) - COG_THICK / 2 + 0.2;
+  return cylZ(0, 0, z0, z1, Math.max(18, rootRadiusMm(CASSETTE[i - 1]) - 2.5), 36);
+};
 
 // Front derailleur: clamp on the seat tube, two links, and a cage around the chain just above the big ring.
 const FD_CLAMP_T = 198;
@@ -172,13 +194,17 @@ const FD_CAGE_X = -66;
 const FD_CAGE_Y_BOTTOM = BB[1] + 86;
 const FD_CAGE_Y_TOP = BB[1] + 117;
 
+const frontDerailleurClamp = () => {
+  const c = seatPoint(FD_CLAMP_T);
+  // band clamp: a hollow ring around the seat tube (16.5 mm radius), so it reads as a clamp even when the tube is a Ghost
+  return band([c[0], c[1], 0], [seatPoint(FD_CLAMP_T + 24)[0], seatPoint(FD_CLAMP_T + 24)[1], 0], 16.2, 19.6, 28);
+};
+
 const frontDerailleur = () => {
   const c = seatPoint(FD_CLAMP_T);
   const zo = Z_CHAIN + 5.2;
   const zi = Z_CHAIN - 6.8;
   const parts: THREE.BufferGeometry[] = [];
-  // band clamp: a hollow ring around the seat tube (16.5 mm radius), so it reads as a clamp even when the tube is a Ghost
-  parts.push(band([c[0], c[1], 0], [seatPoint(FD_CLAMP_T + 24)[0], seatPoint(FD_CLAMP_T + 24)[1], 0], 16.2, 19.6, 28));
   // arm from the clamp, outward to the cage (two links)
   const top: V3 = [FD_CAGE_X - 4, FD_CAGE_Y_TOP + 4, zo + 0.8];
   parts.push(tube([c[0] - 6, c[1] + 8, 14], [top[0], top[1] + 2, top[2] - 3], 5.2, 5.2, 10));
@@ -243,8 +269,8 @@ const CassetteGlow: React.FC = () => {
   if (idx < 0) return null;
   coreMat.color.set(color ?? highlight.color);
   haloMat.color.set(color ?? highlight.color);
-  coreMat.opacity = amount * (0.7 + 0.3 * pulse);
-  haloMat.opacity = amount * (0.12 + 0.2 * pulse);
+  coreMat.opacity = amount * (0.82 + 0.18 * pulse);
+  haloMat.opacity = amount * (0.14 + 0.1 * pulse);
   return (
     <group position={[0, 0, (cogZ(idx) + COG_THICK / 2 + 0.3) * MM]}>
       <mesh geometry={haloGeo} material={haloMat} renderOrder={4} />
@@ -285,11 +311,15 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({
   const axleL = useGeometry(pedalAxle(-1));
   const bodyR = useGeometry(pedalBody(1));
   const bodyL = useGeometry(pedalBody(-1));
-  const rdBody = useGeometry(rearDerailleurBody);
+  const rdBlack = useGeometry(rearDerailleurBlack);
+  const rdSilver = useGeometry(rearDerailleurSilver);
   const cage = useGeometry(cageGeometry);
+  const cageBoltsG = useGeometry(cageBolts);
   const hubG = useGeometry(() => jockeyHub(GUIDE_POS));
   const hubT = useGeometry(() => jockeyHub(TENSION_POS));
   const fd = useGeometry(frontDerailleur);
+  const fdClamp = useGeometry(frontDerailleurClamp);
+  const spacerGeos = CASSETTE.map((_, i) => useGeometry(cassetteSpacer(i), [i])); // eslint-disable-line react-hooks/rules-of-hooks -- constant length
 
   const crankEnd = (angle: number): P2 => [BB[0] + CRANK_LENGTH * Math.cos(angle), BB[1] + CRANK_LENGTH * Math.sin(angle)];
   const pr = crankEnd(crank);
@@ -316,7 +346,7 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({
           <Gear teeth={RING_BIG} thicknessMm={RING_THICK} pockets={BIG_POCKETS} holes={BIG_HOLES} color={materials.anodized_black} angle={ring} />
         </group>
         <group position={[bb[0], bb[1], 0]} rotation={[0, 0, 0]}>
-          <ToonMesh geometry={bolts} color={materials.steel_dark} outline={0.012} rotation={[0, 0, ring]} />
+          <ToonMesh geometry={bolts} color={materials.polished_silver} metal={1} outline={0.012} rotation={[0, 0, ring]} />
         </group>
       </BikePart>
       <BikePart id="chainring_small">
@@ -337,18 +367,18 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({
           <ToonMesh geometry={crankL} color={materials.anodized_black} extrusionAxis="z" />
         </group>
         <group position={bb}>
-          <ToonMesh geometry={spindleL} color={materials.alloy_silver} outline={0.016} />
+          <ToonMesh geometry={spindleL} color={materials.alloy_silver} metal={1} outline={0.016} />
         </group>
       </BikePart>
       <BikePart id="pedal_right">
         <group position={[pr[0] * MM, pr[1] * MM, 0]}>
-          <ToonMesh geometry={axleR} color={materials.alloy_silver} outline={0.014} />
+          <ToonMesh geometry={axleR} color={materials.steel_mid} metal={1} outline={0.014} />
           <ToonMesh geometry={bodyR} color={materials.rubber_black} />
         </group>
       </BikePart>
       <BikePart id="pedal_left">
         <group position={[pl[0] * MM, pl[1] * MM, 0]}>
-          <ToonMesh geometry={axleL} color={materials.alloy_silver} outline={0.014} />
+          <ToonMesh geometry={axleL} color={materials.steel_mid} metal={1} outline={0.014} />
           <ToonMesh geometry={bodyL} color={materials.rubber_black} />
         </group>
       </BikePart>
@@ -362,13 +392,15 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({
                 teeth={teeth}
                 thicknessMm={COG_THICK}
                 pockets={cogPockets(teeth, i)}
-                color={materials.alloy_silver}
+                color={materials.polished_silver}
+                metal={1}
                 angle={cog}
                 position={[0, 0, cogZ(i) * MM]}
                 outline={0.014}
                 highlightTint={0}
                 highlightHull={false}
               />
+              {i > 0 ? <ToonMesh geometry={spacerGeos[i]} color={materials.spacer_dark} outline={0.01} highlightTint={0} highlightHull={false} /> : null}
             </group>
           </BikePart>
         );
@@ -399,27 +431,30 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({
 
       <BikePart id="derailleur_rear">
         <group position={[0, 0, dz * MM * 0.4]}>
-          <ToonMesh geometry={rdBody} color={materials.alloy_silver} />
+          <ToonMesh geometry={rdBlack} color={materials.anodized_black} outline={0.014} />
+          <ToonMesh geometry={rdSilver} color={materials.polished_silver} metal={1} outline={0.014} />
         </group>
         <group position={[0, 0, dz * MM]}>
           <group position={pivot} rotation={[0, 0, cageRot]}>
             <group position={[-pivot[0], -pivot[1], 0]}>
               <ToonMesh geometry={cage} color={materials.anodized_black} extrusionAxis="z" outline={0.016} />
+              <ToonMesh geometry={cageBoltsG} color={materials.polished_silver} metal={1} outline={0.01} highlightHull={false} />
               <group position={[GUIDE_POS[0] * MM, GUIDE_POS[1] * MM, Z_CHAIN * MM]}>
-                <Gear teeth={11} thicknessMm={JOCKEY_THICK} color={materials.steel_dark} angle={a.guide - cageRot} outline={0.012} />
+                <Gear teeth={11} thicknessMm={JOCKEY_THICK} color={materials.jockey_black} angle={a.guide - cageRot} outline={0.012} highlightHull={false} />
               </group>
               <group position={[TENSION_POS[0] * MM, TENSION_POS[1] * MM, Z_CHAIN * MM]}>
-                <Gear teeth={11} thicknessMm={JOCKEY_THICK} color={materials.steel_dark} angle={a.tension - cageRot} outline={0.012} />
+                <Gear teeth={11} thicknessMm={JOCKEY_THICK} color={materials.jockey_black} angle={a.tension - cageRot} outline={0.012} highlightHull={false} />
               </group>
-              <ToonMesh geometry={hubG} color={materials.alloy_silver} outline={0.012} />
-              <ToonMesh geometry={hubT} color={materials.alloy_silver} outline={0.012} />
+              <ToonMesh geometry={hubG} color={materials.polished_silver} metal={1} outline={0.012} highlightHull={false} />
+              <ToonMesh geometry={hubT} color={materials.polished_silver} metal={1} outline={0.012} highlightHull={false} />
             </group>
           </group>
         </group>
       </BikePart>
 
       <BikePart id="derailleur_front">
-        <ToonMesh geometry={fd} color={materials.alloy_silver} />
+        <ToonMesh geometry={fdClamp} color={materials.anodized_black} />
+        <ToonMesh geometry={fd} color={materials.polished_silver} metal={1} />
       </BikePart>
     </>
   );
@@ -451,11 +486,11 @@ export const PennyCranks: React.FC<{ position: [number, number, number]; angle: 
           <ToonMesh geometry={crankL} color={materials.anodized_black} extrusionAxis="z" castShadow={false} />
         </group>
         <group position={[pr[0], pr[1], 0]}>
-          <ToonMesh geometry={axleR} color={materials.alloy_silver} outline={0.014} castShadow={false} />
+          <ToonMesh geometry={axleR} color={materials.steel_mid} metal={1} outline={0.014} castShadow={false} />
           <ToonMesh geometry={bodyR} color={materials.rubber_black} castShadow={false} />
         </group>
         <group position={[pl[0], pl[1], 0]}>
-          <ToonMesh geometry={axleL} color={materials.alloy_silver} outline={0.014} castShadow={false} />
+          <ToonMesh geometry={axleL} color={materials.steel_mid} metal={1} outline={0.014} castShadow={false} />
           <ToonMesh geometry={bodyL} color={materials.rubber_black} castShadow={false} />
         </group>
       </group>

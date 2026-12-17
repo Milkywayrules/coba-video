@@ -153,10 +153,10 @@ export const Brakes: React.FC<BrakesProps> = ({ squeeze }) => {
   });
   const caliper = (c: CaliperSpec, body: THREE.BufferGeometry, arms: THREE.BufferGeometry[]) => (
     <group {...place(c)}>
-      <ToonMesh geometry={body} color={materials.alloy_silver} outline={0.018} />
+      <ToonMesh geometry={body} color={materials.alloy_silver} metal={1} outline={0.018} />
       {([1, -1] as const).map((s, i) => (
         <group key={s} position={[0, 0, s * gap * MM]}>
-          <ToonMesh geometry={arms[i]} color={materials.alloy_silver} outline={0.018} />
+          <ToonMesh geometry={arms[i]} color={materials.polished_silver} metal={1} outline={0.018} />
           <ToonMesh geometry={pad[i]} color={materials.rubber_black} outline={0.016} />
         </group>
       ))}
@@ -167,10 +167,10 @@ export const Brakes: React.FC<BrakesProps> = ({ squeeze }) => {
       <BikePart id="brake_front">{caliper(FRONT_CALIPER, bodyF, armF)}</BikePart>
       <BikePart id="brake_rear">{caliper(REAR_CALIPER, bodyR, armR)}</BikePart>
       <BikePart id="cable_brake">
-        <ToonMesh geometry={brakeCables} color={materials.steel_dark} outline={0.01} />
+        <ToonMesh geometry={brakeCables} color={materials.steel_dark} metal={0.6} outline={0.01} />
       </BikePart>
       <BikePart id="cable_shift">
-        <ToonMesh geometry={shiftCables} color={materials.steel_dark} outline={0.01} />
+        <ToonMesh geometry={shiftCables} color={materials.steel_dark} metal={0.6} outline={0.01} />
       </BikePart>
     </>
   );

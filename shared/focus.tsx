@@ -1,6 +1,6 @@
 // Focus system: every part of the subject (the road bike) is in one of three states, animated over time:
 //   solid  = real materials (a "Focus part")
-//   ghost  = x-ray: fresnel-edge translucent body in ghost.color (see shared/GLOSSARY.md: Ghost)
+//   ghost  = x-ray: fresnel-edge translucent body in ghost.color (see docs/GLOSSARY.md: Ghost)
 //   hidden = not drawn
 // plus an optional Highlight (pulsing orange glow + thicker outline) on the part being talked about right now.
 //
@@ -58,6 +58,9 @@ export interface PartVisual {
   /** Set only in the part-id debug pass: the flat color this part is drawn in. */
   idColor?: THREE.Color;
 }
+
+/** Highlight pulse rate (Hz): slow and gentle. */
+const HIGHLIGHT_PULSE_HZ = 0.8;
 
 export const SOLID_VISUAL: PartVisual = { solid: 1, ghost: 0, highlight: 0, pulse: 0, ghostOpacity: 0.18 };
 
@@ -230,7 +233,7 @@ export const FocusProvider: React.FC<FocusProviderProps> = ({ states, timeline, 
       visualFor: (id, tags) => {
         const [solid, gh] = focusAmountsAt(keyframes, frame, fps, ghost.fade_s, id, tags);
         const hl = highlightAt(spans, frame, id, tags);
-        const pulse = 0.5 + 0.5 * Math.sin((frame / fps) * Math.PI * 2 * 1.5);
+        const pulse = 0.5 + 0.5 * Math.sin((frame / fps) * Math.PI * 2 * HIGHLIGHT_PULSE_HZ);
         return {
           solid,
           ghost: gh,
@@ -306,7 +309,7 @@ export const Highlight: React.FC<HighlightProps> = ({ amount = 1, children }) =>
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const value = useMemo<PartVisual>(
-    () => ({ ...parent, highlight: amount, pulse: 0.5 + 0.5 * Math.sin((frame / fps) * Math.PI * 2 * 1.5) }),
+    () => ({ ...parent, highlight: amount, pulse: 0.5 + 0.5 * Math.sin((frame / fps) * Math.PI * 2 * HIGHLIGHT_PULSE_HZ) }),
     [parent, amount, frame, fps],
   );
   return <VisualContext.Provider value={value}>{children}</VisualContext.Provider>;

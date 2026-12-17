@@ -3,7 +3,7 @@ import type { CalculateMetadataFunction } from "remotion";
 
 /** What `series/<slug>/remotion/index.tsx` exports (as `compositions`) so src/Root.tsx can register it. */
 export interface SeriesComposition {
-  /** Remotion composition id: letters, digits and hyphens only, e.g. "RoadBike-GhostDemo". */
+  /** Remotion composition id: letters, digits and hyphens only, e.g. "RoadBike-Ep01". */
   id: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   component: React.ComponentType<any>;

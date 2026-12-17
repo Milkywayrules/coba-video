@@ -17,7 +17,7 @@ format:
 voice:
   engine: voxcpm2
   narrator: S2               # see bible/voices/README.md
-  reference: bible/voices/narrator_ref.wav
+  reference: bible/voices/S2_sarcastic_buddy.wav
   persona: young American man, playful and lightly sarcastic, quick comedic timing; excited "bro" energy
   style_prompt:
     en: "young American man, playful and lightly sarcastic, quick comedic timing"
@@ -28,8 +28,10 @@ voice:
   pause_between_beats_ms: 120
 
 palette:                     # our own identity: night road, not the reference video's purple
-  background: "#0F1B2D"      # deep navy
-  grid: "#1E3350"            # floor grid lines
+  background: "#0F1B2D"      # deep navy (the flat backdrop, and where the gradient fades out)
+  background_glow: "#1B3453" # lighter navy behind the stage zone: the centre of the backdrop gradient
+  background_edge: "#070E1A" # deeper navy at the corners: the soft vignette
+  grid: "#2B4A73"            # floor grid lines (readable on the glow as well as on the deep navy)
   stage: "#2B2F36"           # asphalt slab the bike is built on
   stage_line: "#F4F1E8"      # dashed road line on the slab
   # UI colors only. Bike parts never use these as paint: they use `materials` below.
@@ -43,11 +45,20 @@ palette:                     # our own identity: night road, not the reference v
   card_alert_text: "#F4F1E8"
 
 materials:                   # real-world colors of the reference bike (toon-shaded, but true to life)
-  frame_paint: "#E9E6DF"     # pearl white frame + fork (reads clearly on navy, realistic)
-  frame_decal: "#2B2F35"     # thin dark pinstripe on the down tube; plain shapes, no text/logos
-  alloy_silver: "#B8BEC6"    # cassette, chain outer plates, derailleur body, brake calipers, hub, seatpost, spokes (stainless: >= 3:1 on the backdrop)
-  steel_dark: "#6B737C"      # chain inner plates, bolts, cables
-  anodized_black: "#2B2F35"  # chainrings, crank arms, stem, handlebar, derailleur cage
+  frame_paint: "#2E6B4F"     # racing green frame + fork (default; options below). Never pearl white: it reads as a paper cut-out
+  frame_decal: "#E9E6DF"     # thin pinstripe on the down tube (light on green/burgundy, dark on sand); plain shapes, no text/logos
+  frame_paint_options:       # same bike, three paints: pick one with `framePaint` (Ep01 prop) or change frame_paint/frame_decal above
+    racing_green: { paint: "#2E6B4F", decal: "#E9E6DF" }
+    sand:         { paint: "#C9B48A", decal: "#2B2F35" }
+    burgundy:     { paint: "#7A2236", decal: "#E9E6DF" }
+  # Metals are toon-shaded with a hard specular band (look.shading). Dark metals still get the rim light.
+  polished_silver: "#DDE2E8" # cassette cogs, brake caliper arms, rear derailleur parallelogram plates + bolts, front derailleur cage
+  alloy_silver: "#B1B8C1"    # hubs, seatpost, headset, caliper bodies (brushed aluminium)
+  steel_mid: "#98A0AA"       # chain outer plates, spokes, pedal axles (stainless)
+  steel_dark: "#4A515A"      # chain inner plates and pins, bolts, cables, saddle rails, freehub body
+  spacer_dark: "#2B2F35"     # the dark spacers between cassette cogs
+  anodized_black: "#2B2F35"  # chainrings, crank arms, stem, handlebar, rear derailleur body + cage, front derailleur clamp
+  jockey_black: "#1E2126"    # rear derailleur jockey wheels
   rubber_black: "#24272C"    # tires, pedals, brake pads, hoods
   saddle_black: "#202328"
   bar_tape: "#202328"
@@ -55,22 +66,27 @@ materials:                   # real-world colors of the reference bike (toon-sha
   brake_track: "#9AA3AD"
 
 look:
-  shading: toon              # 3-band cel shading, no photoreal materials
+  shading: toon              # 3-band cel shading, no photoreal materials; polished metals add one hard-edged specular band + a banded sky reflection
   rim_light: "#9FB3C8"       # fresnel edge light on dark materials so every part edge is >= 3:1 vs background
   min_edge_contrast: 3.0     # WCAG non-text contrast; verify by sampling the render
   outlines: true             # dark inverted-hull outline, ~2% of object size
   outline_color: "#0A1220"
+  backdrop:                  # behind the subject: the stage zone glows, the corners fall off; the floor grid stays (grid fades out with distance)
+    style: gradient          # gradient | flat (flat = plain palette.background)
+    glow_center: [0.5, 0.45] # fraction of the frame: the middle of the stage zone
+    glow_radius: [0.95, 0.5] # fraction of frame width / height at which the glow has faded to palette.background
+    vignette: 0.6            # opacity of palette.background_edge in the corners
   textures: subtle brushed / grain noise, posterized; no brand logos ever
   camera: continuous; never hard-cut inside an episode. Slow orbit + push-ins on the new part
   part_entrance: drop-in with small bounce, or fly in along the axis it mounts on
   particles: allowed for force/energy (small spheres), palette colors only
 
-ghost:                       # the series' signature: see shared/GLOSSARY.md (Ghost, Ghost fade, Isolate)
+ghost:                       # the series' signature: see docs/GLOSSARY.md (Ghost, Ghost fade, Isolate)
   subject: full_road_bike    # every episode starts from the same complete reference bike (bible/canon.md)
   style: x-ray               # fresnel-edge translucent body + thin light outlines, no shadows
   color: "#C9D6E3"
-  opacity: 0.18              # body
-  edge_opacity: 0.55         # fresnel: opacity at the silhouette edges so the bike stays readable
+  opacity: 0.10              # body (was 0.18: the Ghost is a hint of where parts live, the Focus parts must pop)
+  edge_opacity: 0.38         # fresnel: opacity at the silhouette edges so the bike stays readable
   fade_s: 1.2                # Ghost fade duration
   focus_rule: focus parts are solid in real materials; everything else is Ghost or gone
   supports: none             # never invent stands/brackets; parts hang where the bike puts them
@@ -99,7 +115,7 @@ captions:
   stroke_px: 10
   highlight_current_word: "#F2B632"
 
-safe_zones:                  # fractions of frame height; see shared/GLOSSARY.md
+safe_zones:                  # fractions of frame height; see docs/GLOSSARY.md
   top_zone: [0.08, 0.24]     # Spec tags
   stage_zone: [0.24, 0.66]   # 3D subject must sit here
   caption_zone: [0.66, 0.76]

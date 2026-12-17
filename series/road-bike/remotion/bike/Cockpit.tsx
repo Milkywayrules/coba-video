@@ -210,7 +210,7 @@ export const Cockpit: React.FC<CockpitProps> = ({ lever = 0 }) => {
   return (
     <>
       <BikePart id="headset">
-        <ToonMesh geometry={headset} color={materials.alloy_silver} />
+        <ToonMesh geometry={headset} color={materials.alloy_silver} metal={1} />
       </BikePart>
       <BikePart id="stem">
         <ToonMesh geometry={stem} color={materials.anodized_black} />
@@ -222,7 +222,7 @@ export const Cockpit: React.FC<CockpitProps> = ({ lever = 0 }) => {
         <ToonMesh geometry={hoodR} color={materials.rubber_black} />
         <group position={[BLADE_PIVOT[0] * MM, BLADE_PIVOT[1] * MM, 0]} rotation={[0, 0, -lever * BLADE_PULL]}>
           <group position={[-BLADE_PIVOT[0] * MM, -BLADE_PIVOT[1] * MM, 0]}>
-            <ToonMesh geometry={bladeR} color={materials.alloy_silver} outline={0.016} />
+            <ToonMesh geometry={bladeR} color={materials.polished_silver} metal={1} outline={0.016} />
           </group>
         </group>
       </BikePart>
@@ -230,7 +230,7 @@ export const Cockpit: React.FC<CockpitProps> = ({ lever = 0 }) => {
         <ToonMesh geometry={hoodL} color={materials.rubber_black} />
         <group position={[BLADE_PIVOT[0] * MM, BLADE_PIVOT[1] * MM, 0]} rotation={[0, 0, -lever * BLADE_PULL]}>
           <group position={[-BLADE_PIVOT[0] * MM, -BLADE_PIVOT[1] * MM, 0]}>
-            <ToonMesh geometry={bladeL} color={materials.alloy_silver} outline={0.016} />
+            <ToonMesh geometry={bladeL} color={materials.polished_silver} metal={1} outline={0.016} />
           </group>
         </group>
       </BikePart>
@@ -247,10 +247,10 @@ export const Seating: React.FC = () => {
     <>
       <BikePart id="saddle">
         <ToonMesh geometry={saddle} color={materials.saddle_black} />
-        <ToonMesh geometry={rails} color={materials.steel_dark} outline={0.012} />
+        <ToonMesh geometry={rails} color={materials.steel_dark} metal={0.8} outline={0.012} />
       </BikePart>
       <BikePart id="seatpost">
-        <ToonMesh geometry={post} color={materials.alloy_silver} />
+        <ToonMesh geometry={post} color={materials.alloy_silver} metal={1} />
       </BikePart>
     </>
   );
