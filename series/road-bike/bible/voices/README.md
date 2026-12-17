@@ -18,17 +18,30 @@ Status: **no narrator picked yet.**
 
 Not kept from round 1: 2 bright female, 3 warm documentary, 4 hype gamer.
 
-## Round 3 (4 male, 4 female)
+## Round 3 (kept)
 
-| Code | Name | Style prompt | Sample |
+| Code | Name | Style prompt | Feedback | Sample |
+|---|---|---|---|---|
+| M2 | Radio baritone | smooth male radio host, warm baritone, energetic and charismatic | decent character, too slow, no momentum | `r3_M2_radio_baritone.ogg` |
+| M3 | Sarcastic buddy | young American man, playful and lightly sarcastic, quick comedic timing | good: excited, playful "bro" energy | `r3_M3_sarcastic_buddy.ogg` |
+| F2 | Tech reviewer | confident female tech reviewer, crisp, modern and energetic | best momentum so far | `r3_F2_tech_reviewer.ogg` |
+| F3 | Lively storyteller | warm female storyteller, expressive and lively, smiling while she talks | good momentum, similar vibe to M3 | `r3_F3_lively_storyteller.ogg` |
+
+Rejected in round 3: M1 science YouTuber (m), M4 sports caster, F1 science YouTuber (f) (broken sound),
+F4 cheeky bubbly (too childish, broken sound).
+
+## Round 4 (variations of M3, F2, F3)
+
+| Code | Based on | Style prompt | Sample |
 |---|---|---|---|
-| M1 | Science YouTuber (m) | friendly male science YouTuber, clear mid-range voice, upbeat and curious, fast-paced | `r3_M1_science_youtuber.ogg` |
-| M2 | Radio baritone | smooth male radio host, warm baritone, energetic and charismatic | `r3_M2_radio_baritone.ogg` |
-| M3 | Sarcastic buddy | young American man, playful and lightly sarcastic, quick comedic timing | `r3_M3_sarcastic_buddy.ogg` |
-| M4 | Sports caster | confident male sports commentator, punchy and excited, crisp delivery | `r3_M4_sports_caster.ogg` |
-| F1 | Science YouTuber (f) | friendly female science YouTuber, clear voice, upbeat and curious, fast-paced | `r3_F1_science_youtuber.ogg` |
-| F2 | Tech reviewer | confident female tech reviewer, crisp, modern and energetic | `r3_F2_tech_reviewer.ogg` |
-| F3 | Lively storyteller | warm female storyteller, expressive and lively, smiling while she talks | `r3_F3_lively_storyteller.ogg` |
-| F4 | Cheeky bubbly | young woman, cheeky and playful, bubbly but clear, quick pace | `r3_F4_cheeky_bubbly.ogg` |
+| M3a | M3 | young American man, playful buddy energy, excited like telling his best friend something cool, fast momentum, crisp | `r4_M3a_best_friend.ogg` |
+| M3b | M3 | young man with a fun big-brother vibe, hyped and playful, confident, fast pacing, bright tone | `r4_M3b_big_bro.ogg` |
+| M3c | M3 | young American man, playful and lightly sarcastic, quick comedic timing, punchy fast delivery, never drags | `r4_M3c_punchy_jokes.ogg` |
+| MX1 | M3 × F2 (male) | confident young man, crisp, modern and energetic like a tech reviewer, playful buddy vibe, strong forward momentum | `r4_MX1_crisp_buddy.ogg` |
+| FX1 | F2 × M3 (female) | confident young woman, crisp, modern and energetic, playful and lightly sarcastic, quick comedic timing | `r4_FX1_playful_tech.ogg` |
+| FX2 | F2 × M3 (female) | female tech reviewer with playful best-friend energy, crisp and fast, teasing but warm | `r4_FX2_bestie_tech.ogg` |
+| F3a | F3 | warm young woman storyteller, expressive and lively, smiling, faster pace with strong momentum | `r4_F3a_fast_story.ogg` |
+| F3b | F3 | lively female narrator, warm and playful, a little sassy, energetic momentum | `r4_F3b_warm_sass.ogg` |
+| F3c | F3 | warm expressive woman, excited like sharing a cool secret, lively and punchy | `r4_F3c_secret_hype.ogg` |
 
 Test lines (rounds 2–3): the hook, the hill pause, the derailleur explanation from ep01.
