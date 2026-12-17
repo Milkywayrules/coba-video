@@ -926,7 +926,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     bottom?: number;
     /** A deep dive to a point: the look-at point follows the distance travelled (the destination never drifts out of frame on the way). */
     panLead?: boolean;
-    /** Pull-back that must keep the whole subject inside the frame as early as possible: the look-at point travels ahead of the zoom (weight 1 - (1 - w)^panAhead). */
+    /** Pan timing against the zoom, -1..1 (w + k·w·(1-w)): > 0 the look-at point travels ahead of the zoom, < 0 it lags behind.
+     *  The ratio pull-back uses -1: the destination (ruler) sits ahead of the bike, so a late pan keeps the bike in frame sooner. */
     panAhead?: number;
   }
   const bikeShot = (pts: Vec3[]) => (f: number): Vec3[] => pts.map((p) => toWorld(p, f));
@@ -971,7 +972,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   // Every shot is the AT (arrival) of a move that starts earlier: the move takes at least `move` seconds, and at least what the bible
   // look.camera limits need (see movePlan); it is written against the spoken words, and the pauses of the paced narration are where the
   // camera holds still. Arrival times sit on the word the shot is about; a long dolly / orbit therefore starts in the pause before it.
-  const PAN_AHEAD = Number(process.env.PAN_AHEAD ?? 0.9);
+  const PAN_AHEAD = Number(process.env.PAN_AHEAD ?? -1);
   const shots: Shot[] = [
     { at: 0, move: 0, pts: bikeShot(BIKE_POINTS), az: -34, el: 15, drift: 2.5, hold: 0, fill: 0.95 },
     // wheels: push in on the rear wheel as "skinny tires" is said, hold there for tyres, spokes, hub
