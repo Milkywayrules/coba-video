@@ -9,3 +9,4 @@ out/
 __pycache__/
 .DS_Store
 .env
+!series/*/bible/voices/narrator_ref.wav
