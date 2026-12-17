@@ -1,0 +1,38 @@
+# Publishes episode deliverables (narration zip, final MP4) as a GitHub release without putting media in main's history.
+# Claude pushes an orphan branch `release-staging/<tag>` holding release.json + assets/; this job creates or updates
+# the (draft) release, uploads the assets, then deletes the staging branch. See CLAUDE.md "Versioning and deliverables".
+name: release-from-staging
+on:
+  push:
+    branches: ["release-staging/**"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create or update release
+        run: |
+          set -euo pipefail
+          tag=$(jq -r .tag release.json)
+          title=$(jq -r .title release.json)
+          draft=$(jq -r '.draft // true' release.json)
+          jq -r .notes release.json > notes.md
+          (cd assets && sha256sum *) > sums.txt
+          printf '\n\n### sha256\n```\n%s\n```\n' "$(cat sums.txt)" >> notes.md
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$title" --notes-file notes.md
+          else
+            flags=(--title "$title" --notes-file notes.md --target main)
+            [ "$draft" = "true" ] && flags+=(--draft)
+            gh release create "$tag" "${flags[@]}"
+          fi
+          gh release upload "$tag" assets/* --clobber
+          if [ "$draft" = "false" ]; then gh release edit "$tag" --draft=false; fi
+      - name: Delete staging branch
+        if: always()
+        run: git push origin --delete "${GITHUB_REF_NAME}"
