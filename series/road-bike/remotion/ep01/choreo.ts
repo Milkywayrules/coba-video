@@ -412,7 +412,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     // Teaser: it continues from the payoff's solid bike (no wide all-ghost shot). On "click" the camera is already diving at the hub: everything except the rear tyre + rim
     // (the wheel we are asking about) becomes Ghost, a cutaway; the hub and the cassette let us see the ratchet ring inside (solid, teal).
     const wheelRim = [...REAR_TIRE_RIM];
-    at(tzGhost, () => push(tzGhost, wheelRim, minus(ALL, [...wheelRim, ...ids("spokes_rear")]), 1.0)); // the coasting spokes would smear into streaks in the close-up: they are left out
+    at(tzGhost, () => push(tzGhost, wheelRim, minus(ALL, [...wheelRim, ...ids("spokes_rear", "chain_stays", "seat_stays")]), 1.0)); // the stays pass right in front of the lens (a pale slab with hard window edges behind the closer): hidden; the coasting spokes would smear into streaks in the close-up: they are left out
   }
   timeline.sort((a, b) => a.frame - b.frame).forEach((t) => t.run());
 
@@ -926,6 +926,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     bottom?: number;
     /** A deep dive to a point: the look-at point follows the distance travelled (the destination never drifts out of frame on the way). */
     panLead?: boolean;
+    /** Pull-back that must keep the whole subject inside the frame as early as possible: the look-at point travels ahead of the zoom (weight 1 - (1 - w)^panAhead). */
+    panAhead?: number;
   }
   const bikeShot = (pts: Vec3[]) => (f: number): Vec3[] => pts.map((p) => toWorld(p, f));
   /** The push beat: the modern bike (Ghost, stepped aside) and the high-wheeler at its giant size (a little over, for the pop): static, so the camera never breathes with the growth. */
@@ -969,6 +971,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   // Every shot is the AT (arrival) of a move that starts earlier: the move takes at least `move` seconds, and at least what the bible
   // look.camera limits need (see movePlan); it is written against the spoken words, and the pauses of the paced narration are where the
   // camera holds still. Arrival times sit on the word the shot is about; a long dolly / orbit therefore starts in the pause before it.
+  const PAN_AHEAD = Number(process.env.PAN_AHEAD ?? 0.9);
   const shots: Shot[] = [
     { at: 0, move: 0, pts: bikeShot(BIKE_POINTS), az: -34, el: 15, drift: 2.5, hold: 0, fill: 0.95 },
     // wheels: push in on the rear wheel as "skinny tires" is said, hold there for tyres, spokes, hub
@@ -981,7 +984,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     { at: rel("chain", 2.7), move: 3.2, pts: bikeShot(DRIVETRAIN_POINTS), az: -10, el: 10, drift: 2, fill: 0.95 },
     // ratio: the camera HOLDS the drivetrain (chain beat's shot) while the "50 TEETH" / "11 TEETH" callouts are up (both the chainring and the cog inside the stage zone),
     // then the slow pull-back to the whole bike with the ruler starts when they leave (on "Every pedal turn") and counts the turns
-    { at: c.ratioEvery + sec(4.4), move: 4.1, pts: rulerPts, az: 34, el: 14, fill: 0.95, panLead: true },
+    { at: c.ratioEvery + sec(4.4), move: 4.1, pts: rulerPts, az: 34, el: 14, fill: 0.95, panLead: true, panAhead: PAN_AHEAD },
     // the camera rides along with the bike, then settles on the slope (the climb must read: the road is still, the bike moves up it)
     { at: rel("problem-hill", 2.7), move: 3.5, pts: hillPts, az: -9, el: 8, fill: 1.0 },
     // cassette: starts pushing in on the hub when the bike has stalled, in the silence after "stop."
@@ -1074,6 +1077,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
         // panLead (a deep dive to a point): the look-at point travels in proportion to the DISTANCE covered, so the destination only ever moves towards the screen centre
         // (with the 1/distance weighting the pan comes last and the destination swings far out of frame first)
         if (cur.panLead && Math.abs(orbit.distance - a.distance) > 1e-9) w = (a.distance - d) / (a.distance - orbit.distance);
+        if (cur.panAhead) w = w + cur.panAhead * w * (1 - w);
         orbit = { ...lin, distance: d, target: [0, 1, 2].map((i) => a.target[i] + (orbit.target[i] - a.target[i]) * w) as [number, number, number] };
       }
     }

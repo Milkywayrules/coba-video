@@ -95,3 +95,24 @@ flowchart LR
     skills -. guide .-> VOICE
     skills -. guide .-> VIDEO
 ```
+
+## Episode status (production tracking)
+
+Each `episode.yaml` has `status` (where the episode is now), `status_log` (each change with a date) and
+`published` (platform → URL). `bible/roadmap.md` mirrors `status` for the whole series.
+
+| status | means | set when |
+|---|---|---|
+| idea | listed on the roadmap only | roadmap written |
+| scripting | script + shot list in progress | work starts |
+| script_approved | review level 1 passed | human approves script |
+| look_approved | review level 2 (stills / parts sheet) passed | human approves look |
+| draft_approved | review level 3 (half-res draft) passed | human approves motion |
+| final | full-res final rendered, checks running | final render done |
+| ready_to_publish | final approved, publish kit written, draft release has final assets | human approves final |
+| published | posted; URLs in `published` | human posts |
+
+Only the human's approval moves an episode past an `_approved` step or to `ready_to_publish`. Agents read the
+status before working: never edit a script once `script_approved` without moving the status back and saying why.
+`ready_to_publish` is the terminal production state; work that depends on a finished episode
+(e.g. building skills from its process) may start there, without waiting for `published`.

@@ -118,7 +118,7 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
   const f = frame;
   // the teaser's tight hub close-up is mostly Ghost (x-ray): the near-camera ghost fade (which hides ghosts close to the lens) is off from then on
   const closeUp = f >= ch.noNearFadeFrom;
-  const bible = useMemo(() => withOverride(closeUp ? { ...baseBible, ghost: { ...baseBible.ghost, near_fade: undefined } } : baseBible, bibleOverride), [bibleOverride, closeUp]);
+  const bible = useMemo(() => withOverride(closeUp ? { ...baseBible, ghost: { ...baseBible.ghost, near_fade: undefined, opacity_near: 0.05, edge_opacity: 0.2 } } : baseBible, bibleOverride), [bibleOverride, closeUp]);
   const st = ch.frame(f);
   const pose = ch.camera(f, width, height);
 
