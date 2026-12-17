@@ -10,7 +10,7 @@ Writes out/<series>/<episode>/<lang>/
 
 Needs: voxcpm, faster-whisper, soundfile, numpy, pyyaml, ffmpeg on PATH. See pipeline/README.md.
 """
-import argparse, json, os, re, subprocess, time
+import argparse, json, os, re, subprocess, time, zlib
 from pathlib import Path
 
 import numpy as np
@@ -93,6 +93,11 @@ def main():
         results = []
         for t in range(1, takes + 1):
             t0 = time.time()
+            # Fixed seed per (beat, take): re-running the same script gives the same take on the same
+            # software versions, so a lost out/ folder can be regenerated without re-casting the performance.
+            seed = zlib.crc32(f"{bid}:{t}".encode())
+            torch.manual_seed(seed)
+            np.random.seed(seed)
             w = tts.generate(text=f"({style}){text}", reference_wav_path=ref,
                              cfg_value=v.get("cfg_value", 2.0),
                              inference_timesteps=v.get("inference_timesteps", 10)).astype(np.float32)
@@ -111,14 +116,14 @@ def main():
                      for s in segs for x in (s.words or [])]
             score = wer(ref_words, norm_words(" ".join(x["word"] for x in words)))
             dur = sf.info(str(path)).duration
-            results.append({"take": t, "wer": round(score, 3), "duration_s": round(dur, 3), "words": words})
+            results.append({"take": t, "seed": seed, "wer": round(score, 3), "duration_s": round(dur, 3), "words": words})
             print(f"{bid} take {t}: wer={score:.3f} dur={dur:.2f}s gen={time.time()-t0:.0f}s", flush=True)
         best = min(results, key=lambda r: r["wer"])
         src = out / "takes" / f"{bid}_t{best['take']}.wav"
         dst = out / "beats" / f"{bid}.wav"
         dst.write_bytes(src.read_bytes())
         manifest["beats"][bid] = {
-            "file": f"beats/{bid}.wav", "chosen_take": best["take"], "duration_s": best["duration_s"],
+            "file": f"beats/{bid}.wav", "chosen_take": best["take"], "seed": best["seed"], "duration_s": best["duration_s"],
             "wer": best["wer"], "takes_wer": [r["wer"] for r in results], "words": best["words"],
             "flag": best["wer"] > 0.15,
         }
