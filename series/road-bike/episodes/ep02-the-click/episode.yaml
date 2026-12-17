@@ -7,13 +7,15 @@ title:
 thing: { en: a freehub }
 status: scripting        # production status, see docs/SYSTEM.md "Episode status"
 status_log:
-  - { status: scripting, date: 2026-12-17, note: draft r1 by /new-episode }
+  - { status: scripting, date: 2026-12-17, note: draft r1 by /new-episode; r2 wording from fact-check (sources still to open) }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 3"
 research:
   status: required
   reason: hub internals (pawls, ratchet, tooth counts, engagement angle, history of coasting) are not common knowledge
   sources: []            # filled by the fact-checker before approval
+  # 2026-12-17 fact-check r1: no claim found false; wording fixed (fixed gear still rolls, "most common design", 15° is hub rotation
+  # for in-phase pawls, ~95 clicks/s). Verdicts are knowledge-only: source hosts were blocked by the session network. Gate stays open.
 
 beats:
   - id: hook
@@ -33,14 +35,14 @@ beats:
 
   - id: problem-chain
     say:
-      en: "A chain doesn't fix it. Bolt the cog straight to the hub, and it's the same deal: no pedaling, no rolling. So we need a one-way link."
+      en: "A chain alone doesn't fix it. Bolt the cog straight to the hub, and the pedals still turn whenever the wheel does. No coasting. So we need a one-way link."
     visual: X-ray of our rear hub (Ghost hub shell); the cog is shown bolted solid to the hub; wheel and cranks turn together. "ONE WAY?" alert.
     cards: [{ type: alert, text: { en: "ONE WAY?" } }]
     camera: push in on the rear hub, side
 
   - id: ratchet
     say:
-      en: "Step one: inside the hub shell, a ring of slanted teeth."
+      en: "Here's the most common design. Step one: inside the hub shell, a ring of slanted teeth."
     visual: Hub shell goes Ghost; the ratchet ring materializes solid (teal) inside it; teeth glow once around the ring.
     parts_added: [ratchet_ring]
     callouts: [{ part: ratchet_ring, text: { en: RATCHET RING } }]
@@ -71,16 +73,16 @@ beats:
 
   - id: buzz
     say:
-      en: "Our hub has twenty-four teeth: twenty-four clicks every wheel turn. At thirty kilometers an hour, that's about a hundred clicks a second. That's the buzz."
+      en: "Our hub has twenty-four teeth: twenty-four clicks every wheel turn. At thirty kilometers an hour, that's nearly a hundred clicks a second. That's the buzz."
     visual: A tooth counter ticks up as the wheel turns once; then the wheel speeds up and the clicks blur into a buzz (waveform ring).
-    cards: [{ type: stat, text: { en: "24 TEETH × ~4 TURNS/S | ≈ 100 CLICKS/S" } }]
+    cards: [{ type: stat, text: { en: "24 TEETH × ~4 TURNS/S | ≈ 95 CLICKS/S" } }]
     camera: pull back to the whole rear wheel
 
   - id: engagement
     say:
-      en: "And when you pedal again, the next tooth is never more than fifteen degrees away. More teeth, faster bite."
+      en: "And when you pedal again, the hub turns at most fifteen degrees before a pawl catches. More teeth, less slack."
     visual: Freehub turns from a stop; a 15° arc sweeps until a pawl hits the next tooth.
-    cards: [{ type: stat, text: { en: "360° ÷ 24 = 15° | MAX SLACK BEFORE IT BITES" } }]
+    cards: [{ type: stat, text: { en: "360° ÷ 24 = 15° | MOST SLACK BEFORE IT BITES" } }]
     camera: axis view, hold
 
   - id: payoff

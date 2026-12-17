@@ -75,3 +75,7 @@ Newest first. Each lesson says what happened and the rule we now follow (and whe
 - Draft loudness with single-pass loudnorm landed at -14.7 LUFS; drafts now use the same two-pass linear loudnorm as the
   final. `scripts/qa-video.sh` caught it: run it on every draft and final.
 - `gh release view` fails from cloud sessions (no GraphQL); use `gh api repos/{owner}/{repo}/releases`.
+- Project skills hot-load into a running session; project agents (`.claude/agents/`) only register when a session
+  starts. Until then, brief a general-purpose agent with "act as the agent defined in .claude/agents/<name>.md".
+- The research gate needs source sites on the network allowlist (en.wikipedia.org, www.sheldonbrown.com added
+  2026-12-17). A fact-check without opened sources is "knowledge-only" and cannot close the gate.
