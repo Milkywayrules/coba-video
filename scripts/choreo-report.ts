@@ -2,7 +2,7 @@
 // speed per frame, read time of every spec tag and callout (bible cards.min_read), and the beat timeline.
 //   npx tsx scripts/choreo-report.ts            (Ep01; uses out/.../paced_manifest.json when it exists)
 import path from "node:path";
-import { loadBible } from "../shared";
+import { anchorStageFade, boxesOverlap, calloutTagBox, calloutTagCentre, estimateLabelWidth, loadBible, type Box } from "../shared";
 import { BRAND_END_HOLD_S } from "../shared/brand";
 import bibleJson from "../series/road-bike/remotion/bible.generated.json";
 import { buildChoreo, FPS } from "../series/road-bike/remotion/ep01/choreo";
@@ -68,4 +68,54 @@ ch.callouts.forEach((c) => {
   const n = need(c.label);
   console.log(`${beatOf(c.start).padEnd(13)} ${t(c.start)} - ${t(c.end)}  ${dur.toFixed(2)} s (needs ${n.toFixed(2)}) ${dur + 0.01 >= n ? "ok" : "TOO SHORT"}  "${c.label}" on ${c.anchor}`);
 });
-process.exit(0);
+
+// ---- callout check: (1) a visible callout's anchor is inside the stage zone (the episode fades a callout whose anchor leaves it: reported here, because the
+// viewer then loses the callout before its read time is up); (2) no two visible callouts' tags overlap. Tag widths are estimated (the font cannot be measured here).
+console.log("\n== callout check (anchor inside the stage zone, no overlapping tags) ==");
+let problems = 0;
+const range = (fs: number[]): string => {
+  const out: string[] = [];
+  let a = fs[0], p = fs[0];
+  for (const f of [...fs.slice(1), Infinity]) {
+    if (f !== p + 1) {
+      out.push(a === p ? t(a).trim() : `${t(a).trim()}-${t(p).trim()}`);
+      a = f;
+    }
+    p = f;
+  }
+  return out.join(", ") + " s";
+};
+const fontPx = bible.cards.callout.font_px;
+const safe = bible.safe_zones;
+const POP = 9; // frames until the tag has popped in (see <Callout>)
+const live = (c: (typeof ch.callouts)[number], f: number) => f >= c.start && f <= c.end;
+const tagBox = (c: (typeof ch.callouts)[number], f: number): { box: Box; fade: number } => {
+  const a = ch.calloutAnchor(c.anchor, f, W, H);
+  const size = calloutTagBox(estimateLabelWidth(c.label, fontPx), fontPx);
+  const [cx, cy] = calloutTagCentre(a.screen, c.offset, size, W, H, safe);
+  return { box: { cx, cy, w: size.w, h: size.h }, fade: anchorStageFade(a.screen, W, H, safe) };
+};
+ch.callouts.forEach((c, i) => {
+  const off: number[] = [];
+  for (let f = c.start; f <= c.end; f++) if (anchorStageFade(ch.calloutAnchor(c.anchor, f, W, H).screen, W, H, safe) < 0.5) off.push(f);
+  if (off.length) {
+    problems++;
+    console.log(`ANCHOR OFF-SCREEN  ${beatOf(c.start).padEnd(13)} "${c.label}" on ${c.anchor}: anchor outside the stage zone for ${off.length} frames (${range(off)})`);
+  }
+  for (let j = i + 1; j < ch.callouts.length; j++) {
+    const d = ch.callouts[j];
+    const hit: number[] = [];
+    for (let f = Math.max(c.start, d.start) + POP; f <= Math.min(c.end, d.end); f++) {
+      const a = tagBox(c, f);
+      const b = tagBox(d, f);
+      if (a.fade > 0.3 && b.fade > 0.3 && boxesOverlap(a.box, b.box)) hit.push(f);
+    }
+    if (hit.length) {
+      problems++;
+      console.log(`TAGS OVERLAP       ${beatOf(hit[0]).padEnd(13)} "${c.label}" x "${d.label}" for ${hit.length} frames (${range(hit)})`);
+    }
+  }
+});
+console.log(problems ? `callout check: ${problems} problem(s)` : `callout check: ok (${ch.callouts.length} callouts: every anchor inside the stage zone for its whole read time, no overlapping tags)`);
+void live;
+process.exit(problems ? 1 : 0);

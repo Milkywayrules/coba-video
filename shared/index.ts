@@ -10,6 +10,7 @@ export { Stage, FloorGrid, BackdropGrain, ContactShadow } from "./Stage";
 export { Scene3D } from "./Scene3D";
 export { SpecTagCard, type CardVariant, type SpecTagCardProps } from "./SpecTagCard";
 export { Callout, type CalloutProps } from "./Callout";
+export * from "./calloutLayout";
 export { Captions, chunkWords, type CaptionWord, type CaptionsProps } from "./Captions";
 export { Gear, type GearProps } from "./Gear";
 export type { SeriesComposition, SeriesModule } from "./series";

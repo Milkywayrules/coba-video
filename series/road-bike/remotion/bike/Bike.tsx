@@ -10,19 +10,18 @@
 // or statically: <Bike states={{ drivetrain: "solid", "*": "ghost" }} highlight={["chainring_big"]} ghostOpacity={0.2} />.
 //
 // Episode extras (all optional, all a function of the frame):
-//   motion       per-part offsets / scale (drop-ins, the inflating penny-farthing wheel)
+//   motion       per-part offsets / scale (drop-ins)
 //   placeholders Focus states of a second, motion-free copy of the bike: the Ghost that stays behind where a part will land
 //   drive/driveTo/blend  which cog + chainring the chain is on, and the morph between two (shifting gears)
 //   chainReveal  the chain streams in; squeeze/lever  brake pads clamp, levers pull
 import React from "react";
 import { FocusProvider, type FocusKeyframe, type FocusProviderProps } from "../../../../shared";
 import { Brakes } from "./Brakes";
-import { BikeMotionProvider, resolveMotion, type BikeMotion } from "./BikePart";
+import { BikeMotionProvider, type BikeMotion } from "./BikePart";
 import { Cockpit, Seating } from "./Cockpit";
-import { Drivetrain, PennyCranks, drivetrainAngles } from "./Drivetrain";
+import { Drivetrain, drivetrainAngles } from "./Drivetrain";
 import type { DriveSpec } from "./driveline";
 import { Frameset } from "./Frameset";
-import { FRONT_AXLE, MM } from "./dims";
 import { Wheel } from "./Wheel";
 
 export interface BikeProps extends Omit<FocusProviderProps, "children"> {
@@ -52,8 +51,6 @@ export interface BikeProps extends Omit<FocusProviderProps, "children"> {
   squeeze?: number;
   /** 0..1: brake levers pulled. */
   lever?: number;
-  /** Ghost cranks + pedals on the front hub (the first bikes): fade-in 0..1 and crank angle in rad. */
-  pennyCranks?: { appear: number; angle: number };
 }
 
 interface BodyProps {
@@ -102,15 +99,13 @@ export const Bike: React.FC<BikeProps> = ({
   placeholders,
   squeeze,
   lever,
-  pennyCranks,
   ...focus
 }) => {
   const a = drivetrainAngles(pedalTurns, blend !== undefined && blend > 0.5 && driveTo ? driveTo : drive);
   const roll = rollAngle ?? (wheelsRoll ? a.cog : 0);
   const frontRoll = frontRollAngle ?? roll;
   const m = motion ?? {};
-  const fw = resolveMotion(m, "wheel_front", ["wheels"]);
-  const body: BodyProps = { pedalTurns, roll, frontRoll, cogAngle: cogAngle ?? rollAngle, ringAngle, drive, driveTo, blend, chainReveal, squeeze, lever, blur: wheelBlur, frontBlur: frontWheelBlur ?? wheelBlur };
+    const body: BodyProps = { pedalTurns, roll, frontRoll, cogAngle: cogAngle ?? rollAngle, ringAngle, drive, driveTo, blend, chainReveal, squeeze, lever, blur: wheelBlur, frontBlur: frontWheelBlur ?? wheelBlur };
   return (
     <>
       <BikeMotionProvider value={m}>
@@ -124,13 +119,6 @@ export const Bike: React.FC<BikeProps> = ({
             <Body {...body} />
           </FocusProvider>
         </BikeMotionProvider>
-      ) : null}
-      {pennyCranks ? (
-        <PennyCranks
-          appear={pennyCranks.appear}
-          angle={pennyCranks.angle}
-          position={[FRONT_AXLE[0] * MM + (fw?.dx ?? 0), FRONT_AXLE[1] * MM + (fw?.dy ?? 0), 0]}
-        />
       ) : null}
     </>
   );

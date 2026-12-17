@@ -63,3 +63,16 @@ export const PART_IDS = Object.keys(PART_TAGS) as PartId[];
 /** Groups usable as state / highlight keys. */
 export const GROUPS = ["wheels", "wheel_front", "wheel_rear", "frameset", "frame", "cockpit", "seating", "drivetrain", "crankset", "cassette", "brakes", "cables"] as const;
 export type GroupId = (typeof GROUPS)[number];
+
+// The high-wheeler (penny-farthing) of the "first pedal bikes" gag (bike/HighWheeler.tsx): its own part ids, never part of the reference road bike.
+export const HW_PART_TAGS = {
+  hw_wheel_front: ["highwheeler"],
+  hw_wheel_rear: ["highwheeler"],
+  hw_backbone: ["highwheeler"],
+  hw_fork: ["highwheeler"],
+  hw_saddle: ["highwheeler"],
+  hw_handlebar: ["highwheeler"],
+  hw_cranks: ["highwheeler"],
+} as const;
+export type HwPartId = keyof typeof HW_PART_TAGS;
+export const HW_PART_IDS = Object.keys(HW_PART_TAGS) as HwPartId[];

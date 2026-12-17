@@ -34,6 +34,11 @@ export const GROUPS: Record<string, [string, string][]> = {
     ["derailleur_rear", "derailleur_rear"],
     ["derailleur_front", "derailleur_front"],
   ],
+  // the high-wheeler of the problem-push gag (bike/HighWheeler.tsx): the whole thing, then each part
+  highwheeler: [
+    ["highwheeler (all)", "hw_wheel_front,hw_wheel_rear,hw_backbone,hw_fork,hw_saddle,hw_handlebar,hw_cranks"],
+    ...["hw_wheel_front", "hw_wheel_rear", "hw_backbone", "hw_fork", "hw_saddle", "hw_handlebar", "hw_cranks"].map((p): [string, string] => [p, p]),
+  ],
   brakes: ["brake_front", "brake_rear", "cable_brake", "cable_shift"].map((p) => [p, p]),
 };
 const COLS: [string, string, string][] = [

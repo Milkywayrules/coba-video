@@ -57,7 +57,7 @@ narration starts, the Captions use the word timings, and the actions inside a be
 `shared/narration.tsx`). Without a manifest it falls back to estimated durations. **Pacing:** `pipeline/pace.py` (run by
 `render-episode.ts`, no TTS) adds silence after sentences and beats (bible `pacing:`, per-beat `pause_after_ms` / `reveal` in
 `episode.yaml`) and writes `paced/<beat>.wav` + `paced_manifest.json`, which the composition prefers over `manifest.json`
-(only the plain manifest uses `pause_between_beats_ms`). **Brand layer** (all series): `brand.yaml` at the repo root -> `shared/brand.tsx` (`Watermarks` from frame 0, `BrandCloser` pill + scrim in an extra `end_hold_s` at the end; `npm run bible` generates `shared/brand.generated.json`). `scripts/spike-check.py <video>` runs the per-second frame-difference spike check. `npx tsx scripts/choreo-report.ts` prints camera moves vs the bible
+(only the plain manifest uses `pause_between_beats_ms`). **Brand layer** (all series): `brand.yaml` at the repo root -> `shared/brand.tsx` (`Watermarks` from frame 0, `BrandCloser` (tagline -> CTA -> handle, staggered stack push, no boxes, soft scrim, one landing tock each) in an extra `end_hold_s` at the end; self-generated SFX: `python3 scripts/make-sfx.py`; `npm run bible` generates `shared/brand.generated.json`). `scripts/spike-check.py <video>` runs the per-second frame-difference spike check. `npx tsx scripts/choreo-report.ts` prints camera moves vs the bible
 `look.camera` limits, read times of tags/callouts and the beat timeline.
 
 ```

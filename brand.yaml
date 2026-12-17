@@ -12,29 +12,36 @@ watermark:                     # two quiet copies of the handle, present from fr
   bottom: { align: left,  x: 0.06, y: 0.86 }    # left edge at 6% of the width, vertical centre at 86% of the height
   fade_out_s: 0.4              # both fade out while the closer fades in
 
-end_hold_s: 2.5                # the episode lasts this much longer than its last narration + 1 s: the closer lives in it (slow push-in, no narration)
+end_hold_s: 3.0                # the episode lasts this much longer than its last narration + 1 s: the closer lives in it (no narration); the finished stack holds ~1.7 s
 
-closer:                        # the brand closer: a pill in the caption zone over a soft bottom scrim; the teaser stays visible behind it
+closer:                        # the brand closer: three text lines, no boxes, centred, appearing staggered ("stack push"); the teaser stays visible above a soft scrim
+  # Order of appearance: tagline (A) -> CTA (B) -> handle (C). One entry slot at `slot_y`:
+  #   A enters the slot (rises `rise_frac` of the frame height, fades in, scales `scale_from` -> 1) and stops;
+  #   B enters the same slot the same way while A is pushed up by one line gap at the same time and speed (A has stopped twice);
+  #   C enters and lands directly in its final spot just below B (A and B do not move).
   tagline_default: a
+  tagline_case: sentence       # sentence ("Every part has a reason.") | upper ("EVERY PART HAS A REASON."): taglines below are written in sentence case
   taglines:                    # two variants to test (Ep01 prop `brandTagline`)
-    a: "EVERY PART HAS A REASON"
-    b: "SEE HOW IT WORKS"
-  y: 0.71                      # vertical centre of the pill (fraction of the height; caption zone 0.66-0.76)
-  pill:
-    background: "#4A1424"      # deep burgundy, darker than the frame paint #7A2236
-    opacity: 0.85
-    border: "rgba(255,255,255,0.30)"
-    border_px: 2
-    radius_px: 72              # large radius (a full pill for two lines)
-    pad_x_px: 60
-    pad_y_px: 24
-  handle_px: 46
-  handle_color: "#FFFFFF"
-  tagline_px: 24
-  tagline_color: "#B4C2D6"     # light gray-blue
-  tagline_tracking_em: 0.14
-  scrim:                       # soft vertical gradient: clear at `from_y`, `max_opacity` black at the bottom edge
-    from_y: 0.65
-    max_opacity: 0.45
-  in_s: 0.45                   # slide up + fade in (ease-out, no bounce)
-  slide_px: 40
+    a: "Every part has a reason."
+    b: "See how it works."
+  slot_y: 0.56                 # vertical centre of the entry slot = where the CTA ends (fraction of the height)
+  line_gap_px: 22              # space between two lines (1080 px frame width)
+  line_height: 1.1
+  enter: { rise_frac: 0.04, scale_from: 0.92, dur_s: 0.35, stagger_s: 0.45 }   # ease-out cubic; every element's entry starts stagger_s after the previous one (the stack is done ~1.25 s after A starts)
+  tagline: { size_px: 64, weight: 700, color: "#FFFFFF", tracking_em: 0.01, shadow: "0 4px 18px rgba(0,0,0,0.65), 0 2px 3px rgba(0,0,0,0.8)", opacity: 1 }
+  cta:                         # episode.yaml `closer_cta` (no CTA text = the tagline and the handle only)
+    size_px: 74                # one line on a 1080 px frame: "FOLLOW FOR EPISODE 2" is ~930 px wide at 74 px (max_width keeps it inside the side margins; longer text wraps, balanced)
+    weight: 700
+    color: "#FFFFFF"
+    tracking_em: 0.03
+    shadow: "0 4px 18px rgba(0,0,0,0.65), 0 2px 3px rgba(0,0,0,0.8)"
+    opacity: 1
+    max_width: 0.9
+  handle: { size_px: 44, weight: 600, color: "#E6EEF8", tracking_em: 0.02, shadow: "0 3px 12px rgba(0,0,0,0.6)", opacity: 0.85 }
+  scrim:                       # soft vertical gradient behind the text: clear at `from_y`, `max_opacity` black from `full_y` to the bottom edge (the hub above stays clear)
+    from_y: 0.42
+    full_y: 0.54
+    max_opacity: 0.62
+  sfx:                         # one soft "tock" per element landing (self-generated: scripts/make-sfx.py, public/sfx/closer_land.wav); none on the push-up move; volume 0..1 of the file
+    file: sfx/closer_land.wav
+    volume: 0.12

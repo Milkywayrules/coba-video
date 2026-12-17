@@ -38,6 +38,7 @@ code (component names match) and feedback. Applies to every series; a series bib
 - The part the narrator is talking about, or that a **Callout** / **Spec tag** points at, is **always Solid**. Never ghost the subject (e.g. the pedals in "pedals on the front wheel", the frame that was just built).
 - **Ghost** is context only: (a) where a part is about to go ("moved the pedals to the middle"), (b) built parts we are not talking about during an **Isolate**.
 - Ghost is **fluid**: it fades in only where it helps and out when it does not. Do not leave a ghost bike on screen for its own sake.
+- **Ghost is a tool, not a fixed pattern.** Any set of parts can be ghosted, in any sequence (A→B→A, A→B→C→D…), only when it serves the explanation; never forced into a pattern (e.g. the finished bike turns Ghost while a historical high-wheeler takes the stage, the chain is Ghost while the gears are the subject, only the parts far from the hub are Ghost in the teaser).
 - Checked per beat when the choreography changes (see `ghost.focus_rule` in the series bible).
 
 ## Motion words

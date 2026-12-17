@@ -7,7 +7,7 @@
 //
 // Render: `npm run render:ep` (scripts/render-episode.ts: links the narration into a Remotion public dir, then renders).
 import React, { useMemo } from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
+import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
 import {
   BRAND_END_HOLD_S,
   BackdropGrain,
@@ -21,6 +21,7 @@ import {
   SpecTagCard,
   Stage,
   Watermarks,
+  anchorStageFade,
   backdropCss,
   brandTagline,
   buildTiming,
@@ -36,10 +37,11 @@ import {
 } from "../../../../shared";
 import bibleJson from "../bible.generated.json";
 import { Bike, DIMS, PART_ANCHORS } from "../bike";
+import { HighWheeler } from "../bike/HighWheeler";
 import { FPS, RULER_Z, buildChoreo, type Choreo } from "./choreo";
 import { beatScript, cardText, episode } from "./episode";
 import { DotsGrid } from "./overlays";
-import { HubGlow, RatchetSilhouette, Ruler, Sparks } from "./props3d";
+import { FreehubCore, HubGlow, Ruler, Sparks } from "./props3d";
 
 const baseBible = loadBible(bibleJson, "series/road-bike/remotion/bible.generated.json");
 
@@ -105,7 +107,6 @@ const STAGE = { depth: ROAD_DEPTH, dashLength: 6, dashGap: 4.5, dashWidth: 0.45,
 const GRID_Y = -0.402;
 
 export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, idPass = false, bibleOverride, brandTagline: taglineVariant }) => {
-  const bible = useMemo(() => withOverride(baseBible, bibleOverride), [bibleOverride]);
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const timing = useMemo(() => timingProp ?? timingFor(null), [timingProp]);
@@ -115,28 +116,17 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
   const words: CaptionWord[] = useMemo(() => timing.beats.flatMap((b) => b.words), [timing]);
 
   const f = frame;
+  // the teaser's tight hub close-up is mostly Ghost (x-ray): the near-camera ghost fade (which hides ghosts close to the lens) is off from then on
+  const closeUp = f >= ch.noNearFadeFrom;
+  const bible = useMemo(() => withOverride(closeUp ? { ...baseBible, ghost: { ...baseBible.ghost, near_fade: undefined } } : baseBible, bibleOverride), [bibleOverride, closeUp]);
   const st = ch.frame(f);
   const pose = ch.camera(f, width, height);
-
-  const anchorPx = (key: string) => {
-    if (key === "ruler_end") {
-      const r = st.ruler;
-      const x = r ? (r.x0 + r.x1) / 2 : 0;
-      const at: Vec3 = [x, 0.2, RULER_Z];
-      return { screen: projectToScreen(at, pose, width, height), radius: 26 };
-    }
-    const a = PART_ANCHORS[key as keyof typeof PART_ANCHORS];
-    if (!a) return { screen: [width / 2, height * 0.45] as [number, number], radius: 22 };
-    const at = ch.toWorld(a.at, f);
-    return { screen: projectToScreen(at, pose, width, height), radius: Math.max(14, projectedRadius(at, a.radius, pose, width, height)) };
-  };
 
   const rampTilt = st.tilt;
   const split = rampTilt > 0.0001;
   const scrollX = -st.scroll;
   const hingeX = ch.hingeX;
   const roadX1 = hingeX + ROAD_AFTER_HINGE;
-  const rearHub = ch.toWorld([DIMS.REAR_AXLE[0] * DIMS.MM, DIMS.REAR_AXLE[1] * DIMS.MM, 0], f);
 
   return (
     <BibleProvider bible={bible}>
@@ -158,16 +148,21 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
             <Stage {...STAGE} xMin={ROAD_X0} xMax={roadX1} grid={false} scrollX={scrollX} />
           )}
           <BikeGroup ch={ch} f={f} st={st} idPass={idPass} />
-          {st.ruler ? <Ruler x0={st.ruler.x0} x1={st.ruler.x1} z={RULER_Z} /> : null}
-          {st.sparkT > 0 ? <Sparks t={st.sparkT} position={ch.toWorld(PART_ANCHORS.brake_front!.at, f).map((v, i) => (i === 1 ? v - 1.1 : v)) as Vec3} /> : null}
-          {st.ratchet ? (
-            <group position={ch.toWorld([DIMS.REAR_AXLE[0] * DIMS.MM + st.ratchet.offset[0], DIMS.REAR_AXLE[1] * DIMS.MM + st.ratchet.offset[1], DIMS.cogZ(0) * DIMS.MM + 0.12 + st.ratchet.offset[2]], f)} rotation={[0, 0, st.bike.pitch]}>
-              <RatchetSilhouette appear={st.ratchet.appear} angle={st.ratchet.angle} pulse={st.ratchet.pulse} tilt={st.ratchet.tilt} scale={st.ratchet.scale} />
+          {st.hw ? (
+            <group position={[st.hw.x, st.hw.dy, st.hw.z]}>
+              <HighWheeler frontRadius={st.hw.R} roll={st.hw.roll} rearRoll={st.hw.rearRoll} frontBlur={st.hw.frontBlur} rearBlur={st.hw.rearBlur} timeline={ch.hwFocus} idPass={idPass} />
             </group>
           ) : null}
-          {st.hubGlow ? (
-            <group position={[rearHub[0], rearHub[1], DIMS.cogZ(0) * DIMS.MM + 0.12]}>
-              <HubGlow appear={st.hubGlow.appear} pulse={st.hubGlow.pulse} radius={0.3} />
+          {st.ruler ? <Ruler x0={st.ruler.x0} x1={st.ruler.x1} z={RULER_Z} /> : null}
+          {st.sparkT > 0 ? <Sparks t={st.sparkT} position={ch.toWorld(PART_ANCHORS.brake_front!.at, f).map((v, i) => (i === 1 ? v - 1.1 : v)) as Vec3} /> : null}
+          {st.ratchet || st.hubGlow ? (
+            <group position={ch.toWorld([DIMS.REAR_AXLE[0] * DIMS.MM, DIMS.REAR_AXLE[1] * DIMS.MM, 0.2], f)} rotation={[0, 0, st.bike.pitch]}>
+              {st.ratchet ? <FreehubCore appear={st.ratchet.appear} phi={st.ratchet.phi} glow={st.ratchet.glow} kick={st.ratchet.kick} pulse={st.ratchet.pulse} /> : null}
+              {st.hubGlow ? (
+                <group position={[0, 0, 0.05]}>
+                  <HubGlow appear={st.hubGlow.appear} pulse={st.hubGlow.pulse} radius={0.26} />
+                </group>
+              ) : null}
             </group>
           ) : null}
         </Scene3D>
@@ -179,14 +174,21 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
             ))}
             {ch.callouts.map((c, i) => {
               if (f < c.start || f > c.end + 8) return null;
-              const a = anchorPx(c.anchor);
-              return <Callout key={i} anchor={a.screen} offset={c.offset} label={c.label} markerRadius={a.radius} marker={c.marker} startFrame={c.start} endFrame={c.end} />;
+              const a = ch.calloutAnchor(c.anchor, f, width, height);
+              // the guard: a callout is only drawn while the part it points at is inside the stage zone (it fades out otherwise)
+              const fade = anchorStageFade(a.screen, width, height, bible.safe_zones);
+              return <Callout key={i} anchor={a.screen} offset={c.offset} label={c.label} markerRadius={a.radius} marker={c.marker} fade={fade} startFrame={c.start} endFrame={c.end} />;
             })}
             <DotsGrid from={ch.dots.from} to={ch.dots.to} top={0.255} endFrame={ch.dots.end} />
             <Captions words={words} />
             <Watermarks closerStartFrame={closerStart} />
-            <BrandCloser startFrame={closerStart} tagline={brandTagline(taglineVariant)} />
+            <BrandCloser startFrame={closerStart} tagline={brandTagline(taglineVariant)} cta={episode.closer_cta} />
             <NarrationAudio timing={timing} narrationDir={narrationDir} />
+            {ch.ticks.map((t, i) => (
+              <Sequence key={i} from={t} durationInFrames={12} layout="none">
+                <Audio src={staticFile("sfx/freehub_tick.wav")} volume={tickVolume(t, closerStart)} />
+              </Sequence>
+            ))}
           </>
         )}
       </AbsoluteFill>
@@ -194,9 +196,12 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
   );
 };
 
+/** One soft tick per visual tick: low under the voice (generated by scripts/make-sfx.py), fading out fading out into the closer (the last tick is before the first landing sound). */
+const tickVolume = (t: number, closerStart: number): number => 0.1 * (1 - 0.8 * Math.min(1, Math.max(0, (t - (closerStart - 1.0 * EP01_FPS)) / (1.2 * EP01_FPS))));
+
 /** The bike stands on the road at its rear tyre contact point and is pitched along the road (see choreo bikePose). */
 const BikeGroup: React.FC<{ ch: Choreo; f: number; st: ReturnType<Choreo["frame"]>; idPass: boolean }> = ({ ch, st, idPass }) => (
-  <group position={[st.bike.x, st.bike.y, 0]} rotation={[0, 0, st.bike.pitch]}>
+  <group position={[st.bike.x + st.side.dx, st.bike.y, st.side.dz]} rotation={[0, 0, st.bike.pitch]}>
    <group position={[-DIMS.REAR_AXLE[0] * DIMS.MM, 0, 0]}>
     <Bike
       pedalTurns={st.pedalTurns}
@@ -217,7 +222,6 @@ const BikeGroup: React.FC<{ ch: Choreo; f: number; st: ReturnType<Choreo["frame"
       motion={st.motion}
       squeeze={st.squeeze}
       lever={st.lever}
-      pennyCranks={st.penny}
     />
    </group>
   </group>

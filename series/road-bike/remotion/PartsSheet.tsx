@@ -6,6 +6,7 @@ import React from "react";
 import { BibleProvider, PartsSheet as GenericPartsSheet, loadBible, type SheetMode, type SheetView } from "../../../shared";
 import bibleJson from "./bible.generated.json";
 import { Bike } from "./bike";
+import { HW_R_GIANT, HighWheeler } from "./bike/HighWheeler";
 
 const bible = loadBible(bibleJson, "series/road-bike/remotion/bible.generated.json");
 
@@ -25,7 +26,7 @@ export const RoadBikePartsSheet: React.FC<RoadBikePartsSheetProps> = ({ partId =
       view={view}
       mode={mode}
       bible={bible}
-      renderSubject={(focus) => <Bike pedalTurns={0.08} {...focus} />}
+      renderSubject={(focus) => (partId.startsWith("hw_") ? <HighWheeler frontRadius={HW_R_GIANT * 0.8} roll={-0.4} rearRoll={-1.2} {...focus} /> : <Bike pedalTurns={0.08} {...focus} />)}
     />
   </BibleProvider>
 );

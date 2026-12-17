@@ -23,33 +23,56 @@
     },
     "fade_out_s": 0.4
   },
-  "end_hold_s": 2.5,
+  "end_hold_s": 3,
   "closer": {
     "tagline_default": "a",
+    "tagline_case": "sentence",
     "taglines": {
-      "a": "EVERY PART HAS A REASON",
-      "b": "SEE HOW IT WORKS"
+      "a": "Every part has a reason.",
+      "b": "See how it works."
     },
-    "y": 0.71,
-    "pill": {
-      "background": "#4A1424",
-      "opacity": 0.85,
-      "border": "rgba(255,255,255,0.30)",
-      "border_px": 2,
-      "radius_px": 72,
-      "pad_x_px": 60,
-      "pad_y_px": 24
+    "slot_y": 0.56,
+    "line_gap_px": 22,
+    "line_height": 1.1,
+    "enter": {
+      "rise_frac": 0.04,
+      "scale_from": 0.92,
+      "dur_s": 0.35,
+      "stagger_s": 0.45
     },
-    "handle_px": 46,
-    "handle_color": "#FFFFFF",
-    "tagline_px": 24,
-    "tagline_color": "#B4C2D6",
-    "tagline_tracking_em": 0.14,
+    "tagline": {
+      "size_px": 64,
+      "weight": 700,
+      "color": "#FFFFFF",
+      "tracking_em": 0.01,
+      "shadow": "0 4px 18px rgba(0,0,0,0.65), 0 2px 3px rgba(0,0,0,0.8)",
+      "opacity": 1
+    },
+    "cta": {
+      "size_px": 74,
+      "weight": 700,
+      "color": "#FFFFFF",
+      "tracking_em": 0.03,
+      "shadow": "0 4px 18px rgba(0,0,0,0.65), 0 2px 3px rgba(0,0,0,0.8)",
+      "opacity": 1,
+      "max_width": 0.9
+    },
+    "handle": {
+      "size_px": 44,
+      "weight": 600,
+      "color": "#E6EEF8",
+      "tracking_em": 0.02,
+      "shadow": "0 3px 12px rgba(0,0,0,0.6)",
+      "opacity": 0.85
+    },
     "scrim": {
-      "from_y": 0.65,
-      "max_opacity": 0.45
+      "from_y": 0.42,
+      "full_y": 0.54,
+      "max_opacity": 0.62
     },
-    "in_s": 0.45,
-    "slide_px": 40
+    "sfx": {
+      "file": "sfx/closer_land.wav",
+      "volume": 0.12
+    }
   }
 }

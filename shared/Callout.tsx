@@ -5,6 +5,7 @@ import React, { useMemo } from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { measureText } from "@remotion/layout-utils";
 import { useBible } from "./bible";
+import { calloutTagBox, calloutTagCentre } from "./calloutLayout";
 import { fontFamily, useFontsReady } from "./fonts";
 
 export interface CalloutProps {
@@ -18,11 +19,13 @@ export interface CalloutProps {
   markerRadius?: number;
   /** Draw the ring around the part. Default true; false when a 3D Highlight already rings the part (one ring at a time): a small dot marks the spot. */
   marker?: boolean;
+  /** 0..1 visibility multiplier from the on-screen guard (see calloutLayout.anchorStageFade): 0 = the anchor is out of frame, nothing is drawn. Default 1. */
+  fade?: number;
   startFrame: number;
   endFrame?: number;
 }
 
-export const Callout: React.FC<CalloutProps> = ({ anchor, offset, label, markerRadius: markerRadiusProp = 22, marker = true, startFrame, endFrame }) => {
+export const Callout: React.FC<CalloutProps> = ({ anchor, offset, label, markerRadius: markerRadiusProp = 22, marker = true, fade = 1, startFrame, endFrame }) => {
   const { palette, look, typography, cards, safe_zones: safe } = useBible();
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -38,13 +41,13 @@ export const Callout: React.FC<CalloutProps> = ({ anchor, offset, label, markerR
   const tagSize = useMemo(() => {
     if (!fontsReady) return { w: 0, h: 0 };
     const m = measureText({ text: label.toUpperCase(), fontFamily: family, fontWeight: 700, fontSize: fontPx, letterSpacing: "0.04em" });
-    return { w: m.width + 2 * padX + 2 * border, h: fontPx + padTop + padBottom + 2 * border };
-  }, [fontsReady, label, family, fontPx, padX, padTop, padBottom, border]);
+    return calloutTagBox(m.width, fontPx);
+  }, [fontsReady, label, family, fontPx]);
 
   const local = frame - startFrame;
   if (local < 0 || !fontsReady) return null;
   const exit = endFrame === undefined || frame < endFrame ? 0 : interpolate(frame - endFrame, [0, 6], [0, 1], { extrapolateRight: "clamp" });
-  if (exit >= 1) return null;
+  if (exit >= 1 || fade <= 0.001) return null;
 
   const ink = look.outline_color;
   const draw = interpolate(local, [0, 9], [0, 1], { extrapolateRight: "clamp" });
@@ -54,9 +57,7 @@ export const Callout: React.FC<CalloutProps> = ({ anchor, offset, label, markerR
   const markerRadius = marker ? markerRadiusProp : 7;
 
   // Keep the tag inside the side margins and the stage zone (shadow 7px extra to the bottom right).
-  const m = safe.side_margin * width;
-  const tx = Math.min(width - m - tagSize.w / 2 - 8, Math.max(m + tagSize.w / 2, ax + offset[0]));
-  const ty = Math.min(safe.stage_zone[1] * height - tagSize.h / 2 - 8, Math.max(safe.stage_zone[0] * height + tagSize.h / 2, ay + offset[1]));
+  const [tx, ty] = calloutTagCentre(anchor, offset, tagSize, width, height, safe);
 
   // Leader line starts on the marker ring (not at its centre) and heads for the tag.
   const dist = Math.hypot(tx - ax, ty - ay) || 1;
@@ -69,7 +70,7 @@ export const Callout: React.FC<CalloutProps> = ({ anchor, offset, label, markerR
   const ly = sy + (ty - sy) * draw;
 
   return (
-    <div style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: 1 - exit }}>
+    <div style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: (1 - exit) * fade }}>
       <svg width={width} height={height} style={{ position: "absolute", inset: 0 }}>
         <line x1={sx} y1={sy} x2={lx} y2={ly} stroke={ink} strokeWidth={linePx + 8} strokeLinecap="round" />
         <line x1={sx} y1={sy} x2={lx} y2={ly} stroke={palette.card_bg} strokeWidth={linePx} strokeLinecap="round" />

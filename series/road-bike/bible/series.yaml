@@ -122,6 +122,7 @@ ghost:                       # the series' signature: see docs/GLOSSARY.md (Ghos
     The part the narrator is talking about, or that a callout / card points at, is ALWAYS solid in real materials. Ghost is only for context:
     (a) where a part is about to go, (b) parts we are not talking about. Ghost is fluid: it appears only when it helps and vanishes when it does not
     (never keep a ghost bike around just because it is there). A part that was built in an earlier beat stays solid unless it is clearly not the topic.
+    Ghost is a tool, not a fixed pattern: any set of parts can be ghosted in any sequence (A->B->A, A->B->C->D...) only when it serves the explanation; never forced.
   supports: none             # never invent stands/brackets; parts hang where the bike puts them
 
 highlight:
@@ -159,6 +160,14 @@ safe_zones:                  # fractions of frame height; see docs/GLOSSARY.md
   caption_zone: [0.66, 0.76]
   platform_ui: [0.76, 1.0]   # covered by app buttons/text on TikTok/Reels/Shorts: nothing important
   side_margin: 0.06          # right edge also has like/comment buttons on TikTok/Reels
+
+sfx:                         # sparse, low, under the voice; SELF-GENERATED only (numpy synthesis, scripts/make-sfx.py), no samples or downloads
+  closer_land:
+    file: public/sfx/closer_land.wav   # brand closer (brand.yaml closer.sfx): one soft tock per landing, none on the push-up
+    license: self-generated (ours, commercial use ok)
+  freehub_tick:
+    file: public/sfx/freehub_tick.wav   # ep01 teaser: one tick per lit ratchet tooth, ~-24 LUFS-ish under the voice (Ep01.tsx `tickVolume`), fades out under the closer
+    license: self-generated (ours, commercial use ok)
 
 signature:
   # recurring end beat, every episode

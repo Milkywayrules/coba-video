@@ -23,10 +23,13 @@ import {
   type OrbitParams,
   type PixelRect,
   type Vec3,
+  projectToScreen,
+  projectedRadius,
 } from "../../../../shared";
 import {
   BIKE_POINTS,
   CASSETTE_POINTS,
+  PART_ANCHORS,
   DIMS,
   DRIVETRAIN_POINTS,
   FRONT_BRAKE_POINTS,
@@ -42,7 +45,8 @@ import {
 import { CRANK_START } from "../bike/Drivetrain";
 import { FRONT_CALIPER } from "../bike/Brakes";
 import { CASSETTE } from "../bike/dims";
-import { RATCHET_STEP } from "./props3d";
+import { HW_R_GIANT, HW_R_NORMAL, HW_R_REAR, highWheelerPoints } from "../bike/HighWheeler";
+import { PAWLS, RATCHET_STEP, RATCHET_TEETH } from "./props3d";
 import { clamp01, dropK, ease, lerp, prog, smooth, track, type Key } from "./tracks";
 
 export const FPS = 30;
@@ -134,7 +138,10 @@ export interface FrameState {
   motion: BikeMotion;
   squeeze?: number;
   lever?: number;
-  penny?: { appear: number; angle: number };
+  /** Problem-push: the high-wheeler (penny-farthing) of the "first pedal bikes" gag. `x`/`z`: where its front axle stands on the road, `dy`: drop-in height (world units). Absent = not on screen. */
+  hw?: { R: number; roll: number; rearRoll: number; frontBlur: number; rearBlur: number; x: number; z: number; dy: number };
+  /** Problem-push: the modern bike steps aside (world units, added to its position) while the high-wheeler is on screen. */
+  side: { dx: number; dz: number };
   /** Treadmill: how far the road has moved under the bike (world units, positive = bike went forward). Frozen on the hill. */
   scroll: number;
   /** Ramp angle (rad) about the hinge. */
@@ -143,10 +150,10 @@ export interface FrameState {
   bike: { x: number; y: number; pitch: number };
   ruler?: { x0: number; x1: number };
   sparkT: number;
-  /** Teaser: the glow ring on the rear hub (it settles once the ratchet ring has landed). */
+  /** Teaser: the soft teal glow ring around the revealed ratchet (end hold, gentle pulse). */
   hubGlow?: { appear: number; pulse: number };
-  /** Teaser: the floating teal ratchet ring. `offset` = its distance from the hub (bike frame, world units), zero once landed. */
-  ratchet?: { appear: number; angle: number; pulse: number; offset: Vec3; tilt: [number, number]; scale: number };
+  /** Teaser ("the click was inside all along"): the ratchet ring + pawls inside the Ghost hub. `glow` per tooth, `kick` per pawl (see props3d FreehubCore). */
+  ratchet?: { appear: number; phi: number; glow: number[]; kick: number[]; pulse: number };
 }
 
 export interface CardSpec {
@@ -190,6 +197,12 @@ export interface CameraMove {
 export interface Choreo {
   focus: FocusKeyframe[];
   placeholders: FocusKeyframe[];
+  /** Focus timeline of the high-wheeler (its own part ids, bike/HighWheeler.tsx). */
+  hwFocus: FocusKeyframe[];
+  /** Teaser: the frame of every freehub tick (visual + sound, one per tick). */
+  ticks: number[];
+  /** From this frame on the ghost near-camera fade is off (the teaser's tight hub close-up is mostly Ghost). */
+  noNearFadeFrom: number;
   highlights: HighlightSpan[];
   cards: CardSpec[];
   callouts: CalloutSpec[];
@@ -199,6 +212,8 @@ export interface Choreo {
   cameraOrbit: (f: number, width: number, height: number) => OrbitParams;
   /** Every camera move with its limits check (review report). */
   cameraPlan: (width: number, height: number) => CameraMove[];
+  /** Where a callout anchor (key in PART_ANCHORS, or "ruler_end") is on screen at frame `f`, and the radius of the ring drawn around it (px). */
+  calloutAnchor: (key: string, f: number, width: number, height: number) => { screen: [number, number]; radius: number };
   /** Bike frame -> world (the bike's pose: it rides up the ramp on the hill). */
   toWorld: (p: Vec3, f: number) => Vec3;
   /** Road frame -> world (ramp tilt only: the part of the road beyond the hinge swings up). */
@@ -242,7 +257,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     hub: cue("wheels", /^hub$/i, 0.92),
     triangles: cue("frame", /^triangles$/i, 0.3),
     flex: cue("frame", /^barely$/i, 0.5),
-    pushPedals: cue("problem-push", /^pedals$/i, 0.3),
+    pushFirst: cue("problem-push", /^first$/i, 0.2),
+    pushBikes: cue("problem-push", /^bikes$/i, 0.3),
     pushOne: cue("problem-push", /^one$/i, 0.5),
     pushBuild: cue("problem-push", /^build$/i, 0.85),
     year: cue("chain", /^(1885|eighteen)/i, 0.1),
@@ -286,9 +302,16 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     brPull: cue("brakes", /^pull$/i, 0.43),
     brPads: cue("brakes", /^pads$/i, 0.7),
     brSqueeze: cue("brakes", /^squeeze$/i, 0.76),
+    tzWhy: cue("teaser", /^why$/i, 0.35),
     tzClick: cue("teaser", /^click$/i, 0.56),
-    tzStop: cue("teaser", /^stop$/i, 0.75),
   };
+
+  /** Teaser ("the click was inside all along"): the wheel coasts as the question starts, the camera dives to the hub, the hub + cassette turn Ghost (x-ray) on "click", the ratchet
+   * ring with its pawls appears inside, then it ticks (a tick lights one tooth and flicks one pawl). */
+  const tzCoast = c.tzWhy - sec(0.1);
+  const tzGhost = c.tzClick + sec(0.25);
+  const tzRing = tzGhost + sec(0.75);
+  const tzTick0 = tzGhost + sec(1.2);
 
   // ---- build events: (what lands when) -------------------------------------------------------------------------------------
   interface Drop {
@@ -360,13 +383,16 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   at(c.brIt + sec(0.1), () => addSolid(c.brIt + sec(0.1), ids("cable_brake"), 0.5));
 
   // isolate / un-isolate moves. Rule (bible ghost.focus_rule): the part the narrator talks about, or a card / callout points at, is ALWAYS
-  // solid; Ghost is only for parts we are not talking about. problem-push has no isolate at all: the built bike (frame included) stays solid
-  // around the front wheel with its pedals and the giant wheel.
+  // solid; Ghost is only for parts we are not talking about. problem-push: the built bike turns Ghost (the high-wheeler is the subject, with its own solid parts).
+  // problem-push: the modern bike (built so far) turns Ghost and steps aside for the high-wheeler, then comes back solid in the pause before "Then, in 1885"
+  // (hidden, NOT ghost: the high-wheeler stands alone, nothing overlaps; it rolls out as the modern bike fades back in)
+  at(c.pushFirst - sec(0.1), () => push(c.pushFirst - sec(0.1), [], [], 0.45));
+  at(B("chain").startFrame - sec(0.4), () => push(B("chain").startFrame - sec(0.4), [...WHEELS, ...FRAME, ...FORK, ...SADDLE, ...BARS], [], 0.7));
   at(c.chainPedals - sec(0.5), () => push(c.chainPedals - sec(0.5), [...FRAME, ...HUB_REAR], [...WHEEL_FRONT, ...REAR_TIRE_RIM_SPOKES, ...FORK, ...SADDLE, ...BARS], 0.7));
   at(rel("ratio", 0.1), () => push(rel("ratio", 0.1), [...WHEELS, ...CRANKSET, ...COG11, ...CHAIN], [...FRAME, ...FORK, ...SADDLE, ...BARS], 0.6));
   at(rel("problem-hill", 0.0), () => push(rel("problem-hill", 0.0), [...WHEELS, ...FRAME, ...FORK, ...SADDLE, ...BARS, ...CRANKSET, ...COG11, ...CHAIN], [], 0.6));
-  // cassette: isolate the drivetrain; the chain steps out (the gears are the subject), it comes back in problem-shift
-  at(rel("cassette", 0.1), () => push(rel("cassette", 0.1), [...HUB_REAR, ...CRANKSET, ...COG11], [...WHEEL_FRONT, ...REAR_TIRE_RIM_SPOKES, ...FRAME, ...FORK, ...SADDLE, ...BARS], 0.6));
+  // cassette: isolate the drivetrain; the gears are the subject (solid), the chain is context (Ghost: a drivetrain without its chain looks wrong), it is solid again in problem-shift
+  at(rel("cassette", 0.1), () => push(rel("cassette", 0.1), [...HUB_REAR, ...CRANKSET, ...COG11], [...CHAIN, ...WHEEL_FRONT, ...REAR_TIRE_RIM_SPOKES, ...FRAME, ...FORK, ...SADDLE, ...BARS], 0.6));
   // "barely one wheel turn per pedal turn" + the 1.1 TURNS card: the rear wheel is the subject now
   at(c.cass34 - sec(0.3), () => push(c.cass34 - sec(0.3), [...solidNow, ...WHEEL_REAR], ghostNow, 0.6));
   at(rel("problem-shift", 0.0), () => push(rel("problem-shift", 0.0), [...HUB_REAR, ...CRANKSET, ...COGS_ALL, ...SMALL_RING, ...CHAIN], [...WHEEL_FRONT, ...REAR_TIRE_RIM, ...FRAME, ...FORK, ...SADDLE, ...BARS], 0.4));
@@ -383,9 +409,10 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   );
   at(rel("payoff", 0.0), () => push(rel("payoff", 0.0), ALL, [], 0.6));
   {
-    // "why does the back wheel click when you stop pedaling?": the back wheel (tyre, rim, hub) and the pedals are the subject (solid); its spokes (a blur of lines across the hub close-up) and the rest of the bike are context
-    const keep = [...REAR_TIRE_RIM, ...HUB_REAR, ...COGS_ALL, ...CHAIN, ...CRANKSET, ...SMALL_RING, ...RD, ...CSHIFT];
-    at(rel("teaser", 0.35), () => push(rel("teaser", 0.35), keep, minus(ALL, keep), 0.7));
+    // Teaser: it continues from the payoff's solid bike (no wide all-ghost shot). On "click" the camera is already diving at the hub: everything except the rear tyre + rim
+    // (the wheel we are asking about) becomes Ghost, a cutaway; the hub and the cassette let us see the ratchet ring inside (solid, teal).
+    const wheelRim = [...REAR_TIRE_RIM];
+    at(tzGhost, () => push(tzGhost, wheelRim, minus(ALL, [...wheelRim, ...ids("spokes_rear")]), 1.0)); // the coasting spokes would smear into streaks in the close-up: they are left out
   }
   timeline.sort((a, b) => a.frame - b.frame).forEach((t) => t.run());
 
@@ -487,11 +514,11 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     ],
     ratio: [
       { part: "chainring_big", anchor: "chainring_big", start: c.ratioFifty, end: c.ratioEvery - sec(0.15), offset: [170, -250] },
-      { part: "cog_11", anchor: "cog_11", start: c.ratioEleven - sec(0.1), end: c.ratioEvery - sec(0.15), offset: [-170, -250] },
+      { part: "cog_11", anchor: "cog_11", start: c.ratioEleven - sec(0.4), end: c.ratioEvery - sec(0.15), offset: [-170, -250] },
     ],
     cassette: [
       { part: "cassette", anchor: "cassette", start: c.cassCogs, end: c.cassSmaller + sec(0.1), offset: [200, -290] },
-      { part: "chainring_small", anchor: "chainring_small", start: c.cassSmaller + sec(0.2), end: c.cass34 + sec(0.3), offset: [-150, -280] },
+      { part: "chainring_small", anchor: "chainring_small", start: c.cassSmaller + sec(0.45), end: c.cass34 + sec(0.3), offset: [-150, -280] },
     ],
     "problem-shift": [{ part: "cassette", anchor: "cassette", start: c.shJump - sec(0.15), offset: [180, -270] }],
     derailleur: [
@@ -578,8 +605,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   pSpin(c.brSqueeze + sec(0.5), CAD_RIDE / 3, "out");
   pHold(rel("payoff", 0.0));
   pSpin(end("payoff"), 0.75 / 3, "in"); // the finished bike rides off: accelerating
-  pSpin(c.tzStop, 0.95);
-  pSpin(c.tzStop + sec(0.45), 0.95 / 3, "out");
+  pSpin(tzCoast, 0.95);
+  pSpin(tzCoast + sec(0.45), 0.95 / 3, "out"); // the pedals stop; the wheel keeps spinning (coast, below)
   const pedalAt = (f: number) => {
     if (f > hillGo && f < hillStop) {
       const k = f - hillGo;
@@ -605,10 +632,51 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     return { drive, blend: 0 };
   };
 
+  // ---- problem-push: the high-wheeler (penny-farthing) gag ------------------------------------------------------------------------
+  // "The first pedal bikes...": the modern build-in-progress fades out completely (hidden: nothing overlaps), a simple historical high-wheeler ROLLS IN along the
+  // road from the left (its wheels turn with the distance), pedals on the front hub; "Want more speed? Build a giant wheel": its front wheel grows to a giant one and it
+  // stands alone for the beat; then it rolls out to the right while the modern bike fades back in at the same spot (the chain beat).
+  const HW_AT: Vec3 = [5.0, 0, 0]; // front axle ground point (world), where it stands
+  const HW_OFF_IN = -17; // rolls in from this far left (world units)
+  const HW_OFF_OUT = 19; // rolls out this far right
+  const hwIn = c.pushFirst + sec(0.2);
+  const hwInDur = sec(1.3);
+  const hwOut = B("chain").startFrame - sec(1.15);
+  const hwOutDur = sec(0.9);
+  const hwGrow = c.pushBuild - sec(0.05);
+  const hwGrowEnd = hwGrow + sec(0.9);
+  const hwOff = (f: number): number => (f < hwOut ? lerp(HW_OFF_IN, 0, ease("out", prog(f, hwIn, hwIn + hwInDur))) : lerp(0, HW_OFF_OUT, ease("inout", prog(f, hwOut, hwOut + hwOutDur))));
+  const hwR = (f: number): number => lerp(HW_R_NORMAL, HW_R_GIANT, ease("outback", prog(f, hwGrow, hwGrowEnd)));
+  const hwT1 = c.pushOne - sec(0.25);
+  const hwTurns: Key[] = [
+    [hwIn + hwInDur, 0],
+    [hwT1, 0.25, "out"], // a slow stir while it settles
+    [hwT1 + sec(2.4), 1.25, "inout"], // "One pedal turn, one wheel turn": exactly one turn of the wheel (the cranks are on its hub)
+    [hwOut, 1.4, "inout"],
+  ];
+  const hwRollA = new Float64Array(total + 2);
+  /** Distance the high-wheeler has rolled (mm): it drives the small rear wheel and the road treadmill. */
+  const hwDist = new Float64Array(total + 2);
+  /** Extra wheel angles from rolling in / out along the (static) road: front (radius R) and rear (small wheel), radians. */
+  const hwFrontMove = new Float64Array(total + 2);
+  const hwRearMove = new Float64Array(total + 2);
+  for (let f = 0; f < total + 2; f++) {
+    hwRollA[f] = -2 * Math.PI * track(hwTurns, f);
+    hwDist[f] = f === 0 ? 0 : hwDist[f - 1] + Math.abs(hwRollA[f] - hwRollA[f - 1]) * hwR(f);
+    const dOff = f === 0 ? 0 : (hwOff(f) - hwOff(f - 1)) / DIMS.MM; // mm moved forward this frame
+    hwFrontMove[f] = (f === 0 ? 0 : hwFrontMove[f - 1]) - dOff / hwR(f);
+    hwRearMove[f] = (f === 0 ? 0 : hwRearMove[f - 1]) - dOff / HW_R_REAR;
+  }
+  const hwFocus: FocusKeyframe[] = [
+    { frame: 0, states: { "*": "hidden" } },
+    { frame: hwIn, states: { "*": "hidden", highwheeler: "solid" }, fadeS: 0.1 },
+    { frame: hwOut + hwOutDur, states: { "*": "hidden" }, fadeS: 0.1 },
+  ];
+
   // ---- Wheels: roll angle, blur, road scroll -------------------------------------------------------------------------------------
   const cassStart = rel("cassette", 0);
   const shiftStart = rel("problem-shift", 0);
-  const coastStart = c.tzStop;
+  const coastStart = tzCoast;
   const N = total + 2;
   const roll = new Float64Array(N);
   const cog = new Float64Array(N);
@@ -674,30 +742,11 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     const rolled = dRoll < 0.6 ? dRoll * TIRE_R_U : 0;
     // on the hill the BIKE rides (the road stays still); everywhere else the road slides under the bike
     const riding = f >= hillStart && f < cassStart;
-    scroll[f] = (f > 0 ? scroll[f - 1] : 0) + (riding ? 0 : rolled);
+    const hwRolled = f > 0 ? (hwDist[f] - hwDist[f - 1]) * DIMS.MM : 0;
+    scroll[f] = (f > 0 ? scroll[f - 1] : 0) + (riding ? 0 : rolled) + hwRolled;
     travel[f] = (f > 0 ? travel[f - 1] : 0) + (riding ? rolled : 0);
   }
   const idx = (f: number) => Math.min(N - 1, Math.max(0, Math.round(f)));
-
-  // penny-farthing gag
-  const pushS = rel("problem-push", 0);
-  // The giant wheel pops back to normal BEFORE the chain beat starts (done 0.2 s ahead); its roll (and with it the spoke blur) is one
-  // smooth in-out ease that comes to rest at the chain beat's start, a whole number of turns so the hand-over to the normal wheel is seamless.
-  const pennyPopEnd = B("chain").startFrame - sec(0.2);
-  const pennyPopStart = pennyPopEnd - sec(0.55);
-  const pennyStop = B("chain").startFrame;
-  const frontTurns: Key[] = [
-    [c.pushOne - sec(0.1), 0],
-    [pennyStop, 3, "inout"],
-  ];
-  const wheelScale = (f: number): number => {
-    const grow = c.pushBuild - sec(0.05);
-    const growEnd = Math.min(grow + sec(0.9), pennyPopStart - sec(0.15));
-    if (f < grow) return 1;
-    if (f < growEnd) return lerp(1, 2.15, ease("outback", prog(f, grow, growEnd)));
-    if (f < pennyPopStart) return 2.15;
-    return lerp(2.15, 1, ease("inout", prog(f, pennyPopStart, pennyPopEnd)));
-  };
 
   // hill: the ramp rises ahead of the bike while the bike rolls up to it; it flattens again at the end of the cassette beat
   const tiltKeys: Key[] = [
@@ -717,28 +766,30 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   // payoff / teaser: slow orbit etc live in the camera; nothing else here
   const pulseAt = (f: number) => 0.5 + 0.5 * Math.sin((f / FPS) * Math.PI * 2 * 0.8);
 
-  // Teaser: a teal ratchet ring (the freehub hint) appears in clear view in front of the rear hub, floats and bobs for a moment, then eases
-  // (smooth in-out, 1.3 s) to its place on the hub; then the soft glow ring settles on it. Everything is a pure function of the frame.
-  const tzAppear = rel("teaser", 0.7);
-  const tzGo = Math.max(tzAppear + sec(1.2), c.tzClick - sec(0.2));
-  const tzLand = tzGo + sec(1.3);
-  const RATCHET_LANDED_SCALE = 0.3; // ring outer radius 0.52 * 0.3 = 0.16 < 11T cog radius ~0.22 (1 unit = 100 mm)
-  const FLOAT_OFFSET: Vec3 = [-1.0, 1.5, 2.2];
+  // Teaser: the freehub ticks. One tick every ~0.12 s, slowing to ~0.18 s as the wheel coasts down; each lights one ratchet tooth teal and flicks one of the 3 pawls (the
+  // pawl carrier steps a third of a tooth per tick, so one pawl clicks per tick, round and round: a slowed-down picture of the real thing, the hub shell turning about the ratchet).
+  const tickEnd = total - sec(endHoldS) + sec(0.2); // the last tick is just as the closer starts: the first landing sound (0.35 s later) must not overlap a tick
+  const ticks: number[] = [];
+  for (let t = tzTick0; t < tickEnd; t += FPS * lerp(0.12, 0.18, prog(t, tzTick0, tickEnd))) ticks.push(Math.round(t));
+  const tickPawl = (m: number): { j: number; tooth: number } => {
+    const j = (PAWLS - ((m + 1) % PAWLS)) % PAWLS; // the pawl that is lined up with a tooth after m+1 steps of 1/3 tooth
+    return { j, tooth: ((m + 1 + j) / PAWLS + 6 * j) % RATCHET_TEETH };
+  };
   const ratchetAt = (f: number): NonNullable<FrameState["ratchet"]> => {
-    const t = (f - tzAppear) / FPS;
-    const e = ease("inout", prog(f, tzGo, tzLand));
-    const free = 1 - e;
-    const bob: Vec3 = [0.12 * Math.sin(t * Math.PI * 2 * 0.55), 0.16 * Math.sin(t * Math.PI * 2 * 0.8 + 1), 0.14 * Math.sin(t * Math.PI * 2 * 0.45)];
-    const offset = FLOAT_OFFSET.map((v, i) => (v + bob[i]) * free) as Vec3;
-    // slow spin about its own axis while it floats; on arrival it settles onto the nearest tooth position
-    const spinFloat = -0.9 * Math.min(t, (tzGo - tzAppear) / FPS);
-    const target = Math.round(spinFloat / RATCHET_STEP) * RATCHET_STEP;
-    const angle = spinFloat + (target - spinFloat) * e;
-    const tilt: [number, number] = [(0.32 + 0.06 * Math.sin(t * 2.1)) * free, (-0.55 + 0.08 * Math.sin(t * 1.7 + 0.6)) * free];
-    const appear = ease("out", prog(f, tzAppear, tzAppear + sec(0.4)));
-    // big while it floats (so the viewer can read it), then it shrinks as it lands: the real ratchet sits inside the hub, smaller than the 11T cog (radius ~2.2)
-    const scale = lerp(RATCHET_LANDED_SCALE, lerp(0.55, 1, appear), free);
-    return { appear, angle, pulse: pulseAt(f), offset, tilt, scale };
+    let k = 0;
+    while (k < ticks.length && ticks[k] <= f) k++;
+    const next = ticks[k];
+    const phi = (RATCHET_STEP / PAWLS) * (k + (next !== undefined ? smooth(prog(f, next - 3, next)) : 0));
+    const glow: number[] = Array.from({ length: RATCHET_TEETH }, () => 0);
+    const kick: number[] = Array.from({ length: PAWLS }, () => 0);
+    for (let m = 0; m < ticks.length; m++) {
+      const T = ticks[m];
+      if (f < T - 3) break;
+      const { j, tooth } = tickPawl(m);
+      kick[j] = Math.max(kick[j], f < T ? prog(f, T - 3, T) : 1 - prog(f, T, T + 5));
+      if (f >= T) glow[tooth] = Math.max(glow[tooth], Math.exp(-(f - T) / (0.3 * FPS)));
+    }
+    return { appear: ease("out", prog(f, tzRing, tzRing + sec(0.7))), phi, glow, kick, pulse: pulseAt(f) };
   };
 
   /**
@@ -777,13 +828,20 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       const s = ease("outback", prog(f, popStart, popStart + popDur));
       motion["chainring_small"] = { dy: (1 - s) * BB_Y, scale: Math.max(0.001, s) };
     }
-    // the front wheel inflates (penny-farthing) and pops back
-    const s = wheelScale(f);
-    if (s !== 1) motion["wheel_front"] = { dy: TIRE_R_U * (s - 1), scale: s };
-
-    const inPush = f >= pushS && f <= pennyStop + 1;
-    const frontRoll = inPush ? -2 * Math.PI * track(frontTurns, f) : undefined;
-    const pennyAppear = clamp01(prog(f, c.pushPedals, c.pushPedals + sec(0.5))) * (1 - ease("inout", prog(f, pennyPopStart, pennyPopEnd)));
+    // the high-wheeler of the problem-push beat
+    const hwOn = f >= hwIn - 1 && f <= hwOut + hwOutDur + 2;
+    const hw: FrameState["hw"] = hwOn
+      ? {
+          R: hwR(f),
+          roll: hwRollA[i] + hwFrontMove[i],
+          rearRoll: -hwDist[i] / HW_R_REAR + hwRearMove[i],
+          frontBlur: Math.abs(hwRollA[i] - hwRollA[Math.max(0, i - 1)] + hwFrontMove[i] - hwFrontMove[Math.max(0, i - 1)]),
+          rearBlur: Math.abs(hwDist[i] - hwDist[Math.max(0, i - 1)]) / HW_R_REAR + Math.abs(hwRearMove[i] - hwRearMove[Math.max(0, i - 1)]),
+          x: HW_AT[0] + hwOff(f),
+          z: HW_AT[2],
+          dy: 0,
+        }
+      : undefined;
 
     const chainReveal = f < c.chainBack ? 0 : f < c.chainBack + sec(1.0) ? ease("out", prog(f, c.chainBack, c.chainBack + sec(1.0))) : 1;
 
@@ -802,20 +860,18 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
 
     const ruler = f >= rulerStart && f < rulerEndFrame ? { x0: rulerX1 - (scroll[idx(f)] - scroll[idx(rulerStart)]), x1: rulerX1 } : undefined;
 
-    // teaser: the ratchet ring floats, lands on the hub, then the glow ring settles and breathes
-    const tzP = ease("out", prog(f, tzLand - sec(0.1), tzLand + sec(0.6)));
+    // teaser: the ratchet ring is revealed inside the Ghost hub and ticks; a soft glow ring around it breathes through the end hold
+    const tzP = ease("out", prog(f, tzRing + sec(0.8), tzRing + sec(1.6)));
     const hubGlow = tzP > 0 ? { appear: tzP, pulse: pulseAt(f) } : undefined;
-    const ratchet = f >= tzAppear ? ratchetAt(f) : undefined;
+    const ratchet = f >= tzRing - 1 ? ratchetAt(f) : undefined;
 
     const blurRear = Math.abs(roll[i] - roll[Math.max(0, i - 1)]);
     return {
       pedalTurns: turnsF,
       rollAngle: roll[i],
-      frontRollAngle: frontRoll,
       cogAngle: cog[i],
       ringAngle: f >= 1 ? ringAt[i] : undefined,
       wheelBlur: blurRear,
-      frontWheelBlur: inPush && frontRoll !== undefined ? Math.abs(-2 * Math.PI * (track(frontTurns, f) - track(frontTurns, f - 1))) : undefined,
       drive: d.drive,
       driveTo: d.driveTo,
       blend: d.blend ?? 0,
@@ -823,7 +879,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       motion,
       squeeze,
       lever,
-      penny: pennyAppear > 0 ? { appear: pennyAppear, angle: (frontRoll ?? 0) - 0.8 } : undefined,
+      hw,
+      side: { dx: 0, dz: 0 },
       scroll: scroll[i],
       tilt,
       bike: bikePose(f),
@@ -865,24 +922,12 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     fill?: number;
     /** Fraction of the frame height the subject box starts at (the stage zone's top is 0.24); default: the bible stage zone. */
     top?: number;
+    /** Fraction of the frame height the subject box ends at (default: the bible stage zone's bottom, 0.66): a smaller value keeps the subject clear of the brand closer pill. */
+    bottom?: number;
   }
   const bikeShot = (pts: Vec3[]) => (f: number): Vec3[] => pts.map((p) => toWorld(p, f));
-  /** The giant wheel as the camera sees it: the same growth without the overshoot of the pop (a framing that follows the overshoot would breathe in and out). */
-  const camWheelScale = (f: number): number => {
-    // a moving average over +-0.6 s of the (clamped) scale: the framing starts to open just before the wheel starts to grow and never chases the fast part of the pop
-    let sum = 0;
-    const n = 19;
-    for (let k = 0; k < n; k++) sum += Math.min(wheelScale(f + Math.round(((k - (n - 1) / 2) / ((n - 1) / 2)) * sec(0.6))), 2.15);
-    return sum / n;
-  };
-  const wheelCircle = (f: number): Vec3[] => {
-    const s = camWheelScale(f);
-    const r = DIMS.TIRE_R * s;
-    const cx = DIMS.FRONT_AXLE[0];
-    const cy = DIMS.TIRE_R * s;
-    return Array.from({ length: 24 }, (_, k) => toWorld([cx + r * Math.cos((k / 24) * Math.PI * 2), cy + r * Math.sin((k / 24) * Math.PI * 2), 0].map((v) => v * DIMS.MM) as Vec3, f));
-  };
-  const wholeWithBigWheel = (f: number): Vec3[] => [...bikeShot(BIKE_POINTS)(f), ...wheelCircle(f)];
+  /** The push beat: the modern bike (Ghost, stepped aside) and the high-wheeler at its giant size (a little over, for the pop): static, so the camera never breathes with the growth. */
+  const pushPts = (): Vec3[] => highWheelerPoints(HW_R_GIANT * 1.06, HW_AT);
   /** The camera frames the ruler at its FULL length from the start of the move (it unrolls inside the frame): following its growth frame by frame would be a very fast dolly. */
   const rulerFullLen = scroll[idx(c.ratioMeters)] - scroll[idx(rulerStart)];
   const rulerPts = (f: number): Vec3[] => {
@@ -917,27 +962,11 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     const right = br + 1.2 + 0.4 * Math.max(0, stallRight - br) * w;
     return [...b, [left, 0, -2], [left, 0, 2], [right, 0, 0]];
   };
-  /** The teaser's push-in: just the hub and the smallest cogs. */
-  const HUB_PUSH: Vec3[] = [...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 100, 0), ...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 100, DIMS.Z_CHAIN + 12)];
-  /** The ratchet ring (a circle of radius 0.6 around its centre) at its current float position, in world space. */
-  const ratchetPts = (f: number): Vec3[] => {
-    const r = ratchetAt(f);
-    const o = r.offset;
-    const hub: Vec3 = [REAR_X, DIMS.REAR_AXLE[1] * DIMS.MM, DIMS.cogZ(0) * DIMS.MM + 0.12];
-    return Array.from({ length: 12 }, (_, k) => {
-      const a = (k / 12) * Math.PI * 2;
-      return toWorld([hub[0] + o[0] + 0.6 * r.scale * Math.cos(a), hub[1] + o[1] + 0.6 * r.scale * Math.sin(a), hub[2] + o[2]], f);
-    });
-  };
+  /** The teaser's end framing: the hub (radius 4.5 cm): the ratchet ring inside it fills the frame above the closer; the CTA + pill sit below. */
+  const HUB_END: Vec3[] = [...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 45, 0), ...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 45, 40)];
   // Every shot is the AT (arrival) of a move that starts earlier: the move takes at least `move` seconds, and at least what the bible
   // look.camera limits need (see movePlan); it is written against the spoken words, and the pauses of the paced narration are where the
   // camera holds still. Arrival times sit on the word the shot is about; a long dolly / orbit therefore starts in the pause before it.
-  /** The ratchet ring's framing points averaged over +-1.4 s: the camera follows where the ring is going, not its landing (a shrinking ring would otherwise be a fast dolly). */
-  const ratchetPtsSoft = (f: number): Vec3[] => {
-    const n = 9;
-    const samples = Array.from({ length: n }, (_, k) => ratchetPts(f + Math.round(((k - (n - 1) / 2) / ((n - 1) / 2)) * sec(1.4))));
-    return samples[0].map((_, j) => [0, 1, 2].map((d) => samples.reduce((acc, sm) => acc + sm[j][d], 0) / n) as Vec3);
-  };
   const shots: Shot[] = [
     { at: 0, move: 0, pts: bikeShot(BIKE_POINTS), az: -34, el: 15, drift: 2.5, hold: 0, fill: 0.95 },
     // wheels: push in on the rear wheel as "skinny tires" is said, hold there for tyres, spokes, hub
@@ -945,13 +974,14 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     // frame: one slow pull-back that starts when "hub." is done (the hub tag is still up) and lands while the tubes drop in
     { at: rel("frame", 1.45), move: 2.0, pts: bikeShot(BIKE_POINTS), az: -22, el: 18, drift: 1.5, fill: 0.95 },
     // problem-push: swing round to the front three-quarter while the frame beat finishes and "But how do you push it?" is said
-    { at: rel("problem-push", 2.3), move: 3.0, pts: wholeWithBigWheel, az: 24, el: 12, fill: 0.95 },
+    { at: rel("problem-push", 2.3), move: 3.0, pts: pushPts, az: 24, el: 12, fill: 0.95 },
     // chain: the giant wheel stands in the pause, then the camera swings to the drivetrain and arrives at "moved the pedals"
     { at: rel("chain", 2.7), move: 3.2, pts: bikeShot(DRIVETRAIN_POINTS), az: -10, el: 10, drift: 2, fill: 0.95 },
-    // ratio: pull back from the drivetrain to the whole bike with the ruler while "50 teeth turning 11" is said, hold for the spin
-    { at: c.ratioEvery + sec(2.2), move: 3.2, pts: rulerPts, az: 34, el: 14, fill: 0.95 },
+    // ratio: the camera HOLDS the drivetrain (chain beat's shot) while the "50 TEETH" / "11 TEETH" callouts are up (both the chainring and the cog inside the stage zone),
+    // then the slow pull-back to the whole bike with the ruler starts when they leave (on "Every pedal turn") and counts the turns
+    { at: c.ratioEvery + sec(4.4), move: 4.1, pts: rulerPts, az: 34, el: 14, fill: 0.95 },
     // the camera rides along with the bike, then settles on the slope (the climb must read: the road is still, the bike moves up it)
-    { at: rel("problem-hill", 2.0), move: 3.5, pts: hillPts, az: -9, el: 8, fill: 1.0 },
+    { at: rel("problem-hill", 2.7), move: 3.5, pts: hillPts, az: -9, el: 8, fill: 1.0 },
     // cassette: starts pushing in on the hub when the bike has stalled, in the silence after "stop."
     { at: rel("cassette", 1.6), move: 3.7, pts: bikeShot(HUB_CONTEXT), az: -44, el: 13, fill: 0.95 },
     { at: c.cass34, move: 1.6, pts: bikeShot(DRIVETRAIN_POINTS), az: -24, el: 12, drift: 1.5, fill: 0.95 },
@@ -965,8 +995,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     { at: c.brSqueeze + sec(0.8), move: 1.9, pts: bikeShot(CALIPER_MID), az: 34, el: 10, fill: 0.95 },
     // payoff: pull back from the caliper to the whole bike (starts a beat into the payoff beat)
     { at: rel("payoff", 2.6), move: 2.6, pts: bikeShot(BIKE_POINTS), az: -6, el: 12, fill: 0.9 },
-    // teaser: one slow push-in on the rear hub, keeping the floating ratchet ring in frame; it settles as the ring lands
-    { at: end("teaser") - sec(0.2), move: 4.4 + endHoldS, pts: (f) => [...bikeShot(HUB_PUSH)(f), ...ratchetPtsSoft(f)], az: -24, el: 9, fill: 0.95 },
+    // teaser: ONE smooth dive from the payoff's whole bike to the rear hub (the wheel coasts, the question is asked); it eases to rest just as the brand closer arrives
+    { at: B("teaser").startFrame + sec(4.3), move: 4.4, pts: bikeShot(HUB_END), az: -24, el: 9, fill: 0.95, bottom: 0.45 },
   ];
 
   // ---- Camera comfort: every move is eased in and out and never faster than the bible look.camera limits --------------------------------
@@ -987,6 +1017,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const orbitOf = (sh: Shot, f: number, width: number, height: number) => {
     const rect: PixelRect = stageRect(bible.safe_zones, width, height);
     if (sh.top !== undefined) rect.y0 = sh.top * height;
+    if (sh.bottom !== undefined) rect.y1 = sh.bottom * height;
     // drift: still for `hold` seconds after arriving, then the speed ramps up smoothly, runs for DRIFT_S and ramps down (the offset is the integral
     // of that trapezoid): a slow breath of motion after the hold, not a rotation that runs for the whole beat
     const u = (f - sh.at) / FPS - (sh.hold ?? CAM.hold);
@@ -1069,9 +1100,25 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     });
   };
 
+  const calloutAnchor: Choreo["calloutAnchor"] = (key, f, width, height) => {
+    const pose = camera(f, width, height);
+    if (key === "ruler_end") {
+      const r = frame(f).ruler;
+      const x = r ? (r.x0 + r.x1) / 2 : 0;
+      return { screen: projectToScreen([x, 0.2, RULER_Z], pose, width, height), radius: 26 };
+    }
+    const a = PART_ANCHORS[key as keyof typeof PART_ANCHORS];
+    if (!a) return { screen: [width / 2, height * 0.45], radius: 22 };
+    const at = toWorld(a.at, f);
+    return { screen: projectToScreen(at, pose, width, height), radius: Math.max(14, projectedRadius(at, a.radius, pose, width, height)) };
+  };
+
   return {
     focus,
     placeholders,
+    hwFocus,
+    ticks,
+    noNearFadeFrom: tzGhost - sec(0.5),
     highlights,
     cards,
     callouts,
@@ -1079,6 +1126,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     camera,
     cameraOrbit,
     cameraPlan,
+    calloutAnchor,
     toWorld,
     rampToWorld,
     hingeX,

@@ -148,7 +148,7 @@
     "thin_floor": 0.18,
     "edge_opacity": 0.38,
     "fade_s": 1.2,
-    "focus_rule": "The part the narrator is talking about, or that a callout / card points at, is ALWAYS solid in real materials. Ghost is only for context: (a) where a part is about to go, (b) parts we are not talking about. Ghost is fluid: it appears only when it helps and vanishes when it does not (never keep a ghost bike around just because it is there). A part that was built in an earlier beat stays solid unless it is clearly not the topic.",
+    "focus_rule": "The part the narrator is talking about, or that a callout / card points at, is ALWAYS solid in real materials. Ghost is only for context: (a) where a part is about to go, (b) parts we are not talking about. Ghost is fluid: it appears only when it helps and vanishes when it does not (never keep a ghost bike around just because it is there). A part that was built in an earlier beat stays solid unless it is clearly not the topic. Ghost is a tool, not a fixed pattern: any set of parts can be ghosted in any sequence (A->B->A, A->B->C->D...) only when it serves the explanation; never forced.",
     "supports": "none"
   },
   "highlight": {
@@ -218,6 +218,16 @@
       1
     ],
     "side_margin": 0.06
+  },
+  "sfx": {
+    "closer_land": {
+      "file": "public/sfx/closer_land.wav",
+      "license": "self-generated (ours, commercial use ok)"
+    },
+    "freehub_tick": {
+      "file": "public/sfx/freehub_tick.wav",
+      "license": "self-generated (ours, commercial use ok)"
+    }
   },
   "signature": {
     "outro_en": "Congratulations! You built {thing}.",

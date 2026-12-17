@@ -105,7 +105,7 @@ const hubGeometry = (spec: WheelSpec, side: WheelSide): THREE.BufferGeometry => 
 const freehubGeometry = (): THREE.BufferGeometry => cylZ(0, 0, 0.5, Z_CHAIN + 5, 16.5, 28);
 
 /** Motion blur: the spokes at several angles across the frame's travel, each a little transparent (a Ghost wheel gets fainter copies: they add up). */
-const SpokesBlur: React.FC<{ geometry: THREE.BufferGeometry; blur: number; color: string }> = ({ geometry, blur, color }) => {
+export const SpokesBlur: React.FC<{ geometry: THREE.BufferGeometry; blur: number; color: string }> = ({ geometry, blur, color }) => {
   const v = usePartVisual();
   const amount = v.solid >= v.ghost ? 0.42 : 0.15;
   return (

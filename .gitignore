@@ -12,3 +12,6 @@ __pycache__/
 !series/*/bible/voices/*.wav
 # narration linked into the Remotion public dir by scripts/render-episode.ts
 public/narration/
+
+# self-generated SFX (scripts/make-sfx.py), small and reproducible
+!public/sfx/*.wav

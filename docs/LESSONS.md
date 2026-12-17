@@ -18,6 +18,13 @@ Newest first. Each lesson says what happened and the rule we now follow (and whe
   start long moves in the pause BEFORE the word they land on, and never follow a fast-growing subject frame by frame (frame its final size, or smooth the follow).
 - Story spine documented in `docs/STORY-PATTERNS.md`; choose one per series.
 
+### Round 9 (v003 review)
+- A callout must never point at a part that is out of frame: the camera moved on while the "50 TEETH" / "11 TEETH" tags were still up. **Rule:** a callout is drawn only while its anchor projects inside the stage zone (`shared/calloutLayout.ts`, fades out otherwise), and `scripts/choreo-report.ts` lists every frame where an anchor is off-screen or two tags overlap. Plan the camera hold around the callouts, then move.
+- The "first pedal bikes" gag put pedals and a giant wheel on the modern frame: physically incoherent. **Rule:** a historical object is its own asset (`bike/HighWheeler.tsx`) and the current build steps back as Ghost; never deform the modern bike into it.
+- A drivetrain shown without its chain looks wrong: show the chain as Ghost (context) when it is not the subject.
+- A teaser that opens on a wide all-ghost bike with a tiny marker is weak. Continue from the payoff's solid bike and dive smoothly to the target. A floating marker was rejected too ("floating is not an AHA"): the teaser is a reveal instead, an x-ray cutaway (hub + cassette turn Ghost, the hidden ratchet and pawls appear inside, teeth light teal with a self-generated tick each). Ghost the spokes there: coasting spokes smear into streaks in a close-up.
+- Ghost is a tool, not a pattern: any parts, any sequence (A->B->A, A->B->C->D...), only when it serves the explanation (GLOSSARY, bible `ghost.focus_rule`).
+
 ### Look
 - Light (rim-colored) outlines looked soft and "statement-less"; dark ink lines look bolder. Line width must be constant
   on screen, not proportional to part size, or big parts get heavy lines.

@@ -7,6 +7,7 @@ title:
   id: Rakit Sepeda Balap dari Nol
 thing: { en: a road bike, id: sepeda balap }
 status: draft
+closer_cta: "FOLLOW FOR EPISODE 2"   # chip under the brand closer pill (brand.yaml closer.cta); leave out for no chip
 research:
   status: waived
   reason: common bike knowledge (gear ratios, 1885 safety bicycle, derailleur basics); waived by the human on 2026-12-17
@@ -37,7 +38,7 @@ beats:
       id: "Sekarang sambungkan. Rangkanya dua segitiga, karena segitiga hampir nggak melentur. Jadi tenagamu jadi kecepatan, bukan goyangan."
     visual: Tubes fly in one by one and weld together; the two triangles flash in accent orange and teal. Fork, seat and handlebar snap on.
     parts_added: [frame, fork, saddle, handlebar]
-    cards: [{ type: stat, text: { en: "2 TRIANGLES | STIFF = NO WASTED PUSH", id: "2 SEGITIGA | KAKU = TENAGA TIDAK TERBUANG" } }]
+    cards: [{ type: stat, text: { en: "DIAMOND FRAME | SAME SHAPE SINCE THE 1890s", id: "RANGKA DIAMOND | BENTUKNYA SAMA SEJAK 1890-AN" } }]
     camera: side view, slight high angle
 
   - id: problem-push
@@ -46,7 +47,7 @@ beats:
       id: "Tapi gimana cara mendorongnya? Sepeda berpedal pertama memasang pedal langsung di roda depan. Satu putaran pedal, satu putaran roda. Mau lebih cepat? Bikin rodanya raksasa."
     pause_after_ms: 1000     # the giant wheel stands there for a beat (the gag), then pops back (overrides pacing.beat_pause_ms)
     visual: Ghost pedals appear on the front hub; the front wheel inflates comically huge (penny-farthing silhouette), then pops back.
-    cards: [{ type: alert, text: { en: "1 PEDAL TURN = 1 WHEEL TURN", id: "1 PUTARAN PEDAL = 1 PUTARAN RODA" } }]
+    cards: [{ type: stat, text: { en: "PENNY-FARTHING | FRONT WHEEL UP TO ~1.5 M", id: "PENNY-FARTHING | RODA DEPAN SAMPAI ~1,5 M" } }]
     camera: front three-quarter, tilt up as wheel grows
 
   - id: chain
@@ -55,7 +56,7 @@ beats:
       id: "Lalu tahun seribu delapan ratus delapan puluh lima, sepeda safety memindahkan pedal ke tengah, dan mengirim tenaganya ke belakang lewat rantai."
     visual: Crankset drops into the bottom bracket, one rear cog slides onto the hub, chain links stream around both.
     parts_added: [crankset_big_ring, pedals, cog_single, chain]
-    cards: [{ type: stat, text: { en: "1885 | SAFETY BICYCLE", id: "1885 | SEPEDA SAFETY" } }]
+    cards: [{ type: stat, text: { en: "1885 · ROVER SAFETY | CHAIN DRIVES THE REAR WHEEL", id: "1885 · ROVER SAFETY | RANTAI MEMUTAR RODA BELAKANG" } }]
     camera: drivetrain side, follow the chain path
 
   - id: ratio
@@ -122,7 +123,7 @@ beats:
       id: "Satu lagi: harus bisa berhenti. Tarik tuasnya, dan dua kampas menjepit pelek."
     visual: Brake calipers and levers snap on; lever pulls, pads clamp the rim, wheel halts with a tiny spark.
     parts_added: [brake_calipers, brake_levers]
-    cards: [{ type: stat, text: { en: "RIM BRAKES | PADS SQUEEZE THE RIM", id: "REM PELEK | KAMPAS MENJEPIT PELEK" } }]
+    cards: [{ type: stat, text: { en: "RIM BRAKES | WET RIMS = LONGER STOPS", id: "REM PELEK | PELEK BASAH = PENGEREMAN LEBIH JAUH" } }]
     callouts: [{ part: brake_front, text: { en: PADS, id: KAMPAS } }]
     camera: front wheel caliper close-up
 
