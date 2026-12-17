@@ -10,7 +10,28 @@
     "en": "a road bike",
     "id": "sepeda balap"
   },
-  "status": "draft",
+  "status": "final",
+  "status_log": [
+    {
+      "status": "script_approved",
+      "date": "2026-12-17"
+    },
+    {
+      "status": "look_approved",
+      "date": "2026-12-17"
+    },
+    {
+      "status": "draft_approved",
+      "date": "2026-12-17",
+      "note": "draft v005"
+    },
+    {
+      "status": "final",
+      "date": "2026-12-17",
+      "note": "final v001 rendering"
+    }
+  ],
+  "published": {},
   "closer_cta": "FOLLOW FOR EPISODE 2",
   "research": {
     "status": "waived",
