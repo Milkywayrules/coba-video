@@ -11,7 +11,7 @@ status_log:
   - { status: script_approved, date: 2026-12-17 }
   - { status: look_approved, date: 2026-12-17 }
   - { status: draft_approved, date: 2026-12-17, note: draft v005 }
-  - { status: final, date: 2026-12-17, note: final v001 rendering }
+  - { status: final, date: 2026-12-17, note: final v001, -14.0 LUFS, TP -2.6 dBTP, 96.1 s }
 published: {}            # platform -> url, filled after posting
 closer_cta: "FOLLOW FOR EPISODE 2"   # chip under the brand closer pill (brand.yaml closer.cta); leave out for no chip
 research:

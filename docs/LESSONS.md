@@ -58,3 +58,13 @@ Newest first. Each lesson says what happened and the rule we now follow (and whe
   take so narration can be regenerated.
 - Media never goes in git history; deliverables go to GitHub releases via the staging-branch workflow (CLAUDE.md).
 - Review files in `out/` (panels, audit tables) are temporary; anything worth keeping is copied here or into the bible.
+
+### Round 11 (Ep01 final)
+- A pull-back towards a target that sits ahead of the subject (the ruler in front of the bike) pushes the subject out
+  of frame if the pan leads the zoom. Measure the subject's screen bounds per frame (projectToScreen) before rendering;
+  here the pan had to lag the zoom (`panAhead: -1`), not lead it.
+- Ghost parts that pass right in front of the lens in a close-up read as pale slabs with hard edges: hide them for the shot.
+- The non-draft render does not normalize loudness: the final gets a two-pass linear loudnorm to -14 LUFS
+  (TP -1.5), video stream copied, `+faststart`.
+- A subagent that sees a stray "stop" in its context stops; when an agent is cancelled by accident, re-run the work in
+  the main session rather than re-briefing a new agent with the confusing context.
