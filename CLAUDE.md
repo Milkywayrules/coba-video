@@ -4,6 +4,13 @@ Read `README.md` first, then `docs/SYSTEM.md` (how the pipeline works), `docs/GL
 on-screen elements), `docs/LESSONS.md` (what past reviews taught us; add to it after each review round),
 `docs/STORY-PATTERNS.md` (story spines) and the bible of the series you are touching (`series/<slug>/bible/`).
 
+## Skills and agents
+
+Use the project skills for each step (`.claude/skills/`: /new-series, /voice-casting, /new-episode, /narrate, /render,
+/qa, /publish-kit, /release) and the agents in `.claude/agents/` (fact-checker, parts-modeler, scene-builder).
+Read the episode's `status` (docs/SYSTEM.md "Episode status") before working on it. Improve a skill whenever a review
+teaches something new, and log the lesson in `docs/LESSONS.md`.
+
 ## Content rules
 
 - The bible is law for its series: palette, fonts, caption style, voice settings, episode template.

@@ -1,5 +1,6 @@
 # Series identity: How a Road Bike Works. Every episode reads these values; do not override per episode.
 slug: road-bike
+number: "001"              # series number in start order: prefixes deliverables (001_road-bike_...) and release tags
 title:
   en: How a Road Bike Works
   id: Cara Kerja Sepeda Balap

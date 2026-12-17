@@ -68,3 +68,10 @@ Newest first. Each lesson says what happened and the rule we now follow (and whe
   (TP -1.5), video stream copied, `+faststart`.
 - A subagent that sees a stray "stop" in its context stops; when an agent is cancelled by accident, re-run the work in
   the main session rather than re-briefing a new agent with the confusing context.
+
+### Round 12 (skills built)
+- Skill/agent frontmatter is YAML: a `: ` inside an unquoted `description` breaks parsing and the skill may not load.
+  Parse every frontmatter after editing (`yaml.safe_load`).
+- Draft loudness with single-pass loudnorm landed at -14.7 LUFS; drafts now use the same two-pass linear loudnorm as the
+  final. `scripts/qa-video.sh` caught it: run it on every draft and final.
+- `gh release view` fails from cloud sessions (no GraphQL); use `gh api repos/{owner}/{repo}/releases`.

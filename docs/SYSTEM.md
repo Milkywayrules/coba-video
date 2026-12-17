@@ -1,6 +1,24 @@
 # How the system works
 
-Three views of the same system. Skills marked *(planned)* are built after Episode 1 is approved.
+Three views of the same system. The skills live in `.claude/skills/` (built after Ep01 reached `ready_to_publish`) and the
+subagents in `.claude/agents/`:
+
+| Skill | Does | Helper scripts |
+|---|---|---|
+| /new-series | folder, bible, number, story pattern, voice | `npm run bible` |
+| /voice-casting | design, rank and lock a narrator voice | `pipeline/voice.py` |
+| /new-episode | script + shot list + research gate (level 1), stops for approval | `npm run bible` |
+| /narrate | cloned voice per beat, Whisper check, pacing | `pipeline/voice.py`, `pipeline/pace.py` |
+| /render | parts sheet, stills, draft, beats, final | `scripts/render-episode.ts`, `parts-sheet.ts`, `stills.ts` |
+| /qa | automatic checks + Claude's frame review | `scripts/qa-video.sh`, `choreo-report.ts`, `spike-check.py` |
+| /publish-kit | one mirrored caption + YouTube title + cover | — |
+| /release | draft GitHub release via the staging branch | `scripts/stage-release.sh` |
+
+| Agent | Model / effort | Used by |
+|---|---|---|
+| fact-checker | sonnet / medium | /new-episode research gate |
+| parts-modeler | sonnet / high | new 3D parts after script approval |
+| scene-builder | sonnet / high | episode choreography after narration |
 
 ## 1. Skills flow (what runs, in what order)
 
@@ -19,8 +37,9 @@ flowchart TD
     qa -- fails --> render
     qa --> ok2{You approve<br/>the video?}
     ok2 -- changes --> render
-    ok2 -- yes --> kit["/publish-kit<br/>title, description,<br/>hashtags, AI disclosure"]
-    kit --> post([You post on YT / TT / IG])
+    ok2 -- yes --> kit["/publish-kit<br/>title, description,<br/>hashtags, cover"]
+    kit --> rel["/release<br/>draft GitHub release"]
+    rel --> post([You post on YT Shorts / TT / IG])
     post --> learn([Views + comments]) --> idea
 
     render -. delegates .-> pm[[parts-modeler agent<br/>new 3D parts]]
@@ -65,7 +84,7 @@ flowchart LR
     subgraph REPO [Git repo: coba-video]
         bible[(bible/series.yaml<br/>canon.md, voices/)]
         ep[(episodes/epNN/<br/>episode.yaml)]
-        skills[(.claude/skills/<br/>.claude/agents/ — planned)]
+        skills[(.claude/skills/<br/>.claude/agents/)]
         shared[shared/<br/>Ghost + focus, toon look,<br/>cards, captions, camera]
         parts[series/road-bike/remotion/bike/<br/>36 code-built parts]
     end

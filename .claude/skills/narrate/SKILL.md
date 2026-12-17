@@ -1,0 +1,35 @@
+---
+name: narrate
+description: Generate an approved episode's narration in coba-video with the series' locked cloned voice (VoxCPM2), check it with Whisper, and pace it. Use after the script is approved ("narrate ep02", "/narrate road-bike ep02", "redo the voice of beat X").
+---
+
+# /narrate `<series-slug> <episode-folder> [--only beat ...]`
+
+Requires `status: script_approved` (or later, when re-doing a beat). CPU only: about 1–2 min per beat per take.
+
+## Setup (once per container; the venv is not in git)
+
+```bash
+cd /home/user/coba-video
+uv venv --python 3.12 .venv-tts
+uv pip install --python .venv-tts/bin/python voxcpm faster-whisper soundfile pyyaml num2words numpy
+```
+Weights come from Hugging Face on first run (VoxCPM2 ~5 GB, ~11 GB RAM). Set `HF_HOME` to a cache outside the repo.
+If a venv already exists somewhere (e.g. the session scratchpad `tts/venv`), reuse it.
+
+## Steps
+
+1. `.venv-tts/bin/python pipeline/voice.py series/<slug>/episodes/<ep> --lang en` (add `--only id1 id2` to redo beats).
+   Voice, style prompt, cfg, steps and takes come from the bible `voice:` section; takes are seeded (crc32 of
+   beat:take), so a re-run reproduces the same audio.
+2. Read `out/<slug>/<ep>/en/manifest.json`: every beat with `flag: true` (ASR word error rate > 15 %) gets a re-take
+   with `--only`. Listen-check is the human's job; report flagged beats and WER numbers.
+3. Pacing (no TTS): `python3 pipeline/pace.py series/<slug>/episodes/<ep> --lang en` → `paced/*.wav` +
+   `paced_manifest.json` (bible `pacing:` + per-beat `pause_after_ms` / `reveal`). `render-episode.ts` also runs it.
+4. Make `out/<slug>/<ep>/en/narration_preview.wav` (concat of paced beats, loudnorm -14) for the human to listen to.
+5. Report: total length, per-beat durations, flagged beats. Narration zip for the release is made at /release time.
+
+## Don't
+
+- Don't change voice settings in an episode: change the bible (and the voices README) with the human's OK.
+- Don't regenerate beats that passed just to "try again": takes are seeded and reviewed.

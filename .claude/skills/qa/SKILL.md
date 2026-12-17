@@ -1,0 +1,30 @@
+---
+name: qa
+description: Run coba-video's automatic checks and Claude's own visual review on a draft or final video before the human sees it - format, loudness, true peak, frame-difference spikes, camera speed, callout and card read times, and a frame-strip look. Use after every render that goes to the human.
+---
+
+# /qa `<video.mp4> [--final]`
+
+## 1. Automatic (no tokens)
+
+```bash
+scripts/qa-video.sh <video.mp4> [--final]     # size/fps/pix_fmt/audio/duration, -14 LUFS ±0.5, TP ≤ -1 dBTP, file < 100 MiB, spikes
+npx tsx scripts/choreo-report.ts               # camera moves vs bible look.camera limits, card + callout read times, callout anchors
+```
+`choreo-report.ts` imports one episode's choreography (Ep01 today): for a new episode, point its imports at that
+episode's `choreo.ts` / `episode.ts` (or add an `--episode` option when the second episode needs it).
+
+Spikes are not failures: look at each flagged second; intended reveals are fine (Ep01's 0.5, 10.5, 23.5, 37.5 s are).
+
+## 2. Visual review (Claude)
+
+- Contact sheet of the whole video (one frame per 4 s) and consecutive-frame strips (6 frames) for every changed beat.
+- Check against `docs/LESSONS.md` and the bible: the subject being explained is solid (never ghost); callouts only while
+  their anchor is on screen; nothing important outside the safe zones; no hard-edged ghost slabs near the lens; whole
+  subject in frame after pull-backs; captions readable; watermarks in place; no white flashes on ghost→solid.
+- Facts: every on-screen number matches `episode.yaml` and the sources.
+
+## 3. Report
+
+PASS/FAIL per check with the numbers, the frames you looked at, and anything you'd still change. Only pass it to the
+human when it passes or when you name the remaining flaw and why it's acceptable.

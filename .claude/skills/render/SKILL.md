@@ -1,0 +1,42 @@
+---
+name: render
+description: Render coba-video review material and videos - parts sheets (level 1.5), stills panels (level 2), half-resolution drafts (level 3), single beats after feedback, and the full-resolution final (level 4). Use for "render the draft", "re-render beat X", "make the final", "show me stills".
+---
+
+# /render `<what>`
+
+Rendering is scripts, not AI: re-rendering costs CPU time, not tokens. CPU only (SwiftShader); always `--concurrency=3`.
+Times on this machine: a draft ~10–15 min, the final ~15–25 min, one beat ~1–2 min.
+
+| Level | Command | Output |
+|---|---|---|
+| 1.5 parts sheet | `npx tsx scripts/parts-sheet.ts --only=<group> --out=out/review_rNN` | `sheet_<group>.jpg`: each new part solid / ghost / highlight, 3 views |
+| 2 stills | `npx tsx scripts/stills.ts --frames=a,b,c --out=out/review_rNN [--id=<Comp>]` or `scripts/review-stills.ts jobs.json` | key frames |
+| 3 draft | `npm run render:ep -- --id=<Comp> --episode=<ep> --draft --concurrency=3` | `<ep>_en_draft.mp4` (540x960, -14 LUFS) |
+| feedback on beats | `npm run render:ep -- --id=<Comp> --episode=<ep> --draft --beats=id1,id2 --no-pace` | `_beat_<id>.mp4` |
+| 4 final | see below | `<NNN>_<slug>_epNN_en_final_vNNN.mp4` |
+
+Version every file the human sees: rename drafts to `..._draft_vNNN.mp4`, never overwrite a version the human reviewed.
+
+## Final (level 4)
+
+The non-draft render does NOT normalise loudness. Do:
+```bash
+npm run render:ep -- --id=<Comp> --episode=<ep> --no-pace --concurrency=3 --out=<dir>/final_raw.mp4 --crf=18 --x264-preset=medium
+ffmpeg -i <dir>/final_raw.mp4 -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null -     # pass 1: read measured_*
+ffmpeg -y -i <dir>/final_raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=..:measured_TP=..:measured_LRA=..:measured_thresh=..:offset=..:linear=true \
+  -ar 48000 -c:a aac -b:a 192k -movflags +faststart <dir>/<NNN>_<slug>_epNN_en_final_vNNN.mp4
+rm <dir>/final_raw.mp4
+```
+Then run /qa. The file must stay under 100 MiB (release staging is a git push); raise crf to 20 if not.
+
+## Before showing anything to the human
+
+Look at it yourself first (CLAUDE.md: verify before passing on): a contact sheet
+(`ffmpeg -i v.mp4 -vf "fps=1/4,scale=180:320,tile=12x2" -frames:v 1 sheet.jpg`), before/after strips for every fix,
+consecutive-frame strips where motion was changed. Run /qa on drafts and finals.
+
+## Don't
+
+- Don't render the full video to check one beat: use `--beats`.
+- Don't commit anything from `out/`.

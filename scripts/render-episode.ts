@@ -59,6 +59,15 @@ export const linkNarration = (): void => {
   console.log(`[render-episode] public/narration/${series}/${episode}/${lang} -> ${path.relative(root, narrationSrc)}`);
 };
 
+/** Two-pass loudnorm filter for `file`: pass 1 measures, the returned filter applies a linear gain to -14 LUFS / TP -1.5. */
+const loudnorm2 = (file: string): string => {
+  const base = "loudnorm=I=-14:TP=-1.5:LRA=11";
+  const r = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-af", `${base}:print_format=json`, "-f", "null", "-"], { cwd: root, encoding: "utf8" });
+  const m = /\{[^{}]*"input_i"[^{}]*\}/.exec(r.stderr ?? "");
+  if (!m) throw new Error(`loudnorm pass 1 failed for ${file}`);
+  const j = JSON.parse(m[0]) as Record<string, string>;
+  return `${base}:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
+};
 const run = (cmd: string, cmdArgs: string[]): void => {
   const r = spawnSync(cmd, cmdArgs, { cwd: root, stdio: "inherit" });
   if (r.status !== 0) process.exit(r.status ?? 1);
@@ -91,8 +100,8 @@ if (still !== undefined) {
     const target = draft ? to.replace(/\.mp4$/, ".raw.mp4") : to;
     run("npx", ["remotion", "render", "src/index.ts", id, target, "--codec=h264", "--audio-codec=aac", ...draftArgs, ...extra, ...rest]);
     if (draft) {
-      // loudness to -14 LUFS (single-pass loudnorm), video copied
-      run("ffmpeg", ["-y", "-loglevel", "error", "-i", target, "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k", to]);
+      // loudness to -14 LUFS, two-pass linear loudnorm (single-pass dynamic mode landed at about -14.7), video copied
+      run("ffmpeg", ["-y", "-loglevel", "error", "-i", target, "-c:v", "copy", "-af", loudnorm2(target), "-ar", "48000", "-c:a", "aac", "-b:a", "192k", to]);
       fs.rmSync(path.join(root, target), { force: true });
     }
   };
