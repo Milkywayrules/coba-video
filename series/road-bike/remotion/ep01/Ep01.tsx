@@ -159,7 +159,7 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
           ) : null}
           {st.hubGlow ? (
             <group position={[rearHub[0], rearHub[1], DIMS.cogZ(0) * DIMS.MM + 0.12]}>
-              <HubGlow appear={st.hubGlow.appear} pulse={st.hubGlow.pulse} />
+              <HubGlow appear={st.hubGlow.appear} pulse={st.hubGlow.pulse} radius={0.3} />
             </group>
           ) : null}
         </Scene3D>

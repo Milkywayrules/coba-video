@@ -671,6 +671,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const tzAppear = rel("teaser", 0.7);
   const tzGo = Math.max(tzAppear + sec(1.2), c.tzClick - sec(0.2));
   const tzLand = tzGo + sec(1.3);
+  const RATCHET_LANDED_SCALE = 0.3; // ring outer radius 0.52 * 0.3 = 0.16 < 11T cog radius ~0.22 (1 unit = 100 mm)
   const FLOAT_OFFSET: Vec3 = [-1.0, 1.5, 2.2];
   const ratchetAt = (f: number): NonNullable<FrameState["ratchet"]> => {
     const t = (f - tzAppear) / FPS;
@@ -684,7 +685,9 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     const angle = spinFloat + (target - spinFloat) * e;
     const tilt: [number, number] = [(0.32 + 0.06 * Math.sin(t * 2.1)) * free, (-0.55 + 0.08 * Math.sin(t * 1.7 + 0.6)) * free];
     const appear = ease("out", prog(f, tzAppear, tzAppear + sec(0.4)));
-    return { appear, angle, pulse: pulseAt(f), offset, tilt, scale: lerp(0.55, 1, appear) };
+    // big while it floats (so the viewer can read it), then it shrinks as it lands: the real ratchet sits inside the hub, smaller than the 11T cog (radius ~2.2)
+    const scale = lerp(RATCHET_LANDED_SCALE, lerp(0.55, 1, appear), free);
+    return { appear, angle, pulse: pulseAt(f), offset, tilt, scale };
   };
 
   /**
@@ -854,11 +857,12 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const HUB_PUSH: Vec3[] = [...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 70, 0), ...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 70, DIMS.Z_CHAIN + 12)];
   /** The ratchet ring (a circle of radius 0.6 around its centre) at its current float position, in world space. */
   const ratchetPts = (f: number): Vec3[] => {
-    const o = ratchetAt(f).offset;
+    const r = ratchetAt(f);
+    const o = r.offset;
     const hub: Vec3 = [REAR_X, DIMS.REAR_AXLE[1] * DIMS.MM, DIMS.cogZ(0) * DIMS.MM + 0.12];
     return Array.from({ length: 12 }, (_, k) => {
       const a = (k / 12) * Math.PI * 2;
-      return toWorld([hub[0] + o[0] + 0.6 * Math.cos(a), hub[1] + o[1] + 0.6 * Math.sin(a), hub[2] + o[2]], f);
+      return toWorld([hub[0] + o[0] + 0.6 * r.scale * Math.cos(a), hub[1] + o[1] + 0.6 * r.scale * Math.sin(a), hub[2] + o[2]], f);
     });
   };
   const shots: Shot[] = [

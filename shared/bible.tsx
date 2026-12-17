@@ -27,6 +27,7 @@ export interface BibleOverride {
   look?: Record<string, unknown> & { backdrop?: Record<string, unknown> };
   ghost?: Record<string, unknown>;
   materials?: Record<string, unknown>;
+  palette?: Record<string, unknown>;
 }
 
 /** A copy of the bible with some look / ghost / materials keys replaced (for comparison panels). */
@@ -38,6 +39,7 @@ export const withOverride = (bible: Bible, o?: BibleOverride): Bible => {
     look: { ...bible.look, ...look, backdrop: backdrop ? ({ ...bible.look.backdrop, ...backdrop } as Bible["look"]["backdrop"]) : bible.look.backdrop } as Bible["look"],
     ghost: { ...bible.ghost, ...(o.ghost ?? {}) } as Bible["ghost"],
     materials: { ...bible.materials, ...(o.materials ?? {}) } as Bible["materials"],
+    palette: { ...bible.palette, ...(o.palette ?? {}) } as Bible["palette"],
   };
 };
 

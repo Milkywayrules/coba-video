@@ -41,10 +41,10 @@
   },
   "palette": {
     "background": "#0F1B2D",
-    "background_glow": "#1B3453",
+    "background_glow": "#244468",
     "background_edge": "#070E1A",
     "grid": "#2B4A73",
-    "stage": "#2B2F36",
+    "stage": "#454A52",
     "stage_line": "#F4F1E8",
     "accent": "#FF5A36",
     "pair_a": "#FF5A36",
@@ -91,9 +91,9 @@
     "min_edge_contrast": 3,
     "outlines": true,
     "outline_color": "#0A0D12",
-    "outline_style": "light",
-    "outline_scale": 1,
-    "inner_line_scale": 1,
+    "outline_style": "ink",
+    "outline_scale": 1.8,
+    "inner_line_scale": 0.5,
     "tire_rim_scale": 0.7,
     "tire_rim_start": 0.62,
     "ink_keyline": 0,
@@ -104,8 +104,8 @@
         0.45
       ],
       "glow_radius": [
-        0.95,
-        0.5
+        1.05,
+        0.56
       ],
       "vignette": 0.6,
       "grain": 0.025,

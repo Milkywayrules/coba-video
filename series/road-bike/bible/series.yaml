@@ -29,10 +29,10 @@ voice:
 
 palette:                     # our own identity: night road, not the reference video's purple
   background: "#0F1B2D"      # deep navy (the flat backdrop, and where the gradient fades out)
-  background_glow: "#1B3453" # lighter navy behind the stage zone: the centre of the backdrop gradient
+  background_glow: "#244468" # lighter navy behind the stage zone: the centre of the backdrop gradient (was #1B3453; raised a step in round 4)
   background_edge: "#070E1A" # deeper navy at the corners: the soft vignette
   grid: "#2B4A73"            # floor grid lines (readable on the glow as well as on the deep navy)
-  stage: "#2B2F36"           # asphalt slab the bike is built on
+  stage: "#454A52"           # asphalt slab the bike is built on: medium charcoal so near-black tires separate from it (was #2B2F36)
   stage_line: "#F4F1E8"      # dashed road line on the slab
   # UI colors only. Bike parts never use these as paint: they use `materials` below.
   accent: "#FF5A36"          # signal orange: Highlight rim on the part being talked about, Alert tag
@@ -71,16 +71,16 @@ look:
   min_edge_contrast: 3.0     # WCAG non-text contrast; verify by sampling the render
   outlines: true             # inverted-hull outline, ~2% of object size
   outline_color: "#0A0D12"   # the ink: near-black line (light parts always; every solid part with outline_style: ink)
-  outline_style: light       # light = dark parts get a light, rim-colored line (current look). ink = every solid part gets the ink line; dark parts keep the fresnel rim light for separation from the navy
-  outline_scale: 1.0         # thickness multiplier of every solid outline (ink: 1.0 = thin, ~1.8 = bold)
-  inner_line_scale: 1.0      # ink only: extra factor for small parts (bolts, chain links, cables...); big parts (frame, wheels) keep the full line. 0.5 = bold silhouette + thin inner lines
+  outline_style: ink         # light = dark parts get a light, rim-colored line (current look). ink = every solid part gets the ink line; dark parts keep the fresnel rim light for separation from the navy
+  outline_scale: 1.8         # thickness multiplier of every solid outline (ink: 1.0 = thin, ~1.8 = bold)
+  inner_line_scale: 0.5      # ink only: extra factor for small parts (bolts, chain links, cables...); big parts (frame, wheels) keep the full line. 0.5 = bold silhouette + thin inner lines
   tire_rim_scale: 0.7        # fresnel rim light strength on tires (1 = like every other dark part)
   tire_rim_start: 0.62       # ...and where it starts (0.42 = like other parts): a higher value = a thin edge line instead of a pale-grey tire body
   ink_keyline: 0.0           # ink only: opacity of a thin light line just outside the ink on dark parts (edge contrast for flat dark parts: chainrings, cranks). 0 = pure black lines
   backdrop:                  # behind the subject: the stage zone glows, the corners fall off; the floor grid stays (grid fades out with distance)
     style: gradient          # gradient | flat (flat = plain palette.background)
     glow_center: [0.5, 0.45] # fraction of the frame: the middle of the stage zone
-    glow_radius: [0.95, 0.5] # fraction of frame width / height at which the glow has faded to palette.background
+    glow_radius: [1.05, 0.56] # fraction of frame width / height at which the glow has faded to palette.background
     vignette: 0.6            # opacity of palette.background_edge in the corners
     grain: 0.025             # fine static film grain / dither over the gradient (amplitude, 0..1): stops banding after platform compression. 0 = off
     contact_shadow: true     # soft dark blob under the tires where the bike stands on the road
