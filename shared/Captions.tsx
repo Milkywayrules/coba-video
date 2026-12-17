@@ -1,6 +1,7 @@
 // Captions: word-timestamped, 1-3 word chunks, current word highlighted (bible `captions`).
 import React, { useMemo } from "react";
 import { spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { fitText } from "@remotion/layout-utils";
 import { useBible } from "./bible";
 import { fontFamily, useFontsReady } from "./fonts";
 
@@ -39,7 +40,7 @@ export interface CaptionsProps {
 }
 
 export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, holdS = 0.35 }) => {
-  const { captions, typography } = useBible();
+  const { captions, typography, safe_zones: safe } = useBible();
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const fontsReady = useFontsReady();
@@ -60,8 +61,13 @@ export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, hol
   });
 
   const pop = spring({ frame: frame - Math.round(chunk[0].start * fps), fps, config: { damping: 13, stiffness: 420, mass: 0.5 } });
-  const size = captions.size_px;
   const stroke = captions.stroke_px;
+  // Always one line inside the side margins: shrink the chunk's font if the bible size would not fit.
+  const sideMargin = Math.round(safe.side_margin * width);
+  const family = fontFamily(typography.captions);
+  const text = chunk.map((w) => (uppercase ? w.word.toUpperCase() : w.word)).join(" ");
+  const fit = fitText({ text, withinWidth: width - 2 * sideMargin - stroke * 2 - 24, fontFamily: family, fontWeight: 900 }).fontSize;
+  const size = Math.min(captions.size_px, Math.floor(fit));
 
   return (
     <div
@@ -73,9 +79,9 @@ export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, hol
         transform: `translateY(-50%) scale(${0.82 + 0.18 * Math.min(pop, 1.15)})`,
         display: "flex",
         justifyContent: "center",
-        flexWrap: "wrap",
+        flexWrap: "nowrap",
         gap: `0 ${Math.round(size * 0.26)}px`,
-        padding: "0 56px",
+        padding: `0 ${sideMargin}px`,
         maxWidth: width,
         boxSizing: "border-box",
         pointerEvents: "none",
@@ -86,7 +92,7 @@ export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, hol
           key={`${idx}-${i}`}
           style={{
             display: "inline-block",
-            fontFamily: fontFamily(typography.captions),
+            fontFamily: family,
             fontWeight: 900,
             fontSize: size,
             lineHeight: 1.15,

@@ -1,11 +1,11 @@
-// Instanced chain: two plate layers (inner/outer links) + pins, all toon-shaded with outlines.
+// Instanced chain: two plate layers (inner/outer links) + pins, all toon-shaded with outlines, focus-aware.
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useBible } from "./bible";
-import { chainPoint, type ChainLayout } from "./chain";
+import { chainPoint, type ChainPath } from "./chain";
 import { CHAIN_PITCH_MM, MM } from "./gear";
-import { ToonMaterial, useOutlineGeometry, useOutlineMaterial } from "./toon";
+import { useOutlineGeometry, useToonMaterials } from "./toon";
 
 const stadium = (lengthMm: number, halfHeightMm: number): THREE.Shape => {
   // Plate spanning pin centres at x = 0 and x = lengthMm.
@@ -20,8 +20,8 @@ const stadium = (lengthMm: number, halfHeightMm: number): THREE.Shape => {
   return sh;
 };
 
-const plateGeometry = (zInnerMm: number, thicknessMm: number): THREE.BufferGeometry => {
-  const shape = stadium(CHAIN_PITCH_MM, 4.2);
+const plateGeometry = (zInnerMm: number, thicknessMm: number, halfHeightMm: number): THREE.BufferGeometry => {
+  const shape = stadium(CHAIN_PITCH_MM, halfHeightMm);
   const depth = thicknessMm * MM;
   const side = (z0: number) => {
     const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 });
@@ -33,11 +33,17 @@ const plateGeometry = (zInnerMm: number, thicknessMm: number): THREE.BufferGeome
 };
 
 export interface ChainProps {
-  layout: ChainLayout;
+  path: ChainPath;
   /** Chain advance in link units (rollers sit at i + u0). */
   u0: number;
   /** Plate thickness of the sprocket(s) the chain runs on, mm. Plates straddle it. Default 6. */
   gearThicknessMm?: number;
+  /** Chain plate thickness, mm. Default 1.8. */
+  plateMm?: number;
+  /** Half height of the plates, mm. Default 4.2. */
+  plateHalfHeightMm?: number;
+  /** How far pins stick out past the outer plates, mm. Default 0.9. */
+  pinOverMm?: number;
   outerColor?: string;
   innerColor?: string;
   pinColor?: string;
@@ -49,33 +55,43 @@ const axisZ = new THREE.Vector3(0, 0, 1);
 const pos = new THREE.Vector3();
 const one = new THREE.Vector3(1, 1, 1);
 
-export const Chain: React.FC<ChainProps> = ({ layout, u0, gearThicknessMm = 6, outerColor, innerColor, pinColor }) => {
-  const { palette } = useBible();
-  const outerC = outerColor ?? palette.gold;
-  const innerC = useMemo(
-    () => innerColor ?? "#" + new THREE.Color(palette.gold).lerp(new THREE.Color(palette.steel_dark), 0.28).getHexString(THREE.SRGBColorSpace),
-    [innerColor, palette.gold, palette.steel_dark],
-  );
-  const pinC = pinColor ?? palette.steel;
+export const Chain: React.FC<ChainProps> = ({
+  path,
+  u0,
+  gearThicknessMm = 6,
+  plateMm = 1.8,
+  plateHalfHeightMm = 4.2,
+  pinOverMm = 0.9,
+  outerColor,
+  innerColor,
+  pinColor,
+}) => {
+  const { materials } = useBible();
+  const outerC = outerColor ?? materials.alloy_silver;
+  const innerC = innerColor ?? materials.steel_dark;
+  const pinC = pinColor ?? materials.steel_dark;
+  const inner = useToonMaterials(innerC);
+  const outer = useToonMaterials(outerC);
+  const pin = useToonMaterials(pinC);
+  const vis = outer.vis;
 
-  const plateT = 1.8;
   const half = gearThicknessMm / 2;
-  const innerGeo = useMemo(() => plateGeometry(half + 0.5, plateT), [half]);
-  const outerGeo = useMemo(() => plateGeometry(half + 0.5 + plateT + 0.35, plateT), [half]);
+  const innerGeo = useMemo(() => plateGeometry(half + 0.5, plateMm, plateHalfHeightMm), [half, plateMm, plateHalfHeightMm]);
+  const outerGeo = useMemo(() => plateGeometry(half + 0.5 + plateMm + 0.35, plateMm, plateHalfHeightMm), [half, plateMm, plateHalfHeightMm]);
   const pinGeo = useMemo(() => {
-    const len = (half + 0.5 + 2 * plateT + 0.35 + 0.9) * 2 * MM;
-    const g = new THREE.CylinderGeometry(2.4 * MM, 2.4 * MM, len, 12);
+    const len = (half + 0.5 + 2 * plateMm + 0.35 + pinOverMm) * 2 * MM;
+    const g = new THREE.CylinderGeometry(Math.min(2.4, plateHalfHeightMm * 0.55) * MM, Math.min(2.4, plateHalfHeightMm * 0.55) * MM, len, 12);
     g.rotateX(Math.PI / 2);
     return g;
-  }, [half]);
+  }, [half, plateMm, plateHalfHeightMm, pinOverMm]);
   useEffect(() => () => [innerGeo, outerGeo, pinGeo].forEach((g) => g.dispose()), [innerGeo, outerGeo, pinGeo]);
 
-  const innerHull = useOutlineGeometry(innerGeo, 0.012, "z");
-  const outerHull = useOutlineGeometry(outerGeo, 0.012, "z");
-  const pinHull = useOutlineGeometry(pinGeo, 0.012, "z");
-  const outlineMat = useOutlineMaterial();
+  const hullT = 0.012;
+  const innerHull = useOutlineGeometry(innerGeo, hullT, "z");
+  const outerHull = useOutlineGeometry(outerGeo, hullT, "z");
+  const pinHull = useOutlineGeometry(pinGeo, hullT, "z");
 
-  const half2 = layout.links / 2;
+  const half2 = path.links / 2;
   const innerRef = useRef<THREE.InstancedMesh>(null);
   const innerHullRef = useRef<THREE.InstancedMesh>(null);
   const outerRef = useRef<THREE.InstancedMesh>(null);
@@ -84,9 +100,9 @@ export const Chain: React.FC<ChainProps> = ({ layout, u0, gearThicknessMm = 6, o
   const pinHullRef = useRef<THREE.InstancedMesh>(null);
 
   useLayoutEffect(() => {
-    const n = layout.links;
+    const n = path.links;
     const roller: [number, number][] = [];
-    for (let i = 0; i < n; i++) roller.push(chainPoint(layout, i + u0));
+    for (let i = 0; i < n; i++) roller.push(chainPoint(path, i + u0));
     for (let j = 0; j < n; j++) {
       const a = roller[j];
       const b = roller[(j + 1) % n];
@@ -107,22 +123,18 @@ export const Chain: React.FC<ChainProps> = ({ layout, u0, gearThicknessMm = 6, o
     for (const r of [innerRef, innerHullRef, outerRef, outerHullRef, pinRef, pinHullRef]) {
       if (r.current) r.current.instanceMatrix.needsUpdate = true;
     }
-  }, [layout, u0]);
+  }, [path, u0]);
 
+  const cast = vis.solid > 0.5;
+  const showHull = !outer.idMode;
   return (
     <group>
-      <instancedMesh ref={innerRef} args={[innerGeo, undefined, half2]} castShadow frustumCulled={false}>
-        <ToonMaterial color={innerC} />
-      </instancedMesh>
-      <instancedMesh ref={innerHullRef} args={[innerHull, outlineMat, half2]} frustumCulled={false} />
-      <instancedMesh ref={outerRef} args={[outerGeo, undefined, half2]} castShadow frustumCulled={false}>
-        <ToonMaterial color={outerC} />
-      </instancedMesh>
-      <instancedMesh ref={outerHullRef} args={[outerHull, outlineMat, half2]} frustumCulled={false} />
-      <instancedMesh ref={pinRef} args={[pinGeo, undefined, layout.links]} frustumCulled={false}>
-        <ToonMaterial color={pinC} />
-      </instancedMesh>
-      <instancedMesh ref={pinHullRef} args={[pinHull, outlineMat, layout.links]} frustumCulled={false} />
+      <instancedMesh ref={innerRef} args={[innerGeo, inner.body, half2]} castShadow={cast} frustumCulled={false} />
+      {showHull ? <instancedMesh ref={innerHullRef} args={[innerHull, inner.hull, half2]} frustumCulled={false} /> : null}
+      <instancedMesh ref={outerRef} args={[outerGeo, outer.body, half2]} castShadow={cast} frustumCulled={false} />
+      {showHull ? <instancedMesh ref={outerHullRef} args={[outerHull, outer.hull, half2]} frustumCulled={false} /> : null}
+      <instancedMesh ref={pinRef} args={[pinGeo, pin.body, path.links]} frustumCulled={false} />
+      {showHull ? <instancedMesh ref={pinHullRef} args={[pinHull, pin.hull, path.links]} frustumCulled={false} /> : null}
     </group>
   );
 };

@@ -126,7 +126,7 @@ export const Stage: React.FC<StageProps> = ({
   return (
     <group>
       <FloorGrid y={-thickness - 0.002} />
-      <ToonMesh geometry={slabGeo} color={palette.stage} outline={0.04} extrusionAxis="y" castShadow={false} />
+      <ToonMesh geometry={slabGeo} color={palette.stage} outline={0.04} extrusionAxis="y" castShadow={false} rimLight={false} />
       {dashes.map((x) => (
         <mesh key={x} geometry={dashGeo} position={[x, 0.006, 0]}>
           <meshBasicMaterial color={palette.stage_line} />

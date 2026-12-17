@@ -1,8 +1,16 @@
 // Toon look: 3-band cel shading + inverted-hull outlines. Everything 3D in every series goes through these.
+//
+// On top of plain toon shading every mesh also knows the focus system (shared/focus.tsx):
+//   solid  - cel shading in the part's real material color (bible `materials`), plus a fresnel rim light on dark
+//            materials (bible look.rim_light) and a light-tinted outline hull on them, so black tires/saddles/chainrings
+//            keep a readable edge against the navy background (bible look.min_edge_contrast).
+//   ghost  - x-ray: translucent body in ghost.color with brighter fresnel edges and a faint light outline, no shadows.
+//   highlight - pulsing orange rim glow + thicker orange outline hull (bible `highlight`).
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { useBible } from "./bible";
+import { useBible, type Bible } from "./bible";
+import { usePartVisual, type PartVisual } from "./focus";
 
 /** Light level of the three bands, darkest -> brightest (linear). Band edges are at N.L = -1/3 and +1/3. */
 export const TOON_BANDS = [0.38, 0.68, 1.0];
@@ -24,7 +32,7 @@ export const getToonGradient = (): THREE.DataTexture => {
 
 export type ToonMaterialProps = Omit<React.ComponentProps<"meshToonMaterial">, "gradientMap">;
 
-/** MeshToonMaterial with the shared 3-step gradient map. Pass `color` as a #RRGGBB palette value. */
+/** MeshToonMaterial with the shared 3-step gradient map. Pass `color` as a #RRGGBB bible value. */
 export const ToonMaterial: React.FC<ToonMaterialProps> = (props) => (
   <meshToonMaterial gradientMap={getToonGradient()} {...props} />
 );
@@ -87,7 +95,15 @@ export const defaultOutlineThickness = (geometry: THREE.BufferGeometry, ratio = 
   return Math.min(max, Math.max(min, diameter * ratio));
 };
 
-/** Flat outline material (color from bible look.outline_color). */
+/** Minimum outline thickness (world units) on dark materials: their light rim line must be wide enough to read on a phone. */
+export const DARK_OUTLINE_MIN = 0.036;
+/** Fresnel rim light on dark materials: strength of the tint and fresnel value where it starts. */
+const RIM_STRENGTH = 0.7;
+const RIM_START = 0.42;
+/** Outline color of dark parts = outline_color lerped this far toward look.rim_light (keeps >= 3:1 vs the backdrop, less glare). */
+const DARK_HULL_MIX = 1.0;
+
+/** Flat outline material (color from bible look.outline_color). Not focus-aware; see useToonMaterials for parts. */
 export const useOutlineMaterial = (): THREE.MeshBasicMaterial => {
   const { look } = useBible();
   const material = useMemo(
@@ -113,9 +129,200 @@ export const useOutlineGeometry = (geometry: THREE.BufferGeometry, thickness?: n
   return hull;
 };
 
+// ---------------------------------------------------------------------------------------------------------------
+// Focus-aware materials
+// ---------------------------------------------------------------------------------------------------------------
+
+type Uniform<T> = { value: T };
+
+interface FocusUniforms {
+  uSolid: Uniform<number>;
+  uGhost: Uniform<number>;
+  uGhostOpacity: Uniform<number>;
+  uGhostEdge: Uniform<number>;
+  uGhostColor: Uniform<THREE.Color>;
+  uRimColor: Uniform<THREE.Color>;
+  uRimStrength: Uniform<number>;
+  uRimStart: Uniform<number>;
+  uHiColor: Uniform<THREE.Color>;
+  uHiAmt: Uniform<number>;
+  uHiPulse: Uniform<number>;
+  uIdMode: Uniform<number>;
+  uIdColor: Uniform<THREE.Color>;
+}
+
+const UNIFORM_DECLS = /* glsl */ `
+uniform float uSolid;
+uniform float uGhost;
+uniform float uGhostOpacity;
+uniform float uGhostEdge;
+uniform vec3 uGhostColor;
+uniform vec3 uRimColor;
+uniform float uRimStrength;
+uniform float uRimStart;
+uniform vec3 uHiColor;
+uniform float uHiAmt;
+uniform float uHiPulse;
+uniform float uIdMode;
+uniform vec3 uIdColor;
+`;
+
+// Replaces three's <opaque_fragment> (which would force alpha = 1 for opaque materials). Because alpha is computed here,
+// `material.transparent` can be switched at runtime (solid <-> fading) without recompiling the program.
+const FRAGMENT_MAIN = /* glsl */ `
+{
+  vec3 nrm = normalize( normal );
+  float fres = 1.0 - clamp( abs( dot( nrm, normalize( vViewPosition ) ) ), 0.0, 1.0 );
+  float baseL = dot( diffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
+  float dark = 1.0 - smoothstep( 0.05, 0.22, baseL );
+  float rim = smoothstep( uRimStart, uRimStart + 0.10, fres ) * dark;
+  vec3 solidRGB = mix( outgoingLight, uRimColor, rim * uRimStrength );
+  float hl = uHiAmt * smoothstep( 0.30, 0.75, fres ) * ( 0.55 + 0.45 * uHiPulse );
+  solidRGB = mix( solidRGB, uHiColor, clamp( hl, 0.0, 1.0 ) );
+  float edgeT = smoothstep( 0.25, 0.9, fres );
+  float ghostA = mix( uGhostOpacity, uGhostEdge, edgeT );
+  vec3 ghostRGB = mix( uGhostColor, vec3( 1.0 ), 0.45 * edgeT );
+  float aSolid = uSolid;
+  float aGhost = uGhost * ghostA;
+  float aTot = aSolid + aGhost;
+  vec3 rgb = ( solidRGB * aSolid + ghostRGB * aGhost ) / max( aTot, 1e-4 );
+  gl_FragColor = vec4( rgb, clamp( aTot, 0.0, 1.0 ) );
+  if ( uIdMode > 0.5 ) gl_FragColor = vec4( uIdColor, 1.0 );
+}
+`;
+
+export const linearLuminance = (c: THREE.Color): number => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+const smoothstep = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** 1 for black materials, 0 for light ones (mirrors the fragment shader). Dark materials get the rim light + light outline. */
+export const darknessOf = (color: string): number => 1 - smoothstep(0.05, 0.22, linearLuminance(new THREE.Color(color)));
+
+const stripOpaque = (shader: THREE.WebGLProgramParametersWithUniforms): void => {
+  shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", "gl_FragColor = vec4( outgoingLight, diffuseColor.a );");
+};
+
+interface Palette3 {
+  outline: THREE.Color;
+  rim: THREE.Color;
+  ghost: THREE.Color;
+  ghostEdge: THREE.Color;
+  highlight: THREE.Color;
+}
+
+const palette3 = (bible: Bible): Palette3 => {
+  const ghost = new THREE.Color(bible.ghost.color);
+  return {
+    outline: new THREE.Color(bible.look.outline_color),
+    rim: new THREE.Color(bible.look.rim_light),
+    ghost,
+    ghostEdge: ghost.clone().lerp(new THREE.Color(1, 1, 1), 0.55),
+    highlight: new THREE.Color(bible.highlight.color),
+  };
+};
+
+const makeBodyMaterial = (color: string, bible: Bible): { material: THREE.MeshToonMaterial; uniforms: FocusUniforms } => {
+  const p = palette3(bible);
+  const uniforms: FocusUniforms = {
+    uSolid: { value: 1 },
+    uGhost: { value: 0 },
+    uGhostOpacity: { value: bible.ghost.opacity },
+    uGhostEdge: { value: bible.ghost.edge_opacity },
+    uGhostColor: { value: p.ghost },
+    uRimColor: { value: p.rim },
+    uRimStrength: { value: RIM_STRENGTH },
+    uRimStart: { value: RIM_START },
+    uHiColor: { value: p.highlight },
+    uHiAmt: { value: 0 },
+    uHiPulse: { value: 0 },
+    uIdMode: { value: 0 },
+    uIdColor: { value: new THREE.Color(1, 0, 1) },
+  };
+  const material = new THREE.MeshToonMaterial({ color, gradientMap: getToonGradient() });
+  material.userData.uniforms = uniforms;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.fragmentShader = shader.fragmentShader.replace("void main() {", `${UNIFORM_DECLS}\nvoid main() {`).replace("#include <opaque_fragment>", FRAGMENT_MAIN);
+  };
+  material.customProgramCacheKey = () => "focus-toon-v1";
+  return { material, uniforms };
+};
+
+const makeHullMaterial = (color: THREE.ColorRepresentation): THREE.MeshBasicMaterial => {
+  const material = new THREE.MeshBasicMaterial({
+    color,
+    side: THREE.BackSide,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+  });
+  material.onBeforeCompile = stripOpaque;
+  material.customProgramCacheKey = () => "focus-hull-v1";
+  return material;
+};
+
+export interface ToonMaterials {
+  body: THREE.MeshToonMaterial;
+  /** Outline hull material (dark navy, or light rim color on dark parts, light ghost edge in ghost state). */
+  hull: THREE.MeshBasicMaterial;
+  vis: PartVisual;
+  /** 0..1, how dark the material is (drives the rim light). */
+  dark: number;
+  /** True in the part-id debug pass: draw flat colors, no outlines. */
+  idMode: boolean;
+}
+
+const tmpA = new THREE.Color();
+
+/**
+ * Body + outline materials for one color, kept in sync with the focus state of the nearest FocusPart/Ghost/Highlight.
+ * Share them between the meshes of one part (ToonMesh does this for you; instanced meshes call it directly).
+ */
+export const useToonMaterials = (color: string, rimLight = true): ToonMaterials => {
+  const bible = useBible();
+  const vis = usePartVisual();
+  const dark = useMemo(() => (rimLight ? darknessOf(color) : 0), [color, rimLight]);
+  const { body, hull, palette } = useMemo(() => {
+    const m = makeBodyMaterial(color, bible);
+    return { body: m.material, hull: makeHullMaterial(bible.look.outline_color), palette: palette3(bible) };
+  }, [color, bible]);
+  useEffect(
+    () => () => {
+      body.dispose();
+      hull.dispose();
+    },
+    [body, hull],
+  );
+
+  const u = body.userData.uniforms as FocusUniforms;
+  const idMode = vis.idColor !== undefined;
+  const fading = vis.solid < 0.999;
+  u.uSolid.value = vis.solid;
+  u.uGhost.value = vis.ghost;
+  u.uGhostOpacity.value = vis.ghostOpacity;
+  u.uHiAmt.value = vis.highlight;
+  u.uHiPulse.value = vis.pulse;
+  u.uRimStrength.value = rimLight ? RIM_STRENGTH : 0;
+  u.uIdMode.value = idMode ? 1 : 0;
+  if (vis.idColor) u.uIdColor.value.copy(vis.idColor);
+  body.transparent = fading;
+  body.depthWrite = !fading;
+
+  // Outline: navy on light parts, rim-light blue on dark parts, faint light line on ghost parts.
+  const solidHull = tmpA.copy(palette.outline).lerp(palette.rim, dark * DARK_HULL_MIX);
+  const gShare = vis.ghost / Math.max(vis.solid + vis.ghost, 1e-4);
+  hull.color.copy(solidHull).lerp(palette.ghostEdge, gShare);
+  hull.opacity = Math.min(1, vis.solid + vis.ghost * 0.4);
+  hull.transparent = fading;
+  hull.depthWrite = !fading;
+  return { body, hull, vis, dark, idMode };
+};
+
 export interface ToonMeshProps extends Omit<React.ComponentProps<"group">, "children"> {
   geometry: THREE.BufferGeometry;
-  /** #RRGGBB, normally a bible palette value. */
+  /** #RRGGBB, normally a bible `materials` value. */
   color: string;
   /** false = no outline; number = outline thickness in world units; default ~2% of size (min 0.014, max 0.04). */
   outline?: boolean | number;
@@ -123,12 +330,15 @@ export interface ToonMeshProps extends Omit<React.ComponentProps<"group">, "chil
   extrusionAxis?: Axis;
   castShadow?: boolean;
   receiveShadow?: boolean;
+  /** Rim light + light outline on dark materials (bible look.rim_light). Default true; the set (road slab) turns it off. */
+  rimLight?: boolean;
   children?: React.ReactNode;
 }
 
 /**
  * Reusable wrapper: a toon-shaded mesh + its inverted-hull outline. Transform props (position, rotation,
  * scale) go on the wrapping group so the outline follows. Children are attached inside the group.
+ * Reads the focus state (solid / ghost / highlight) of the FocusPart it sits in.
  */
 export const ToonMesh: React.FC<ToonMeshProps> = ({
   geometry,
@@ -137,19 +347,50 @@ export const ToonMesh: React.FC<ToonMeshProps> = ({
   extrusionAxis,
   castShadow = true,
   receiveShadow = true,
+  rimLight = true,
   children,
   ...groupProps
 }) => {
-  const { look } = useBible();
-  const outlineMaterial = useOutlineMaterial();
+  const { look, highlight } = useBible();
+  const { body, hull: hullMat, vis, dark, idMode } = useToonMaterials(color, rimLight);
   const wantOutline = outline !== false && look.outlines;
-  const hull = useOutlineGeometry(geometry, typeof outline === "number" ? outline : undefined, extrusionAxis);
+  const auto = useMemo(() => defaultOutlineThickness(geometry), [geometry]);
+  const t = typeof outline === "number" ? outline : dark > 0.5 ? Math.max(auto * 1.25, DARK_OUTLINE_MIN) : auto;
+  const hull = useOutlineGeometry(geometry, t, extrusionAxis);
+
+  // Highlight hulls are only built once a part is actually highlighted.
+  const hlActive = vis.highlight > 0.001 && !idMode;
+  const hlGeo = useMemo(() => (hlActive ? makeOutlineGeometry(geometry, Math.max(0.022, t * 1.7), extrusionAxis) : null), [hlActive, geometry, t, extrusionAxis]);
+  const haloGeo = useMemo(() => (hlActive ? makeOutlineGeometry(geometry, Math.max(0.045, t * 3.2), extrusionAxis) : null), [hlActive, geometry, t, extrusionAxis]);
+  useEffect(() => () => hlGeo?.dispose(), [hlGeo]);
+  useEffect(() => () => haloGeo?.dispose(), [haloGeo]);
+  const hlMat = useMemo(() => {
+    const m = makeHullMaterial(highlight.color);
+    m.transparent = true;
+    m.depthWrite = false;
+    return m;
+  }, [highlight.color]);
+  const haloMat = useMemo(() => {
+    const m = makeHullMaterial(highlight.color);
+    m.transparent = true;
+    m.depthWrite = false;
+    return m;
+  }, [highlight.color]);
+  useEffect(() => () => hlMat.dispose(), [hlMat]);
+  useEffect(() => () => haloMat.dispose(), [haloMat]);
+  hlMat.opacity = vis.highlight * (0.62 + 0.38 * vis.pulse);
+  haloMat.opacity = vis.highlight * (0.10 + 0.22 * vis.pulse);
+
   return (
     <group {...groupProps}>
-      <mesh geometry={geometry} castShadow={castShadow} receiveShadow={receiveShadow}>
-        <ToonMaterial color={color} />
-      </mesh>
-      {wantOutline ? <mesh geometry={hull} material={outlineMaterial} /> : null}
+      <mesh geometry={geometry} material={body} castShadow={castShadow && vis.solid > 0.5} receiveShadow={receiveShadow} />
+      {wantOutline && !idMode ? <mesh geometry={hull} material={hullMat} /> : null}
+      {hlGeo && haloGeo ? (
+        <>
+          <mesh geometry={haloGeo} material={haloMat} renderOrder={2} />
+          <mesh geometry={hlGeo} material={hlMat} renderOrder={3} />
+        </>
+      ) : null}
       {children}
     </group>
   );

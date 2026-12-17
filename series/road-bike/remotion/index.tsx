@@ -1,13 +1,13 @@
 import type { SeriesComposition } from "../../../shared/series";
-import { SMOKE_DURATION, SMOKE_FPS, Smoke } from "./Smoke";
+import { GHOST_DEMO_DURATION, GHOST_DEMO_FPS, GhostDemo } from "./GhostDemo";
 
 export const compositions: SeriesComposition[] = [
   {
-    id: "RoadBike-Smoke",
-    component: Smoke,
+    id: "RoadBike-GhostDemo",
+    component: GhostDemo,
     width: 1080,
     height: 1920,
-    fps: SMOKE_FPS,
-    durationInFrames: SMOKE_DURATION,
+    fps: GHOST_DEMO_FPS,
+    durationInFrames: GHOST_DEMO_DURATION,
   },
 ];

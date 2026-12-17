@@ -41,9 +41,6 @@
     "grid": "#1E3350",
     "stage": "#2B2F36",
     "stage_line": "#F4F1E8",
-    "steel": "#A9B4BF",
-    "steel_dark": "#5E6873",
-    "rubber": "#22252A",
     "accent": "#FF5A36",
     "pair_a": "#FF5A36",
     "pair_b": "#2EC4B6",
@@ -53,14 +50,42 @@
     "card_alert_bg": "#FF5A36",
     "card_alert_text": "#F4F1E8"
   },
+  "materials": {
+    "frame_paint": "#E9E6DF",
+    "frame_decal": "#2B2F35",
+    "alloy_silver": "#B8BEC6",
+    "steel_dark": "#6B737C",
+    "anodized_black": "#2B2F35",
+    "rubber_black": "#24272C",
+    "saddle_black": "#202328",
+    "bar_tape": "#202328",
+    "rim": "#2B2F35",
+    "brake_track": "#9AA3AD"
+  },
   "look": {
     "shading": "toon",
+    "rim_light": "#9FB3C8",
+    "min_edge_contrast": 3,
     "outlines": true,
     "outline_color": "#0A1220",
     "textures": "subtle brushed / grain noise, posterized; no brand logos ever",
     "camera": "continuous; never hard-cut inside an episode. Slow orbit + push-ins on the new part",
     "part_entrance": "drop-in with small bounce, or fly in along the axis it mounts on",
     "particles": "allowed for force/energy (small spheres), palette colors only"
+  },
+  "ghost": {
+    "subject": "full_road_bike",
+    "style": "x-ray",
+    "color": "#C9D6E3",
+    "opacity": 0.18,
+    "edge_opacity": 0.55,
+    "fade_s": 1.2,
+    "focus_rule": "focus parts are solid in real materials; everything else is Ghost or gone",
+    "supports": "none"
+  },
+  "highlight": {
+    "color": "#FF5A36",
+    "style": "pulsing rim glow + slightly thicker outline on the part being talked about"
   },
   "typography": {
     "cards": "Chakra Petch",
@@ -84,7 +109,9 @@
     },
     "callout": {
       "style": "leader-line",
-      "max_words": 2
+      "max_words": 2,
+      "font_px": 64,
+      "line_px": 5
     }
   },
   "captions": {
@@ -98,6 +125,25 @@
     "stroke": "#0A1220",
     "stroke_px": 10,
     "highlight_current_word": "#F2B632"
+  },
+  "safe_zones": {
+    "top_zone": [
+      0.08,
+      0.24
+    ],
+    "stage_zone": [
+      0.24,
+      0.66
+    ],
+    "caption_zone": [
+      0.66,
+      0.76
+    ],
+    "platform_ui": [
+      0.76,
+      1
+    ],
+    "side_margin": 0.06
   },
   "signature": {
     "outro_en": "Congratulations! You built {thing}.",

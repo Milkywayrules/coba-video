@@ -65,7 +65,8 @@ ghost:                       # the series' signature: see shared/GLOSSARY.md (Gh
   subject: full_road_bike    # every episode starts from the same complete reference bike (bible/canon.md)
   style: x-ray               # fresnel-edge translucent body + thin light outlines, no shadows
   color: "#C9D6E3"
-  opacity: 0.18              # body; edges up to ~0.55 so the silhouette stays readable
+  opacity: 0.18              # body
+  edge_opacity: 0.55         # fresnel: opacity at the silhouette edges so the bike stays readable
   fade_s: 1.2                # Ghost fade duration
   focus_rule: focus parts are solid in real materials; everything else is Ghost or gone
   supports: none             # never invent stands/brackets; parts hang where the bike puts them

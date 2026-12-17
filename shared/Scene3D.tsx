@@ -31,10 +31,20 @@ export interface Scene3DProps {
   shadows?: boolean;
   /** Key light direction (position of the light looking at the origin). */
   lightPosition?: [number, number, number];
+  /** Half size (world units) of the area the key light's shadow map covers around the origin. Default 6. */
+  shadowExtent?: number;
   children?: React.ReactNode;
 }
 
-export const Scene3D: React.FC<Scene3DProps> = ({ width, height, pose, shadows = true, lightPosition = [-6, 10, 9], children }) => {
+export const Scene3D: React.FC<Scene3DProps> = ({
+  width,
+  height,
+  pose,
+  shadows = true,
+  lightPosition = [-6, 10, 9],
+  shadowExtent = 6,
+  children,
+}) => {
   const bible = useBible();
   return (
     <ThreeCanvas
@@ -57,12 +67,12 @@ export const Scene3D: React.FC<Scene3DProps> = ({ width, height, pose, shadows =
           intensity={Math.PI * (1 - AMBIENT)}
           castShadow={shadows}
           shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-6}
-          shadow-camera-right={6}
-          shadow-camera-top={6}
-          shadow-camera-bottom={-6}
+          shadow-camera-left={-shadowExtent}
+          shadow-camera-right={shadowExtent}
+          shadow-camera-top={shadowExtent}
+          shadow-camera-bottom={-shadowExtent}
           shadow-camera-near={1}
-          shadow-camera-far={40}
+          shadow-camera-far={40 + shadowExtent * 4}
           shadow-bias={-0.0004}
           shadow-normalBias={0.02}
         />

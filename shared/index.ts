@@ -1,6 +1,7 @@
 export * from "./bible";
 export * from "./fonts";
 export * from "./toon";
+export * from "./focus";
 export * from "./gear";
 export * from "./chain";
 export * from "./camera";

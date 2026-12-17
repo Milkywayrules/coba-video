@@ -15,7 +15,7 @@ export interface SpecTagCardProps {
   startFrame: number;
   /** Frame the card starts leaving (default: stays to the end). */
   endFrame?: number;
-  /** Top edge in px (default 11.5% of height, clear of the app UI of Shorts/TikTok/Reels). */
+  /** Top edge in px (default: inside the bible top_zone, clear of the app UI of Shorts/TikTok/Reels). */
   top?: number;
 }
 
@@ -26,14 +26,15 @@ const splitText = (text: string): { big: string; sub?: string } => {
 };
 
 export const SpecTagCard: React.FC<SpecTagCardProps> = ({ variant, text, startFrame, endFrame, top }) => {
-  const { palette, look, typography } = useBible();
+  const { palette, look, typography, safe_zones: safe } = useBible();
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const fontsReady = useFontsReady();
   const family = fontFamily(typography.cards);
   const { big, sub } = useMemo(() => splitText(text), [text]);
 
-  const maxTextWidth = width - 2 * 64 - 2 * 44 - 28; // screen margin, card padding, accent bar
+  const sideMargin = Math.round(safe.side_margin * width);
+  const maxTextWidth = width - 2 * sideMargin - 2 * 44 - 28 - 12; // side margin, card padding, accent bar, borders
   const bigSize = useMemo(() => {
     if (!fontsReady) return 80;
     const max = variant === "title" ? 96 : 88;
@@ -73,7 +74,7 @@ export const SpecTagCard: React.FC<SpecTagCardProps> = ({ variant, text, startFr
     <div
       style={{
         position: "absolute",
-        top: top ?? Math.round(height * 0.115),
+        top: top ?? Math.round(height * (safe.top_zone[0] + 0.025)),
         left: 0,
         right: 0,
         display: "flex",
@@ -94,7 +95,7 @@ export const SpecTagCard: React.FC<SpecTagCardProps> = ({ variant, text, startFr
           borderRadius: 22,
           boxShadow: `12px 12px 0 ${ink}`,
           overflow: "hidden",
-          maxWidth: width - 2 * 64,
+          maxWidth: width - 2 * sideMargin,
         }}
       >
         <div style={{ width: 28, background: bar, borderRight: `6px solid ${ink}`, flex: "none" }} />
