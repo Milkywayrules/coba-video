@@ -28,20 +28,32 @@ palette:                     # our own identity: night road, not the reference v
   grid: "#1E3350"            # floor grid lines
   stage: "#2B2F36"           # asphalt slab the bike is built on
   stage_line: "#F4F1E8"      # dashed road line on the slab
-  steel: "#A9B4BF"
-  steel_dark: "#5E6873"
-  rubber: "#22252A"
-  accent: "#FF5A36"          # signal orange: the part being introduced right now
-  pair_a: "#FF5A36"          # paired parts (front/rear, left/right)
-  pair_b: "#2EC4B6"          # teal
-  gold: "#F2B632"            # chain, cogs, chainrings
+  # UI colors only. Bike parts never use these as paint: they use `materials` below.
+  accent: "#FF5A36"          # signal orange: Highlight rim on the part being talked about, Alert tag
+  pair_a: "#FF5A36"          # diagrams only (e.g. "this side vs that side"), as glow/overlay, not paint
+  pair_b: "#2EC4B6"          # teal; orange/teal stays distinguishable for common color blindness
+  gold: "#F2B632"            # caption Live highlight only
   card_bg: "#F4F1E8"         # off-white "spec tag"
   card_text: "#0F1B2D"
   card_alert_bg: "#FF5A36"
   card_alert_text: "#F4F1E8"
 
+materials:                   # real-world colors of the reference bike (toon-shaded, but true to life)
+  frame_paint: "#E9E6DF"     # pearl white frame + fork (reads clearly on navy, realistic)
+  frame_decal: "#2B2F35"     # thin dark pinstripe on the down tube; plain shapes, no text/logos
+  alloy_silver: "#B8BEC6"    # cassette, chain outer plates, derailleur body, brake calipers, hub, seatpost
+  steel_dark: "#6B737C"      # chain inner plates, bolts, spokes, cables
+  anodized_black: "#2B2F35"  # chainrings, crank arms, stem, handlebar, derailleur cage
+  rubber_black: "#24272C"    # tires, pedals, brake pads, hoods
+  saddle_black: "#202328"
+  bar_tape: "#202328"
+  rim: "#2B2F35"             # black alloy rims with a silver brake track
+  brake_track: "#9AA3AD"
+
 look:
   shading: toon              # 3-band cel shading, no photoreal materials
+  rim_light: "#9FB3C8"       # fresnel edge light on dark materials so every part edge is >= 3:1 vs background
+  min_edge_contrast: 3.0     # WCAG non-text contrast; verify by sampling the render
   outlines: true             # dark inverted-hull outline, ~2% of object size
   outline_color: "#0A1220"
   textures: subtle brushed / grain noise, posterized; no brand logos ever
@@ -49,16 +61,29 @@ look:
   part_entrance: drop-in with small bounce, or fly in along the axis it mounts on
   particles: allowed for force/energy (small spheres), palette colors only
 
+ghost:                       # the series' signature: see shared/GLOSSARY.md (Ghost, Ghost fade, Isolate)
+  subject: full_road_bike    # every episode starts from the same complete reference bike (bible/canon.md)
+  style: x-ray               # fresnel-edge translucent body + thin light outlines, no shadows
+  color: "#C9D6E3"
+  opacity: 0.18              # body; edges up to ~0.55 so the silhouette stays readable
+  fade_s: 1.2                # Ghost fade duration
+  focus_rule: focus parts are solid in real materials; everything else is Ghost or gone
+  supports: none             # never invent stands/brackets; parts hang where the bike puts them
+
+highlight:
+  color: "#FF5A36"
+  style: pulsing rim glow + slightly thicker outline on the part being talked about
+
 typography:                  # all OFL Google fonts, loaded via @remotion/google-fonts
   cards: "Chakra Petch"      # 700, uppercase, letter-spacing 0.04em
   captions: "Montserrat"     # 900
-  callouts: "Chakra Petch"   # 600, uppercase, small
+  callouts: "Chakra Petch"   # 700, uppercase, 64px (see cards.callout)
 
 cards:
   title:  { style: spec-tag, position: top, text_case: upper }
   stat:   { style: spec-tag, position: top, lines: 2 }    # big line + small subline
   alert:  { style: spec-tag-alert, position: top }        # "PROBLEM" moments
-  callout: { style: leader-line, max_words: 2 }           # tag pointing at a part
+  callout: { style: leader-line, max_words: 2, font_px: 64, line_px: 5 }   # tag pointing at a part
 
 captions:
   words_per_chunk: [1, 3]
@@ -68,6 +93,13 @@ captions:
   stroke: "#0A1220"
   stroke_px: 10
   highlight_current_word: "#F2B632"
+
+safe_zones:                  # fractions of frame height; see shared/GLOSSARY.md
+  top_zone: [0.08, 0.24]     # Spec tags
+  stage_zone: [0.24, 0.66]   # 3D subject must sit here
+  caption_zone: [0.66, 0.76]
+  platform_ui: [0.76, 1.0]   # covered by app buttons/text on TikTok/Reels/Shorts: nothing important
+  side_margin: 0.06          # right edge also has like/comment buttons on TikTok/Reels
 
 signature:
   # recurring end beat, every episode

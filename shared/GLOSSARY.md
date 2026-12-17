@@ -1,0 +1,53 @@
+# On-screen glossary
+
+The shared vocabulary for everything we see in a video. Use these exact names in scripts, `episode.yaml`,
+code (component names match) and feedback. Applies to every series; a series bible sets the colors/sizes.
+
+## Screen layers (back → front)
+
+```
+┌──────────────────────────┐
+│  TOP ZONE                │  ← Spec tag (Title / Stat / Alert)
+│  ┌────────────────────┐  │
+│  │ 50 ÷ 11 = 4.5 TURNS│  │
+│  └────────────────────┘  │
+│                          │
+│  STAGE ZONE              │  ← the 3D world: Ghost + Focus parts, Highlight, Callouts
+│     ◯══════⚙   [COG]     │
+│                          │
+│  CAPTION ZONE            │  ← Captions (Live word highlight)
+│     TINY COG IN          │
+│ ░░░░░░░░░░░░░░░░░░░░░░░░ │
+│ ░ PLATFORM UI ZONE ░░░░░ │  ← bottom ~25-30%: app buttons/descriptions cover this. Nothing important here.
+└──────────────────────────┘
+```
+
+| # | Name | What it is | Component |
+|---|---|---|---|
+| 1 | **Background** | Navy backdrop + floor **Grid** | `Stage` |
+| 2 | **Stage** | The asphalt slab with the dashed **Road line** that everything is built on | `Stage` |
+| 3 | **Ghost** | The full real object (e.g. the whole road bike) drawn see-through, to show *where* things live | `Ghost` |
+| 4 | **Focus parts** | The parts this beat is about, drawn solid in their real colors | `FocusPart` |
+| 5 | **Highlight** | Orange glowing rim on the part being talked about *right now* | `Highlight` |
+| 6 | **Callout** | A label tag + leader line pointing at a part, e.g. `COG` | `Callout` |
+| 7 | **Spec tag** | The card at the top. Three kinds: **Title tag** (episode name, outro), **Stat tag** (a number that makes it click, big line + **Subline**), **Alert tag** (orange, a problem: `TOO HEAVY`) | `SpecTagCard` |
+| 8 | **Captions** | Spoken words, 1–3 at a time, with **Live highlight** (current word in gold) | `Captions` |
+
+## Motion words
+
+| Name | Meaning |
+|---|---|
+| **Beat** | One narration line + what happens on screen during it (one entry in `episode.yaml`) |
+| **Ghost in** | The see-through full object appears (start of an episode or a "where is it?" moment) |
+| **Ghost fade** | The ghost slowly disappears, leaving only the Focus parts |
+| **Isolate** | Ghost fade + camera moves to the Focus parts (the signature move of the road-bike series) |
+| **Drop-in** | A new part falls into place with a small bounce |
+| **Fly-in** | A new part slides in along the axis it mounts on |
+| **Push-in** | Camera moves closer to a part |
+| **Pull-back** | Camera moves away to show the whole |
+| **Orbit** | Camera circles slowly around the subject |
+| **Slam-in** | How a Spec tag enters (fast with a spring bounce) |
+
+## Feedback example
+
+> "Beat `ratio`: the Stat tag subline is too long; make the Callout `COG` bigger; slower Ghost fade."
