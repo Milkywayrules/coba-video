@@ -103,6 +103,16 @@ const RIM_START = 0.42;
 /** Outline color of dark parts = outline_color lerped this far toward look.rim_light (keeps >= 3:1 vs the backdrop, less glare). */
 const DARK_HULL_MIX = 1.0;
 
+const smooth01 = (a: number, b: number, x: number): number => smoothstep(a, b, x);
+
+/**
+ * Line thickness of a SOLID part in the `ink` outline style: its base thickness (world units) times look.outline_scale, and
+ * for small parts (base <= 0.014) also look.inner_line_scale. Big parts (frame, wheels, base >= 0.034) keep the full line, so
+ * outline_scale 1.8 + inner_line_scale 0.55 = bold silhouette lines and thin interior lines.
+ */
+export const inkThickness = (look: { outline_scale: number; inner_line_scale: number }, base: number): number =>
+  base * look.outline_scale * (look.inner_line_scale + (1 - look.inner_line_scale) * smooth01(0.014, 0.034, base));
+
 /** Flat outline material (color from bible look.outline_color). Not focus-aware; see useToonMaterials for parts. */
 export const useOutlineMaterial = (): THREE.MeshBasicMaterial => {
   const { look } = useBible();
@@ -143,6 +153,10 @@ type Uniform<T> = { value: T };
  */
 export const GHOST_WINDOW: Uniform<THREE.Vector4> = { value: new THREE.Vector4(0, 0, 1, 1) };
 export const GHOST_VIEWPORT: Uniform<THREE.Vector2> = { value: new THREE.Vector2(1080, 1920) };
+/** Camera distance to its target (world units): Scene3D keeps it in sync. Drives the distance-based ghost opacity. */
+export const CAMERA_DISTANCE: Uniform<number> = { value: 40 };
+/** Distance-based ghost body opacity: x = opacity at distance_far (far), y = opacity at distance_near (near), z = distance_near, w = distance_far. Scene3D keeps it in sync with the bible. */
+export const GHOST_OPACITY: Uniform<THREE.Vector4> = { value: new THREE.Vector4(0.1, 0.1, 14, 70) };
 /** Soft edge width of the ghost window, as a fraction of the viewport. */
 const GHOST_WINDOW_FEATHER = 0.04;
 
@@ -150,6 +164,9 @@ interface FocusUniforms {
   uSolid: Uniform<number>;
   uGhost: Uniform<number>;
   uGhostOpacity: Uniform<number>;
+  uGhostFloor: Uniform<number>;
+  uGhostOp: Uniform<THREE.Vector4>;
+  uCamDist: Uniform<number>;
   uGhostEdge: Uniform<number>;
   uGhostColor: Uniform<THREE.Color>;
   uRimColor: Uniform<THREE.Color>;
@@ -170,6 +187,9 @@ const UNIFORM_DECLS = /* glsl */ `
 uniform float uSolid;
 uniform float uGhost;
 uniform float uGhostOpacity;
+uniform float uGhostFloor;
+uniform vec4 uGhostOp;
+uniform float uCamDist;
 uniform float uGhostEdge;
 uniform vec3 uGhostColor;
 uniform vec3 uRimColor;
@@ -228,7 +248,10 @@ const FRAGMENT_MAIN = /* glsl */ `
   float hl = uHiAmt * uHiTint * smoothstep( 0.30, 0.75, fres ) * ( 0.55 + 0.45 * uHiPulse );
   solidRGB = mix( solidRGB, uHiColor, clamp( hl, 0.0, 1.0 ) );
   float edgeT = smoothstep( 0.25, 0.9, fres );
-  float ghostA = mix( uGhostOpacity, uGhostEdge, edgeT );
+  // uGhostOpacity < 0: auto = by camera distance (far wide shots a little fainter, close-ups a little stronger)
+  float gBody = uGhostOpacity >= 0.0 ? uGhostOpacity : mix( uGhostOp.y, uGhostOp.x, smoothstep( uGhostOp.z, uGhostOp.w, uCamDist ) );
+  gBody = max( gBody, uGhostFloor );
+  float ghostA = mix( gBody, max( uGhostEdge, uGhostFloor ), edgeT );
   vec3 ghostRGB = mix( uGhostColor, vec3( 1.0 ), 0.45 * edgeT );
   float aSolid = uSolid;
   float aGhost = uGhost * ghostA * ghostMask( uGhostWin, uViewport );
@@ -275,7 +298,10 @@ const makeBodyMaterial = (color: string, bible: Bible): { material: THREE.MeshTo
   const uniforms: FocusUniforms = {
     uSolid: { value: 1 },
     uGhost: { value: 0 },
-    uGhostOpacity: { value: bible.ghost.opacity },
+    uGhostOpacity: { value: -1 },
+    uGhostFloor: { value: 0 },
+    uGhostOp: GHOST_OPACITY,
+    uCamDist: CAMERA_DISTANCE,
     uGhostEdge: { value: bible.ghost.edge_opacity },
     uGhostColor: { value: p.ghost },
     uRimColor: { value: p.rim },
@@ -297,7 +323,7 @@ const makeBodyMaterial = (color: string, bible: Bible): { material: THREE.MeshTo
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = shader.fragmentShader.replace("void main() {", `${UNIFORM_DECLS}\n${GHOST_MASK_FN}\nvoid main() {`).replace("#include <opaque_fragment>", FRAGMENT_MAIN);
   };
-  material.customProgramCacheKey = () => "focus-toon-v3";
+  material.customProgramCacheKey = () => "focus-toon-v4";
   return { material, uniforms };
 };
 
@@ -342,7 +368,16 @@ const tmpA = new THREE.Color();
  * Body + outline materials for one color, kept in sync with the focus state of the nearest FocusPart/Ghost/Highlight.
  * Share them between the meshes of one part (ToonMesh does this for you; instanced meshes call it directly).
  */
-export const useToonMaterials = (color: string, rimLight = true, highlightTint = 1, metal = 0): ToonMaterials => {
+export interface ToonMaterialOptions {
+  /** Multiplier of the rim light strength. Tires: bible look.tire_rim_scale. */
+  rimScale?: number;
+  /** Fresnel value where the rim light starts (default 0.42; higher = a thinner line at the very edge). Tires: bible look.tire_rim_start. */
+  rimStart?: number;
+  /** Thin part (spokes, cables): the ghost body never drops below bible ghost.thin_floor, and its ghost line is kept. */
+  thin?: boolean;
+}
+
+export const useToonMaterials = (color: string, rimLight = true, highlightTint = 1, metal = 0, opts: ToonMaterialOptions = {}): ToonMaterials => {
   const bible = useBible();
   const vis = usePartVisual();
   const dark = useMemo(() => (rimLight ? darknessOf(color) : 0), [color, rimLight]);
@@ -364,23 +399,28 @@ export const useToonMaterials = (color: string, rimLight = true, highlightTint =
   u.uSolid.value = vis.solid;
   u.uGhost.value = vis.ghost;
   u.uGhostOpacity.value = vis.ghostOpacity;
+  u.uGhostFloor.value = opts.thin ? bible.ghost.thin_floor ?? 0 : 0;
   u.uHiAmt.value = vis.highlight;
   u.uHiPulse.value = vis.pulse;
   u.uHiTint.value = highlightTint;
   u.uMetal.value = metal;
   if (vis.highlightColor) u.uHiColor.value.set(vis.highlightColor);
   else u.uHiColor.value.copy(palette.highlight);
-  u.uRimStrength.value = rimLight ? RIM_STRENGTH : 0;
+  const rimScale = opts.rimScale ?? 1;
+  u.uRimStrength.value = rimLight ? RIM_STRENGTH * rimScale : 0;
+  u.uRimStart.value = opts.rimStart ?? RIM_START;
   u.uIdMode.value = idMode ? 1 : 0;
   if (vis.idColor) u.uIdColor.value.copy(vis.idColor);
   body.transparent = fading;
   body.depthWrite = !fading;
 
   // Outline: navy on light parts, rim-light blue on dark parts, faint light line on ghost parts.
-  const solidHull = tmpA.copy(palette.outline).lerp(palette.rim, dark * DARK_HULL_MIX);
+  // ink style: every solid part gets the ink line (dark parts keep their fresnel rim light on the body for separation from the navy)
+  const solidHull = tmpA.copy(palette.outline).lerp(palette.rim, bible.look.outline_style === "ink" ? 0 : dark * DARK_HULL_MIX);
   const gShare = vis.ghost / Math.max(vis.solid + vis.ghost, 1e-4);
+  const ghostLine = 0.62; // thin parts: their hairline is drawn stronger than the generic faint ghost outline
   hull.color.copy(solidHull).lerp(palette.ghostEdge, gShare);
-  hull.opacity = Math.min(1, vis.solid + vis.ghost * 0.4);
+  hull.opacity = Math.min(1, vis.solid + vis.ghost * (opts.thin ? Math.max(0.4, ghostLine) : 0.4));
   (hull.userData.uGhostShare as Uniform<number>).value = gShare;
   hull.transparent = fading;
   hull.depthWrite = !fading;
@@ -405,6 +445,12 @@ export interface ToonMeshProps extends Omit<React.ComponentProps<"group">, "chil
   highlightHull?: boolean;
   /** 0..1: polished metal look (banded sky reflection + one hard specular band on top of the toon bands). Default 0 (matte). */
   metal?: number;
+  /** Multiplier of the fresnel rim light (tires use bible look.tire_rim_scale). */
+  rimScale?: number;
+  /** Fresnel value where the rim light starts (tires use bible look.tire_rim_start). */
+  rimStart?: number;
+  /** Thin part (spokes, cables): keeps a visible ghost hairline (bible ghost.thin_floor). */
+  thin?: boolean;
   children?: React.ReactNode;
 }
 
@@ -424,15 +470,30 @@ export const ToonMesh: React.FC<ToonMeshProps> = ({
   highlightTint = 1,
   highlightHull = true,
   metal = 0,
+  rimScale,
+  rimStart,
+  thin = false,
   children,
   ...groupProps
 }) => {
   const { look, highlight } = useBible();
-  const { body, hull: hullMat, vis, dark, idMode } = useToonMaterials(color, rimLight, highlightTint, metal);
+  const { body, hull: hullMat, vis, dark, idMode } = useToonMaterials(color, rimLight, highlightTint, metal, { rimScale, rimStart, thin });
   const wantOutline = outline !== false && look.outlines;
   const auto = useMemo(() => defaultOutlineThickness(geometry), [geometry]);
+  // `t` = the light-style line (also the base of the Highlight rings); `tSolid` = what the solid hull actually uses
   const t = typeof outline === "number" ? outline : dark > 0.5 ? Math.max(auto * 1.25, DARK_OUTLINE_MIN) : auto;
-  const hull = useOutlineGeometry(geometry, t, extrusionAxis);
+  const tSolid = look.outline_style === "ink" ? inkThickness(look, typeof outline === "number" ? outline : auto) : t;
+  const hull = useOutlineGeometry(geometry, tSolid, extrusionAxis);
+
+  // ink style, optional keyline: a thin light line just outside the ink on dark parts (look.ink_keyline = its opacity), for edge contrast on flat dark parts
+  const keyOn = look.outline_style === "ink" && (look.ink_keyline ?? 0) > 0 && dark > 0.5 && wantOutline && !idMode;
+  const keyGeo = useMemo(() => (keyOn ? makeOutlineGeometry(geometry, tSolid * 1.4, extrusionAxis) : null), [keyOn, geometry, tSolid, extrusionAxis]);
+  useEffect(() => () => keyGeo?.dispose(), [keyGeo]);
+  const keyMat = useMemo(() => makeHullMaterial(look.rim_light), [look.rim_light]);
+  useEffect(() => () => keyMat.dispose(), [keyMat]);
+  keyMat.transparent = true;
+  keyMat.depthWrite = false;
+  keyMat.opacity = (look.ink_keyline ?? 0) * vis.solid;
 
   // Highlight hulls are only built once a part is actually highlighted.
   const hlActive = vis.highlight > 0.001 && !idMode && highlightHull;
@@ -468,6 +529,7 @@ export const ToonMesh: React.FC<ToonMeshProps> = ({
   return (
     <group {...groupProps}>
       <mesh geometry={geometry} material={body} castShadow={castShadow && vis.solid > 0.5} receiveShadow={receiveShadow} />
+      {keyGeo ? <mesh geometry={keyGeo} material={keyMat} /> : null}
       {wantOutline && !idMode ? <mesh geometry={hull} material={hullMat} /> : null}
       {hlGeo && haloGeo ? (
         <>

@@ -167,10 +167,10 @@ export const Brakes: React.FC<BrakesProps> = ({ squeeze }) => {
       <BikePart id="brake_front">{caliper(FRONT_CALIPER, bodyF, armF)}</BikePart>
       <BikePart id="brake_rear">{caliper(REAR_CALIPER, bodyR, armR)}</BikePart>
       <BikePart id="cable_brake">
-        <ToonMesh geometry={brakeCables} color={materials.steel_dark} metal={0.6} outline={0.01} />
+        <ToonMesh geometry={brakeCables} color={materials.steel_dark} metal={0.6} outline={0.01} thin />
       </BikePart>
       <BikePart id="cable_shift">
-        <ToonMesh geometry={shiftCables} color={materials.steel_dark} metal={0.6} outline={0.01} />
+        <ToonMesh geometry={shiftCables} color={materials.steel_dark} metal={0.6} outline={0.01} thin />
       </BikePart>
     </>
   );

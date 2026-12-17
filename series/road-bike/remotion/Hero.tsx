@@ -3,7 +3,7 @@
 // `framePaint` is a key of bible materials.frame_paint_options (default: the bible's frame_paint).
 import React from "react";
 import { AbsoluteFill, useVideoConfig } from "remotion";
-import { BibleProvider, Scene3D, Stage, backdropCss, fitOrbit, loadBible, orbitPose, stageRect, withBackdrop, withFramePaint } from "../../../shared";
+import { BackdropGrain, BibleProvider, Scene3D, Stage, backdropCss, fitOrbit, loadBible, orbitPose, stageRect, withBackdrop, withFramePaint } from "../../../shared";
 import bibleJson from "./bible.generated.json";
 import { BIKE_POINTS, Bike } from "./bike";
 
@@ -35,6 +35,7 @@ export const Hero: React.FC<HeroProps> = ({ framePaint, backdrop, azimuth = -38,
   return (
     <BibleProvider bible={bible}>
       <AbsoluteFill style={{ background: backdropCss(bible) }}>
+        <BackdropGrain />
         <Scene3D width={width} height={height} pose={pose} shadowExtent={12}>
           <Stage width={26} depth={7} />
           <Bike pedalTurns={pedalTurns} states={{ "*": "solid" }} idPass={idPass} />

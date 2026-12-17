@@ -147,16 +147,17 @@ const rearDerailleurBlack = () => {
     slot(REAR_AXLE, b, 7, 61.5, 65.5), // hanger tab on the dropout
     cylZ(b[0], b[1], 65, 76, 10, 20), // B-knuckle
     cylZ(p[0], p[1], zO + 1.6, 63, 10.5, 20), // P-knuckle (cage pivot)
+    slot(b, p, 11, 57, 72), // parallelogram body (black anodized, like the cage: the derailleur reads as a mostly black part)
   ]);
 };
 
-/** Silver part of the rear derailleur: the parallelogram plates and the hanger bolt. */
+/** Silver part of the rear derailleur: just the hanger bolt (the cage bolts and pulley hubs are silver too). */
 const rearDerailleurSilver = () => {
   const b = RD.bKnuckle;
   const p = RD.pivot;
   return merge([
-    slot(b, p, 11, 57, 72), // parallelogram body
     cylZ(b[0], b[1], 76, 79, 4.5, 12), // hanger bolt head
+    cylZ(p[0], p[1], 72, 74.5, 4.5, 12), // pivot bolt head
   ]);
 };
 

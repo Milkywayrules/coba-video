@@ -51,7 +51,7 @@ export interface PartVisual {
   highlight: number;
   /** 0..1 pulse phase of the highlight. */
   pulse: number;
-  /** Body opacity of the ghost look (bible ghost.opacity unless overridden). */
+  /** Body opacity of the ghost look when overridden (FocusProvider `ghostOpacity`, Ghost `opacity`); -1 = automatic: bible ghost.opacity_far / opacity_near by camera distance (see toon.tsx). */
   ghostOpacity: number;
   /** #RRGGBB override of the highlight color (default: bible highlight.color). */
   highlightColor?: string;
@@ -62,7 +62,7 @@ export interface PartVisual {
 /** Highlight pulse rate (Hz): slow and gentle. */
 const HIGHLIGHT_PULSE_HZ = 0.8;
 
-export const SOLID_VISUAL: PartVisual = { solid: 1, ghost: 0, highlight: 0, pulse: 0, ghostOpacity: 0.18 };
+export const SOLID_VISUAL: PartVisual = { solid: 1, ghost: 0, highlight: 0, pulse: 0, ghostOpacity: -1 };
 
 const STATE_AMOUNTS: Record<FocusState, [number, number]> = { solid: [1, 0], ghost: [0, 1], hidden: [0, 0] };
 
@@ -240,12 +240,12 @@ export const FocusProvider: React.FC<FocusProviderProps> = ({ states, timeline, 
           highlight: hl.amount,
           highlightColor: hl.color,
           pulse,
-          ghostOpacity: ghostOpacity ?? ghost.opacity,
+          ghostOpacity: ghostOpacity ?? -1,
           idColor: idPass ? idColorFor(id) : undefined,
         };
       },
     }),
-    [keyframes, spans, frame, fps, ghost.fade_s, ghost.opacity, ghostOpacity, idPass],
+    [keyframes, spans, frame, fps, ghost.fade_s, ghostOpacity, idPass],
   );
   return <FocusContext.Provider value={controller}>{children}</FocusContext.Provider>;
 };
@@ -288,11 +288,10 @@ export interface GhostProps {
 
 /** Draws everything inside in the Ghost x-ray style (fresnel-edge translucent, no shadows). */
 export const Ghost: React.FC<GhostProps> = ({ amount = 1, appear = 1, opacity, children }) => {
-  const { ghost } = useBible();
   const parent = usePartVisual();
   const value = useMemo<PartVisual>(
-    () => ({ ...parent, solid: (1 - amount) * appear, ghost: amount * appear, ghostOpacity: opacity ?? ghost.opacity }),
-    [parent, amount, appear, opacity, ghost.opacity],
+    () => ({ ...parent, solid: (1 - amount) * appear, ghost: amount * appear, ghostOpacity: opacity ?? -1 }),
+    [parent, amount, appear, opacity],
   );
   return <VisualContext.Provider value={value}>{children}</VisualContext.Provider>;
 };

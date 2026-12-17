@@ -45,8 +45,8 @@ palette:                     # our own identity: night road, not the reference v
   card_alert_text: "#F4F1E8"
 
 materials:                   # real-world colors of the reference bike (toon-shaded, but true to life)
-  frame_paint: "#2E6B4F"     # racing green frame + fork (default; options below). Never pearl white: it reads as a paper cut-out
-  frame_decal: "#E9E6DF"     # thin pinstripe on the down tube (light on green/burgundy, dark on sand); plain shapes, no text/logos
+  frame_paint: "#7A2236"     # burgundy frame + fork (default; options below). Never pearl white: it reads as a paper cut-out
+  frame_decal: "#E9E6DF"     # thin pinstripe on the down tube (light on burgundy/green, dark on sand); plain shapes, no text/logos
   frame_paint_options:       # same bike, three paints: pick one with `framePaint` (Ep01 prop) or change frame_paint/frame_decal above
     racing_green: { paint: "#2E6B4F", decal: "#E9E6DF" }
     sand:         { paint: "#C9B48A", decal: "#2B2F35" }
@@ -69,13 +69,21 @@ look:
   shading: toon              # 3-band cel shading, no photoreal materials; polished metals add one hard-edged specular band + a banded sky reflection
   rim_light: "#9FB3C8"       # fresnel edge light on dark materials so every part edge is >= 3:1 vs background
   min_edge_contrast: 3.0     # WCAG non-text contrast; verify by sampling the render
-  outlines: true             # dark inverted-hull outline, ~2% of object size
-  outline_color: "#0A1220"
+  outlines: true             # inverted-hull outline, ~2% of object size
+  outline_color: "#0A0D12"   # the ink: near-black line (light parts always; every solid part with outline_style: ink)
+  outline_style: light       # light = dark parts get a light, rim-colored line (current look). ink = every solid part gets the ink line; dark parts keep the fresnel rim light for separation from the navy
+  outline_scale: 1.0         # thickness multiplier of every solid outline (ink: 1.0 = thin, ~1.8 = bold)
+  inner_line_scale: 1.0      # ink only: extra factor for small parts (bolts, chain links, cables...); big parts (frame, wheels) keep the full line. 0.5 = bold silhouette + thin inner lines
+  tire_rim_scale: 0.7        # fresnel rim light strength on tires (1 = like every other dark part)
+  tire_rim_start: 0.62       # ...and where it starts (0.42 = like other parts): a higher value = a thin edge line instead of a pale-grey tire body
+  ink_keyline: 0.0           # ink only: opacity of a thin light line just outside the ink on dark parts (edge contrast for flat dark parts: chainrings, cranks). 0 = pure black lines
   backdrop:                  # behind the subject: the stage zone glows, the corners fall off; the floor grid stays (grid fades out with distance)
     style: gradient          # gradient | flat (flat = plain palette.background)
     glow_center: [0.5, 0.45] # fraction of the frame: the middle of the stage zone
     glow_radius: [0.95, 0.5] # fraction of frame width / height at which the glow has faded to palette.background
     vignette: 0.6            # opacity of palette.background_edge in the corners
+    grain: 0.025             # fine static film grain / dither over the gradient (amplitude, 0..1): stops banding after platform compression. 0 = off
+    contact_shadow: true     # soft dark blob under the tires where the bike stands on the road
   textures: subtle brushed / grain noise, posterized; no brand logos ever
   camera: continuous; never hard-cut inside an episode. Slow orbit + push-ins on the new part
   part_entrance: drop-in with small bounce, or fly in along the axis it mounts on
@@ -85,7 +93,12 @@ ghost:                       # the series' signature: see docs/GLOSSARY.md (Ghos
   subject: full_road_bike    # every episode starts from the same complete reference bike (bible/canon.md)
   style: x-ray               # fresnel-edge translucent body + thin light outlines, no shadows
   color: "#C9D6E3"
-  opacity: 0.10              # body (was 0.18: the Ghost is a hint of where parts live, the Focus parts must pop)
+  opacity: 0.10              # body, used when opacity_far / opacity_near are absent (was 0.18: the Ghost is a hint of where parts live, the Focus parts must pop)
+  opacity_far: 0.08          # body opacity when the camera is far away (wide shots)
+  opacity_near: 0.10         # body opacity when the camera is close (macro shots): a close ghost needs a bit more to read
+  distance_near: 14          # camera distance (world units, 1 = 100 mm) at and below which opacity_near applies (the cassette / hub close-ups)
+  distance_far: 70           # camera distance at and above which opacity_far applies (whole-bike shots)
+  thin_floor: 0.18           # thin parts (spokes, cables) never drop below this body opacity in the ghost state: they stay a visible hairline
   edge_opacity: 0.38         # fresnel: opacity at the silhouette edges so the bike stays readable
   fade_s: 1.2                # Ghost fade duration
   focus_rule: focus parts are solid in real materials; everything else is Ghost or gone

@@ -6,7 +6,7 @@ export * from "./gear";
 export * from "./chain";
 export * from "./camera";
 export { Chain, type ChainProps, type ChainSlope } from "./Chain";
-export { Stage, FloorGrid } from "./Stage";
+export { Stage, FloorGrid, BackdropGrain, ContactShadow } from "./Stage";
 export { Scene3D } from "./Scene3D";
 export { SpecTagCard, type CardVariant, type SpecTagCardProps } from "./SpecTagCard";
 export { Callout, type CalloutProps } from "./Callout";

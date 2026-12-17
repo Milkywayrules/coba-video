@@ -19,8 +19,27 @@ export const withFramePaint = (bible: Bible, key: string): Bible => {
 /** A copy of the bible with the flat or the gradient backdrop (review stills: compare the two). */
 export const withBackdrop = (bible: Bible, style: "flat" | "gradient"): Bible => ({
   ...bible,
-  look: { ...bible.look, backdrop: { glow_center: [0.5, 0.45], glow_radius: [0.95, 0.5], vignette: 0.6, ...bible.look.backdrop, style } },
+  look: { ...bible.look, backdrop: { glow_center: [0.5, 0.45], glow_radius: [0.95, 0.5], vignette: 0.6, grain: 0, contact_shadow: false, ...bible.look.backdrop, style } },
 });
+
+/** Review-only overrides of look / ghost / backdrop keys (Remotion input props), e.g. `{ look: { outline_style: "ink", outline_scale: 1.8 } }`. Never used by the real render. */
+export interface BibleOverride {
+  look?: Record<string, unknown> & { backdrop?: Record<string, unknown> };
+  ghost?: Record<string, unknown>;
+  materials?: Record<string, unknown>;
+}
+
+/** A copy of the bible with some look / ghost / materials keys replaced (for comparison panels). */
+export const withOverride = (bible: Bible, o?: BibleOverride): Bible => {
+  if (!o) return bible;
+  const { backdrop, ...look } = o.look ?? {};
+  return {
+    ...bible,
+    look: { ...bible.look, ...look, backdrop: backdrop ? ({ ...bible.look.backdrop, ...backdrop } as Bible["look"]["backdrop"]) : bible.look.backdrop } as Bible["look"],
+    ghost: { ...bible.ghost, ...(o.ghost ?? {}) } as Bible["ghost"],
+    materials: { ...bible.materials, ...(o.materials ?? {}) } as Bible["materials"],
+  };
+};
 
 /** True when the backdrop is a CSS gradient behind a transparent canvas (the canvas then must not paint its own background). */
 export const hasGradientBackdrop = (bible: Bible): boolean => (bible.look.backdrop?.style ?? "flat") === "gradient";

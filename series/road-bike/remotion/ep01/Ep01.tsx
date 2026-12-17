@@ -9,6 +9,7 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
 import {
+  BackdropGrain,
   BibleProvider,
   Callout,
   Captions,
@@ -23,6 +24,8 @@ import {
   loadManifest,
   projectToScreen,
   projectedRadius,
+  withOverride,
+  type BibleOverride,
   type CaptionWord,
   type EpisodeTiming,
   type Vec3,
@@ -32,9 +35,9 @@ import { Bike, DIMS, PART_ANCHORS } from "../bike";
 import { FPS, RULER_Z, buildChoreo, type Choreo } from "./choreo";
 import { beatScript, cardText, episode } from "./episode";
 import { DotsGrid } from "./overlays";
-import { HubGlow, Ruler, Sparks } from "./props3d";
+import { HubGlow, RatchetSilhouette, Ruler, Sparks } from "./props3d";
 
-const bible = loadBible(bibleJson, "series/road-bike/remotion/bible.generated.json");
+const baseBible = loadBible(bibleJson, "series/road-bike/remotion/bible.generated.json");
 
 export const EP01_FPS = FPS;
 export const EP01_ID = "RoadBike-Ep01";
@@ -50,10 +53,12 @@ export type Ep01Props = {
   timing?: EpisodeTiming;
   /** Debug: flat unique color per part id, no overlays (scripts/part-ids.ts). */
   idPass?: boolean;
+  /** Review only: replace some bible look / ghost keys (comparison panels). The real render never sets it. */
+  bibleOverride?: BibleOverride;
 };
 
 const pauseMs = (): number => {
-  const v = (bible.voice as Record<string, unknown> | undefined)?.pause_between_beats_ms;
+  const v = (baseBible.voice as Record<string, unknown> | undefined)?.pause_between_beats_ms;
   return typeof v === "number" ? v : 120;
 };
 
@@ -79,7 +84,7 @@ const choreoFor = (timing: EpisodeTiming): Choreo => {
   const key = `${timing.totalFrames}:${timing.beats.map((b) => b.startFrame).join(",")}:${timing.beats.map((b) => b.words.length).join(",")}`;
   let c = choreoCache.get(key);
   if (!c) {
-    c = buildChoreo({ timing, bible, cards: cardsByBeat, callouts: calloutsByBeat });
+    c = buildChoreo({ timing, bible: baseBible, cards: cardsByBeat, callouts: calloutsByBeat });
     choreoCache.set(key, c);
   }
   return c;
@@ -93,7 +98,8 @@ const ROAD_DEPTH = 7;
 const STAGE = { depth: ROAD_DEPTH, dashLength: 6, dashGap: 4.5, dashWidth: 0.45, cornerRadius: 0.02 } as const;
 const GRID_Y = -0.402;
 
-export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, idPass = false }) => {
+export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, idPass = false, bibleOverride }) => {
+  const bible = useMemo(() => withOverride(baseBible, bibleOverride), [bibleOverride]);
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const timing = useMemo(() => timingProp ?? timingFor(null), [timingProp]);
@@ -127,6 +133,7 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
   return (
     <BibleProvider bible={bible}>
       <AbsoluteFill style={{ background: backdropCss(bible) }}>
+        <BackdropGrain />
         <Scene3D width={width} height={height} pose={pose} shadowExtent={16} lightTarget={[st.bike.x, 0, 0]}>
           {/* the road: one slab, or (on the hill) the flat part + a ramp that tilts about the hinge, which lies AHEAD of the bike */}
           <FloorGrid y={GRID_Y} centerX={st.bike.x} />
@@ -145,6 +152,11 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
           <BikeGroup ch={ch} f={f} st={st} idPass={idPass} />
           {st.ruler ? <Ruler x0={st.ruler.x0} x1={st.ruler.x1} z={RULER_Z} /> : null}
           {st.sparkT > 0 ? <Sparks t={st.sparkT} position={ch.toWorld(PART_ANCHORS.brake_front!.at, f).map((v, i) => (i === 1 ? v - 1.1 : v)) as Vec3} /> : null}
+          {st.ratchet ? (
+            <group position={ch.toWorld([DIMS.REAR_AXLE[0] * DIMS.MM + st.ratchet.offset[0], DIMS.REAR_AXLE[1] * DIMS.MM + st.ratchet.offset[1], DIMS.cogZ(0) * DIMS.MM + 0.12 + st.ratchet.offset[2]], f)} rotation={[0, 0, st.bike.pitch]}>
+              <RatchetSilhouette appear={st.ratchet.appear} angle={st.ratchet.angle} pulse={st.ratchet.pulse} tilt={st.ratchet.tilt} scale={st.ratchet.scale} />
+            </group>
+          ) : null}
           {st.hubGlow ? (
             <group position={[rearHub[0], rearHub[1], DIMS.cogZ(0) * DIMS.MM + 0.12]}>
               <HubGlow appear={st.hubGlow.appear} pulse={st.hubGlow.pulse} />

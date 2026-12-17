@@ -60,6 +60,10 @@ export const BackdropSchema = z
     glow_radius: range.default([0.95, 0.5]),
     /** Opacity of `palette.background_edge` in the corners. */
     vignette: z.number().min(0).max(1).default(0.6),
+    /** Amplitude (0..1) of a fine static grain over the gradient: dithers away banding after platform compression. 0 = off. */
+    grain: z.number().min(0).max(0.2).default(0),
+    /** Soft contact shadow under the tires where the bike stands on the road. */
+    contact_shadow: z.boolean().default(false),
   })
   .loose();
 
@@ -71,6 +75,13 @@ export const GhostSchema = z
     color: hex,
     /** Body opacity of a ghosted part. */
     opacity: z.number().min(0).max(1),
+    /** Distance-based body opacity: `opacity_far` at camera distance >= distance_far, `opacity_near` at <= distance_near, smooth in between. Absent = flat `opacity`. */
+    opacity_far: z.number().min(0).max(1).optional(),
+    opacity_near: z.number().min(0).max(1).optional(),
+    distance_near: z.number().positive().default(14),
+    distance_far: z.number().positive().default(70),
+    /** Thin parts (spokes, cables): their ghost body opacity never drops below this, so they stay a visible hairline. */
+    thin_floor: z.number().min(0).max(1).optional(),
     /** Opacity reached at the silhouette edges (fresnel). */
     edge_opacity: z.number().min(0).max(1).default(0.55),
     /** Duration of a state change solid <-> ghost <-> hidden (Ghost fade), seconds. */
@@ -120,6 +131,18 @@ export const BibleSchema = z
         min_edge_contrast: z.number().min(1),
         outlines: z.boolean(),
         outline_color: hex,
+        /** light = dark parts get a light rim-colored line (original look); ink = every solid part gets the `outline_color` line, dark parts keep the fresnel rim light. */
+        outline_style: z.enum(["light", "ink"]).default("light"),
+        /** Thickness multiplier of every solid outline. */
+        outline_scale: z.number().positive().default(1),
+        /** Ink only: extra thickness factor for small parts (the line fades from this to 1 as the part's base line grows from 0.014 to 0.034). */
+        inner_line_scale: z.number().positive().default(1),
+        /** Fresnel rim light strength on tires relative to other dark parts (1 = same). */
+        tire_rim_scale: z.number().min(0).max(1).default(1),
+        /** Fresnel value where the tire rim light starts (0.42 = like other parts; higher = a thinner line at the very edge). */
+        tire_rim_start: z.number().min(0).max(0.95).default(0.42),
+        /** Ink style only: opacity (0..1) of a thin light keyline just outside the ink on dark parts. 0 = none (pure black lines). Buys edge contrast on flat dark parts (chainrings, cranks) at the cost of the "light border" look. */
+        ink_keyline: z.number().min(0).max(1).default(0),
         /** What is behind the subject. Absent = flat `palette.background`. */
         backdrop: BackdropSchema.optional(),
       })

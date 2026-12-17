@@ -56,7 +56,7 @@
     "card_alert_text": "#F4F1E8"
   },
   "materials": {
-    "frame_paint": "#2E6B4F",
+    "frame_paint": "#7A2236",
     "frame_decal": "#E9E6DF",
     "frame_paint_options": {
       "racing_green": {
@@ -90,7 +90,13 @@
     "rim_light": "#9FB3C8",
     "min_edge_contrast": 3,
     "outlines": true,
-    "outline_color": "#0A1220",
+    "outline_color": "#0A0D12",
+    "outline_style": "light",
+    "outline_scale": 1,
+    "inner_line_scale": 1,
+    "tire_rim_scale": 0.7,
+    "tire_rim_start": 0.62,
+    "ink_keyline": 0,
     "backdrop": {
       "style": "gradient",
       "glow_center": [
@@ -101,7 +107,9 @@
         0.95,
         0.5
       ],
-      "vignette": 0.6
+      "vignette": 0.6,
+      "grain": 0.025,
+      "contact_shadow": true
     },
     "textures": "subtle brushed / grain noise, posterized; no brand logos ever",
     "camera": "continuous; never hard-cut inside an episode. Slow orbit + push-ins on the new part",
@@ -113,6 +121,11 @@
     "style": "x-ray",
     "color": "#C9D6E3",
     "opacity": 0.1,
+    "opacity_far": 0.08,
+    "opacity_near": 0.1,
+    "distance_near": 14,
+    "distance_far": 70,
+    "thin_floor": 0.18,
     "edge_opacity": 0.38,
     "fade_s": 1.2,
     "focus_rule": "focus parts are solid in real materials; everything else is Ghost or gone",

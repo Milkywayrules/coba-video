@@ -2,7 +2,7 @@
 // 24 (front) / 28 (rear) 2-cross spokes, silver hub. Parts: tire_*, rim_*, spokes_*, hub_* (see parts.ts).
 import React from "react";
 import * as THREE from "three";
-import { Alpha, ToonMesh, useBible, usePartVisual } from "../../../../shared";
+import { Alpha, ContactShadow, ToonMesh, useBible, usePartVisual } from "../../../../shared";
 import { BikePart, useWheelMotion } from "./BikePart";
 import { BEAD_R, FRONT_AXLE, FRONT_AXLE_HALF, MM, REAR_AXLE, REAR_AXLE_HALF, RIM_DEPTH, TIRE_R, TIRE_SECTION, Z_CHAIN } from "./dims";
 import { ball, cylZ, lathe, merge, tube, world, type V3 } from "./geom";
@@ -113,12 +113,18 @@ const SpokesBlur: React.FC<{ geometry: THREE.BufferGeometry; blur: number; color
       {[0, 1, 2, 3].map((j) => (
         <Alpha key={j} amount={amount}>
           <group rotation={[0, 0, (j / 3 - 0.5) * Math.min(1.1, Math.abs(blur)) * Math.sign(blur)]}>
-            <ToonMesh geometry={geometry} color={color} outline={false} castShadow={false} />
+            <ToonMesh geometry={geometry} color={color} outline={false} castShadow={false} thin />
           </group>
         </Alpha>
       ))}
     </>
   );
+};
+
+/** The contact shadow of one tire: as strong as the tire is solid, fading while the wheel is dropping in. */
+const TireShadow: React.FC<{ lift: number }> = ({ lift }) => {
+  const v = usePartVisual();
+  return <ContactShadow size={[3.4, 1.05]} opacity={0.5 * v.solid * Math.max(0, 1 - Math.max(0, lift) / 2.5)} />;
 };
 
 export interface WheelProps {
@@ -130,7 +136,7 @@ export interface WheelProps {
 }
 
 export const Wheel: React.FC<WheelProps> = ({ side, angle, blur = 0 }) => {
-  const { materials } = useBible();
+  const { materials, look } = useBible();
   const spec = SPEC[side];
   const axle = side === "front" ? FRONT_AXLE : REAR_AXLE;
   const tire = useGeometry(tireGeometry);
@@ -147,7 +153,11 @@ export const Wheel: React.FC<WheelProps> = ({ side, angle, blur = 0 }) => {
     <group position={[axle[0] * MM + (mo?.dx ?? 0), axle[1] * MM + (mo?.dy ?? 0), mo?.dz ?? 0]} scale={mo?.scale ?? 1}>
       <group rotation={[0, 0, angle]}>
         <BikePart id={id("tire")} motion={false}>
-          <ToonMesh geometry={tire} color={materials.rubber_black} outline={0.034} />
+          <ToonMesh geometry={tire} color={materials.rubber_black} outline={0.034} rimScale={look.tire_rim_scale} rimStart={look.tire_rim_start} />
+          {/* soft contact shadow where the tire meets the road: counter-rotated (the spin must not turn it) and pinned to the road level */}
+          <group rotation={[0, 0, -angle]} position={[0, (-(axle[1] * MM + (mo?.dy ?? 0)) + 0) / (mo?.scale ?? 1), 0]}>
+            <TireShadow lift={mo?.dy ?? 0} />
+          </group>
         </BikePart>
         <BikePart id={id("rim")} motion={false}>
           <ToonMesh geometry={rim} color={materials.rim} outline={0.034} />
@@ -157,7 +167,7 @@ export const Wheel: React.FC<WheelProps> = ({ side, angle, blur = 0 }) => {
           {Math.abs(blur) > 0.09 ? (
             <SpokesBlur geometry={spokes} blur={blur} color={materials.steel_mid} />
           ) : (
-            <ToonMesh geometry={spokes} color={materials.steel_mid} metal={0.9} outline={0.014} />
+            <ToonMesh geometry={spokes} color={materials.steel_mid} metal={0.9} outline={0.014} thin />
           )}
         </BikePart>
         <BikePart id={id("hub")} motion={false}>

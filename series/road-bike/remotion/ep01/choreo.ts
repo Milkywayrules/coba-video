@@ -40,6 +40,7 @@ import {
 import { CRANK_START } from "../bike/Drivetrain";
 import { FRONT_CALIPER } from "../bike/Brakes";
 import { CASSETTE } from "../bike/dims";
+import { RATCHET_STEP } from "./props3d";
 import { clamp01, dropK, ease, lerp, prog, smooth, track, type Key } from "./tracks";
 
 export const FPS = 30;
@@ -140,8 +141,10 @@ export interface FrameState {
   bike: { x: number; y: number; pitch: number };
   ruler?: { x0: number; x1: number };
   sparkT: number;
-  /** Teaser: the glow ring on the rear hub. */
+  /** Teaser: the glow ring on the rear hub (it settles once the ratchet ring has landed). */
   hubGlow?: { appear: number; pulse: number };
+  /** Teaser: the floating teal ratchet ring. `offset` = its distance from the hub (bike frame, world units), zero once landed. */
+  ratchet?: { appear: number; angle: number; pulse: number; offset: Vec3; tilt: [number, number]; scale: number };
 }
 
 export interface CardSpec {
@@ -566,10 +569,29 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const travel = new Float64Array(N);
   const hillStart = B("problem-hill").startFrame;
   const ringFor = (t: number) => CRANK_START - Math.PI / 2 - 2 * Math.PI * t;
-  const lockedRoll = (f: number) => {
+  const specAt = (f: number): DriveSpec => {
     const d = driveAt(f);
-    const spec = d.driveTo && d.blend > 0.5 ? d.driveTo : d.drive;
-    return drivetrainAngles(pedalAt(f), spec).cog;
+    return d.driveTo && d.blend > 0.5 ? d.driveTo : d.drive;
+  };
+  // Cassette + chainring angle: ONE continuous rotation. The chain layout's absolute angle jumps whenever the layout changes (a new cog or
+  // ring under the chain), so we integrate its per-frame increments instead and only let the angle relax, smoothly, towards the
+  // value that lines the teeth up with the chain (modulo one tooth: the teeth look the same one pitch later). No snap at a shift.
+  const RELAX = 0.07;
+  const cogAt = new Float64Array(N);
+  const ringAt = new Float64Array(N);
+  const trackGear = (f: number, prev: number, which: "cog" | "ring"): number => {
+    const spec = specAt(f);
+    const raw = drivetrainAngles(pedalAt(f), spec)[which];
+    if (f === 0) return raw;
+    // The first frame after the chain comes back (shiftStart) still sits in the last, faster interval of the cassette beat's pedal speed:
+    // with the chain's 50/11 ratio that would be one frame of a 4x faster cog. Use the interval AHEAD there: the cog speed stays smooth.
+    const rawPrev = drivetrainAngles(pedalAt(f - 1), spec)[which];
+    const rawNext = drivetrainAngles(pedalAt(f + 1), spec)[which];
+    const pred = prev + (f === shiftStart ? rawNext - raw : raw - rawPrev);
+    const pitch = (2 * Math.PI) / (which === "cog" ? spec.cog : spec.ring);
+    let err = raw - pred;
+    err -= pitch * Math.round(err / pitch);
+    return pred + RELAX * err;
   };
   let rollBase = 0;
   let coastV = 0;
@@ -581,18 +603,24 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       if (f === cassStart) rollBase = roll[f - 1] - -2 * Math.PI * (34 / 30) * turnsNow;
       roll[f] = rollBase - 2 * Math.PI * (34 / 30) * turnsNow;
       cog[f] = roll[f];
-    } else if (f >= coastStart) {
-      if (f === coastStart) {
-        coastR0 = roll[f - 1];
-        coastV = roll[f - 1] - roll[f - 2];
-      }
-      const t = (f - coastStart) / FPS;
-      const tau = 2.2;
-      roll[f] = coastR0 + (coastV * FPS) * tau * (1 - Math.exp(-t / tau));
-      cog[f] = lockedRoll(f); // the freehub lets go: cranks, chain and cassette stand still while the wheel keeps spinning
+      ringAt[f] = ringFor(turnsNow);
+      cogAt[f] = cog[f];
     } else {
-      roll[f] = lockedRoll(f);
-      cog[f] = roll[f];
+      cogAt[f] = trackGear(f, f > 0 ? cogAt[f - 1] : 0, "cog");
+      ringAt[f] = trackGear(f, f > 0 ? ringAt[f - 1] : 0, "ring");
+      if (f >= coastStart) {
+        if (f === coastStart) {
+          coastR0 = roll[f - 1];
+          coastV = roll[f - 1] - roll[f - 2];
+        }
+        const t = (f - coastStart) / FPS;
+        const tau = 2.2;
+        roll[f] = coastR0 + (coastV * FPS) * tau * (1 - Math.exp(-t / tau));
+        cog[f] = cogAt[f]; // the freehub lets go: cranks, chain and cassette stand still while the wheel keeps spinning
+      } else {
+        roll[f] = cogAt[f];
+        cog[f] = roll[f];
+      }
     }
     const dRoll = f > 0 ? Math.abs(roll[f] - roll[f - 1]) : 0;
     const rolled = dRoll < 0.6 ? dRoll * TIRE_R_U : 0;
@@ -637,6 +665,27 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
 
   // payoff / teaser: slow orbit etc live in the camera; nothing else here
   const pulseAt = (f: number) => 0.5 + 0.5 * Math.sin((f / FPS) * Math.PI * 2 * 0.8);
+
+  // Teaser: a teal ratchet ring (the freehub hint) appears in clear view in front of the rear hub, floats and bobs for a moment, then eases
+  // (smooth in-out, 1.3 s) to its place on the hub; then the soft glow ring settles on it. Everything is a pure function of the frame.
+  const tzAppear = rel("teaser", 0.7);
+  const tzGo = Math.max(tzAppear + sec(1.2), c.tzClick - sec(0.2));
+  const tzLand = tzGo + sec(1.3);
+  const FLOAT_OFFSET: Vec3 = [-1.0, 1.5, 2.2];
+  const ratchetAt = (f: number): NonNullable<FrameState["ratchet"]> => {
+    const t = (f - tzAppear) / FPS;
+    const e = ease("inout", prog(f, tzGo, tzLand));
+    const free = 1 - e;
+    const bob: Vec3 = [0.12 * Math.sin(t * Math.PI * 2 * 0.55), 0.16 * Math.sin(t * Math.PI * 2 * 0.8 + 1), 0.14 * Math.sin(t * Math.PI * 2 * 0.45)];
+    const offset = FLOAT_OFFSET.map((v, i) => (v + bob[i]) * free) as Vec3;
+    // slow spin about its own axis while it floats; on arrival it settles onto the nearest tooth position
+    const spinFloat = -0.9 * Math.min(t, (tzGo - tzAppear) / FPS);
+    const target = Math.round(spinFloat / RATCHET_STEP) * RATCHET_STEP;
+    const angle = spinFloat + (target - spinFloat) * e;
+    const tilt: [number, number] = [(0.32 + 0.06 * Math.sin(t * 2.1)) * free, (-0.55 + 0.08 * Math.sin(t * 1.7 + 0.6)) * free];
+    const appear = ease("out", prog(f, tzAppear, tzAppear + sec(0.4)));
+    return { appear, angle, pulse: pulseAt(f), offset, tilt, scale: lerp(0.55, 1, appear) };
+  };
 
   /**
    * The bike's pose: the rear tyre contact point rides along the road (flat, then up the ramp), the front contact is one
@@ -699,9 +748,10 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
 
     const ruler = f >= rulerStart && f < rulerEndFrame ? { x0: rulerX1 - (scroll[idx(f)] - scroll[idx(rulerStart)]), x1: rulerX1 } : undefined;
 
-    // teaser: the glow ring comes up on the word "click" and then breathes
-    const tzP = ease("out", prog(f, c.tzClick - sec(0.2), c.tzClick + sec(0.5)));
+    // teaser: the ratchet ring floats, lands on the hub, then the glow ring settles and breathes
+    const tzP = ease("out", prog(f, tzLand - sec(0.1), tzLand + sec(0.6)));
     const hubGlow = tzP > 0 ? { appear: tzP, pulse: pulseAt(f) } : undefined;
+    const ratchet = f >= tzAppear ? ratchetAt(f) : undefined;
 
     const blurRear = Math.abs(roll[i] - roll[Math.max(0, i - 1)]);
     return {
@@ -709,7 +759,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       rollAngle: roll[i],
       frontRollAngle: frontRoll,
       cogAngle: cog[i],
-      ringAngle: f >= cassStart && f < shiftStart ? ringFor(turnsF) : undefined,
+      ringAngle: f >= 1 ? ringAt[i] : undefined,
       wheelBlur: blurRear,
       frontWheelBlur: inPush && frontRoll !== undefined ? Math.abs(-2 * Math.PI * (track(frontTurns, f) - track(frontTurns, f - 1))) : undefined,
       drive: d.drive,
@@ -726,6 +776,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       ruler,
       sparkT: sparkT > 0 && sparkT < 0.5 ? sparkT : 0,
       hubGlow,
+      ratchet,
     };
   };
 
@@ -784,20 +835,32 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   /** The front caliper, both pads and the rim between them. */
   const CALIPER_ZONE: Vec3[] = [mm(cpx - 110, cpy + 40, 70), mm(cpx + 110, cpy + 40, -70), mm(cpx - 110, cpy - 120, 70), mm(cpx + 110, cpy - 120, -70)];
   /**
-   * The hill beat: the camera rides along with the bike, then (as it nears the ramp) the box it frames stretches from "the bike"
-   * to "the foot of the ramp + where the bike stalls", so the camera ends still, with the whole climb in view. The bike is always inside the box.
+   * The hill beat: the camera rides along with the bike and frames it BIG (the whole bike always inside the stage zone). As the bike nears
+   * the ramp the box also reaches a little way ahead of its front wheel (up to 40% of the way to where it will stall), so the slope in
+   * front of it reads, and the camera comes to rest together with the bike.
    */
   const stalled = bikeShot(BIKE_POINTS)(hillStop + sec(0.3));
   const stallRight = Math.max(...stalled.map((p) => p[0]));
   const hillPts = (f: number): Vec3[] => {
     const b = bikeShot(BIKE_POINTS)(f);
     const w = smooth(prog(f, rel("problem-hill", 1.2), rel("problem-hill", 2.7)));
-    const left = lerp(Math.min(...b.map((p) => p[0])), hingeX - 3.5, w);
-    const right = lerp(Math.max(...b.map((p) => p[0])), stallRight, w);
+    const bl = Math.min(...b.map((p) => p[0]));
+    const br = Math.max(...b.map((p) => p[0]));
+    const left = bl - 1.2;
+    const right = br + 1.2 + 0.4 * Math.max(0, stallRight - br) * w;
     return [...b, [left, 0, -2], [left, 0, 2], [right, 0, 0]];
   };
   /** The teaser's push-in: just the hub and the smallest cogs. */
   const HUB_PUSH: Vec3[] = [...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 70, 0), ...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 70, DIMS.Z_CHAIN + 12)];
+  /** The ratchet ring (a circle of radius 0.6 around its centre) at its current float position, in world space. */
+  const ratchetPts = (f: number): Vec3[] => {
+    const o = ratchetAt(f).offset;
+    const hub: Vec3 = [REAR_X, DIMS.REAR_AXLE[1] * DIMS.MM, DIMS.cogZ(0) * DIMS.MM + 0.12];
+    return Array.from({ length: 12 }, (_, k) => {
+      const a = (k / 12) * Math.PI * 2;
+      return toWorld([hub[0] + o[0] + 0.6 * Math.cos(a), hub[1] + o[1] + 0.6 * Math.sin(a), hub[2] + o[2]], f);
+    });
+  };
   const shots: Shot[] = [
     { at: 0, move: 0, pts: bikeShot(BIKE_POINTS), az: -34, el: 15, drift: 4, fill: 0.95 },
     { at: c.skinny + sec(0.5), move: 1.1, pts: bikeShot(REAR_WHEEL_POINTS), az: -16, el: 12, fill: 0.97 },
@@ -822,8 +885,9 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     { at: rel("payoff", 1.2), move: 1.8, pts: bikeShot(BIKE_POINTS), az: -18, el: 12, fill: 0.9 },
     { at: end("payoff") - sec(0.1), move: 1.3, pts: bikeShot(BIKE_POINTS), az: -12, el: 12, fill: 0.7 },
     // teaser: the rear hub dead centre in the stage zone, then a slow push-in to the end
-    { at: rel("teaser", 1.1), move: 1.4, pts: bikeShot(REAR_HUB_POINTS), az: -28, el: 10, fill: 0.95 },
-    { at: end("teaser"), move: Math.max(0.5, (end("teaser") - rel("teaser", 1.1)) / FPS), pts: bikeShot(HUB_PUSH), az: -22, el: 8, fill: 0.95 },
+    // the camera keeps the floating ratchet ring in frame, then settles on the hub as the ring lands
+    { at: rel("teaser", 1.1), move: 1.4, pts: (f) => [...bikeShot(REAR_HUB_POINTS)(f), ...ratchetPts(f)], az: -28, el: 10, fill: 0.95 },
+    { at: end("teaser"), move: Math.max(0.5, (end("teaser") - rel("teaser", 1.1)) / FPS), pts: (f) => [...bikeShot(HUB_PUSH)(f), ...ratchetPts(f)], az: -22, el: 8, fill: 0.95 },
   ];
 
   const orbitOf = (sh: Shot, f: number, width: number, height: number) => {

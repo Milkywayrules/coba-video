@@ -5,7 +5,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { useBible } from "./bible";
 import { chainPoint, type ChainPath } from "./chain";
 import { CHAIN_PITCH_MM, MM } from "./gear";
-import { useOutlineGeometry, useToonMaterials } from "./toon";
+import { inkThickness, useOutlineGeometry, useToonMaterials } from "./toon";
 
 const stadium = (lengthMm: number, halfHeightMm: number): THREE.Shape => {
   // Plate spanning pin centres at x = 0 and x = lengthMm.
@@ -125,7 +125,8 @@ export const Chain: React.FC<ChainProps> = ({
   }, [half, plateMm, plateHalfHeightMm, pinOverMm]);
   useEffect(() => () => [innerGeo, outerGeo, pinGeo].forEach((g) => g.dispose()), [innerGeo, outerGeo, pinGeo]);
 
-  const hullT = 0.012;
+  const { look } = useBible();
+  const hullT = look.outline_style === "ink" ? inkThickness(look, 0.012) : 0.012;
   const innerHull = useOutlineGeometry(innerGeo, hullT, "z");
   const outerHull = useOutlineGeometry(outerGeo, hullT, "z");
   const pinHull = useOutlineGeometry(pinGeo, hullT, "z");
