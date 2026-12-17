@@ -7,15 +7,26 @@ title:
 thing: { en: a freehub }
 status: scripting        # production status, see docs/SYSTEM.md "Episode status"
 status_log:
-  - { status: scripting, date: 2026-12-17, note: draft r1 by /new-episode; r2 wording from fact-check (sources still to open) }
+  - { status: scripting, date: 2026-12-17, note: draft r1 by /new-episode; r2 wording from fact-check r1 }
+  - { status: scripting, date: 2026-12-17, note: r3 after fact-check r2 with sources; research gate closed, awaiting human approval }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 3"
 research:
   status: required
-  reason: hub internals (pawls, ratchet, tooth counts, engagement angle, history of coasting) are not common knowledge
-  sources: []            # filled by the fact-checker before approval
-  # 2026-12-17 fact-check r1: no claim found false; wording fixed (fixed gear still rolls, "most common design", 15° is hub rotation
-  # for in-phase pawls, ~95 clicks/s). Verdicts are knowledge-only: source hosts were blocked by the session network. Gate stays open.
+  reason: hub internals (pawls, ratchet, engagement angle, history of coasting) are not common knowledge
+  checked: 2026-12-17, fact-checker r2 with opened sources; every spoken/card claim is sourced or is math on our own model
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Freehub", backs: "freehub = ratchet mechanism in the hub, cassette slides onto it (vs freewheel)" }
+    - { url: "https://www.sheldonbrown.com/freewheels.html", backs: "pawls spring into place behind ratchet teeth: the tick-tick-tick sound" }
+    - { url: "https://en.wikipedia.org/wiki/Freewheel", backs: "pawls slide over the gently sloped teeth when coasting, producing the clicking; lock on the steep side when driving" }
+    - { url: "https://en.wikipedia.org/wiki/Penny-farthing", backs: "cranks and pedals fixed directly to the front hub; downhill riders took their feet off the pedals" }
+    - { url: "https://www.sheldonbrown.com/fixed.html", backs: "fixed gear: whenever the bike moves the pedals go around, you cannot coast" }
+    - { url: "https://en.wikipedia.org/wiki/Fixed-gear_bicycle", backs: "cog threaded or bolted directly to the hub" }
+    - { url: "https://en.wikipedia.org/wiki/Ratchet_(device)", backs: "spring-loaded pawl + slanted teeth; backlash at most one tooth spacing (section weakly cited: used only with our own math)" }
+  notes: >
+    Not claimed on screen: real-world tooth counts (no source opened); 24 teeth / 3 in-phase pawls is OUR hub (canon: Ep01 model).
+    Math: 30 km/h = 8.33 m/s / 2.1 m = 3.97 turns/s x 24 = 95 clicks/s ("nearly a hundred"); 360 / 24 = 15 degrees (in-phase pawls).
+    Teeth-in-shell / pawls-on-body layout: said as "one common design" (sources describe it for freewheels; freehubs vary).
 
 beats:
   - id: hook
@@ -27,9 +38,9 @@ beats:
 
   - id: problem-fixed
     say:
-      en: "Remember the penny-farthing? The pedals were fixed to the wheel. Wheel turns, pedals turn. Downhill, your legs spin whether you like it or not."
+      en: "Remember the penny-farthing? The pedals were fixed to the wheel. Wheel turns, pedals turn. Downhill, riders just took their feet off."
     pause_after_ms: 900
-    visual: The penny-farthing (Ep01 model) rolls downhill; its pedals whirl with the wheel. Our bike's pedals as Ghost beside it.
+    visual: The penny-farthing (Ep01 model) rolls downhill; its pedals whirl with the wheel, the rider's feet lift off them (no rider shown, the pedals whirl alone). Our bike's pedals as Ghost beside it.
     cards: [{ type: stat, text: { en: "FIXED DRIVE | PEDALS TURN WITH THE WHEEL" } }]
     camera: side view, slight tilt down the slope
 
@@ -42,7 +53,7 @@ beats:
 
   - id: ratchet
     say:
-      en: "Here's the most common design. Step one: inside the hub shell, a ring of slanted teeth."
+      en: "Here's one common design. Step one: inside the hub shell, a ring of slanted teeth."
     visual: Hub shell goes Ghost; the ratchet ring materializes solid (teal) inside it; teeth glow once around the ring.
     parts_added: [ratchet_ring]
     callouts: [{ part: ratchet_ring, text: { en: RATCHET RING } }]
@@ -51,7 +62,7 @@ beats:
   - id: pawls
     say:
       en: "Step two: on the part the cassette sits on, little hinged hooks called pawls, each pushed up by a tiny spring."
-    visual: The freehub body slides into the ring (solid); three pawls flip up one by one, a spring flashes under each.
+    visual: The freehub body slides into the ring (solid); three pawls flip up one by one, a spring flashes under each. The three pawls are IN PHASE (all engage the same tooth spacing at once), so each tooth passing = one click.
     parts_added: [freehub_body, pawls]
     callouts: [{ part: pawls, text: { en: PAWLS } }, { part: pawl_springs, text: { en: SPRINGS } }]
     camera: closer, three-quarter into the hub
@@ -80,7 +91,7 @@ beats:
 
   - id: engagement
     say:
-      en: "And when you pedal again, the hub turns at most fifteen degrees before a pawl catches. More teeth, less slack."
+      en: "And when you pedal again, in our hub the cassette turns at most fifteen degrees before the pawls catch. More teeth, less slack."
     visual: Freehub turns from a stop; a 15° arc sweeps until a pawl hits the next tooth.
     cards: [{ type: stat, text: { en: "360° ÷ 24 = 15° | MOST SLACK BEFORE IT BITES" } }]
     camera: axis view, hold
