@@ -5,12 +5,19 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { BibleProvider, useBible } from "./bible";
 import type { CameraPose } from "./camera";
+import { GHOST_VIEWPORT, GHOST_WINDOW } from "./toon";
 
 const AMBIENT = 0.34;
 
 const CameraRig: React.FC<{ pose: CameraPose }> = ({ pose }) => {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const size = useThree((s) => s.size);
+  const { safe_zones: safe } = useBible();
   const { position, target, fov } = pose;
+  // The Ghost is drawn inside the side margins and the stage zone only (see GHOST_WINDOW): a small allowance outside the
+  // zone, because the Ghost fades softly towards the window edge.
+  GHOST_VIEWPORT.value.set(size.width, size.height);
+  GHOST_WINDOW.value.set(safe.side_margin - 0.02, safe.stage_zone[0] - 0.05, 1 - safe.side_margin + 0.02, safe.stage_zone[1] + 0.04);
   useLayoutEffect(() => {
     camera.position.set(...position);
     camera.fov = fov;

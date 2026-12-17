@@ -10,3 +10,5 @@ __pycache__/
 .DS_Store
 .env
 !series/*/bible/voices/narrator_ref.wav
+# narration linked into the Remotion public dir by scripts/render-episode.ts
+public/narration/

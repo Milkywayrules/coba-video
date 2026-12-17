@@ -40,6 +40,8 @@ export interface HighlightSpan {
   from: number;
   /** Frame the highlight starts to fade out (default: stays). */
   to?: number;
+  /** #RRGGBB override of the highlight color (default: bible highlight.color). Diagrams may use the bible pair_b. */
+  color?: string;
 }
 
 /** What a mesh needs to know to draw itself. All amounts are 0..1. */
@@ -51,6 +53,8 @@ export interface PartVisual {
   pulse: number;
   /** Body opacity of the ghost look (bible ghost.opacity unless overridden). */
   ghostOpacity: number;
+  /** #RRGGBB override of the highlight color (default: bible highlight.color). */
+  highlightColor?: string;
   /** Set only in the part-id debug pass: the flat color this part is drawn in. */
   idColor?: THREE.Color;
 }
@@ -109,6 +113,29 @@ const matches = (ids: string | string[], id: string, tags: readonly string[]): b
   return list.some((x) => x === id || tags.includes(x));
 };
 
+/** Highlight amount (0..1, ramps in/out over `rampFrames`) and color override of one part at `frame`. */
+export const highlightAt = (
+  spans: HighlightSpan[],
+  frame: number,
+  id: string,
+  tags: readonly string[] = [],
+  rampFrames = 6,
+): { amount: number; color?: string } => {
+  let best = 0;
+  let color: string | undefined;
+  for (const s of spans) {
+    if (!matches(s.ids, id, tags)) continue;
+    const a = interpolate(frame, [s.from, s.from + rampFrames], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    const b = s.to === undefined ? 1 : interpolate(frame, [s.to, s.to + rampFrames], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    const v = Math.min(a, b);
+    if (v > best) {
+      best = v;
+      color = s.color;
+    }
+  }
+  return { amount: best, color };
+};
+
 /** Highlight amount of one part at `frame` (0..1, ramps in/out over `rampFrames`). */
 export const highlightAmountAt = (
   spans: HighlightSpan[],
@@ -116,20 +143,10 @@ export const highlightAmountAt = (
   id: string,
   tags: readonly string[] = [],
   rampFrames = 6,
-): number => {
-  let best = 0;
-  for (const s of spans) {
-    if (!matches(s.ids, id, tags)) continue;
-    const a = interpolate(frame, [s.from, s.from + rampFrames], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    const b = s.to === undefined ? 1 : interpolate(frame, [s.to, s.to + rampFrames], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    best = Math.max(best, Math.min(a, b));
-  }
-  return best;
-};
+): number => highlightAt(spans, frame, id, tags, rampFrames).amount;
 
-/** Deterministic flat color per part id (24-bit FNV-1a hash used as sRGB bytes), for the debug id pass (see scripts/part-ids.ts). */
-export const idColorFor = (id: string): THREE.Color => {
-  let h = 2166136261;
+const hashColor = (id: string, salt = 0): THREE.Color => {
+  let h = (2166136261 ^ Math.imul(salt, 2654435761)) >>> 0;
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;
   h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
   h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0;
@@ -137,9 +154,44 @@ export const idColorFor = (id: string): THREE.Color => {
   return new THREE.Color().setRGB(((h >>> 16) & 255) / 255, ((h >>> 8) & 255) / 255, (h & 255) / 255, THREE.SRGBColorSpace);
 };
 
+const idTable = new Map<string, THREE.Color>();
+const bytes = (c: THREE.Color): number[] => {
+  const s = c.clone().convertLinearToSRGB();
+  return [Math.round(s.r * 255), Math.round(s.g * 255), Math.round(s.b * 255)];
+};
+
+/**
+ * Tell the id pass which part ids exist, so that every id gets a color at least 16/255 away (per channel) from all others:
+ * ids are visited in sorted order and re-hashed with a salt until they are far enough from the ones before. Call once at load.
+ */
+export const registerPartIds = (ids: readonly string[]): void => {
+  idTable.clear();
+  const taken: number[][] = [];
+  for (const id of [...ids].sort()) {
+    for (let salt = 0; salt < 400; salt++) {
+      const c = hashColor(id, salt);
+      const b = bytes(c);
+      if (taken.every((t) => Math.max(...t.map((v, k) => Math.abs(v - b[k]))) >= 16)) {
+        idTable.set(id, c);
+        taken.push(b);
+        break;
+      }
+    }
+  }
+};
+
+/** Deterministic flat color per part id for the debug id pass (see scripts/part-ids.ts and registerPartIds). */
+export const idColorFor = (id: string): THREE.Color => idTable.get(id) ?? hashColor(id);
+
 interface FocusController {
   visualFor: (id: string, tags: readonly string[]) => PartVisual;
 }
+
+/** Look up the visual state of any part id from anywhere below a FocusProvider (e.g. to decide which cog gets the glow ring). */
+export const useFocusLookup = (): ((id: string, tags?: readonly string[]) => PartVisual) => {
+  const c = useContext(FocusContext);
+  return (id, tags = []) => (c ? c.visualFor(id, tags) : SOLID_VISUAL);
+};
 
 const FocusContext = createContext<FocusController | null>(null);
 const VisualContext = createContext<PartVisual | null>(null);
@@ -177,12 +229,13 @@ export const FocusProvider: React.FC<FocusProviderProps> = ({ states, timeline, 
     () => ({
       visualFor: (id, tags) => {
         const [solid, gh] = focusAmountsAt(keyframes, frame, fps, ghost.fade_s, id, tags);
-        const hl = highlightAmountAt(spans, frame, id, tags);
+        const hl = highlightAt(spans, frame, id, tags);
         const pulse = 0.5 + 0.5 * Math.sin((frame / fps) * Math.PI * 2 * 1.5);
         return {
           solid,
           ghost: gh,
-          highlight: hl,
+          highlight: hl.amount,
+          highlightColor: hl.color,
           pulse,
           ghostOpacity: ghostOpacity ?? ghost.opacity,
           idColor: idPass ? idColorFor(id) : undefined,
@@ -202,17 +255,18 @@ export interface FocusPartProps {
   /** Position etc. of the wrapping group. */
   position?: [number, number, number];
   rotation?: [number, number, number];
+  scale?: number | [number, number, number];
   children?: React.ReactNode;
 }
 
 /** One part (any number of meshes). Its state, fades and highlight come from the nearest FocusProvider. */
-export const FocusPart: React.FC<FocusPartProps> = ({ id, tags = [], position, rotation, children }) => {
+export const FocusPart: React.FC<FocusPartProps> = ({ id, tags = [], position, rotation, scale, children }) => {
   const controller = useContext(FocusContext);
   const parent = useContext(VisualContext);
   const vis = controller ? controller.visualFor(id, tags) : (parent ?? SOLID_VISUAL);
   return (
     <VisualContext.Provider value={vis}>
-      <group name={id} position={position} rotation={rotation} visible={vis.solid > 0.002 || vis.ghost > 0.002}>
+      <group name={id} position={position} rotation={rotation} scale={scale} visible={vis.solid > 0.002 || vis.ghost > 0.002}>
         {children}
       </group>
     </VisualContext.Provider>
@@ -222,18 +276,20 @@ export const FocusPart: React.FC<FocusPartProps> = ({ id, tags = [], position, r
 export interface GhostProps {
   /** 0 = solid, 1 = full ghost (default 1). */
   amount?: number;
+  /** 0..1 overall visibility (default 1): fades the whole thing in/out without going through solid. */
+  appear?: number;
   /** Body opacity override (default bible ghost.opacity). */
   opacity?: number;
   children?: React.ReactNode;
 }
 
 /** Draws everything inside in the Ghost x-ray style (fresnel-edge translucent, no shadows). */
-export const Ghost: React.FC<GhostProps> = ({ amount = 1, opacity, children }) => {
+export const Ghost: React.FC<GhostProps> = ({ amount = 1, appear = 1, opacity, children }) => {
   const { ghost } = useBible();
   const parent = usePartVisual();
   const value = useMemo<PartVisual>(
-    () => ({ ...parent, solid: 1 - amount, ghost: amount, ghostOpacity: opacity ?? ghost.opacity }),
-    [parent, amount, opacity, ghost.opacity],
+    () => ({ ...parent, solid: (1 - amount) * appear, ghost: amount * appear, ghostOpacity: opacity ?? ghost.opacity }),
+    [parent, amount, appear, opacity, ghost.opacity],
   );
   return <VisualContext.Provider value={value}>{children}</VisualContext.Provider>;
 };
@@ -253,5 +309,12 @@ export const Highlight: React.FC<HighlightProps> = ({ amount = 1, children }) =>
     () => ({ ...parent, highlight: amount, pulse: 0.5 + 0.5 * Math.sin((frame / fps) * Math.PI * 2 * 1.5) }),
     [parent, amount, frame, fps],
   );
+  return <VisualContext.Provider value={value}>{children}</VisualContext.Provider>;
+};
+
+/** Multiplies the opacity (solid and ghost) of everything inside: a cheap way to draw repeated copies as motion blur. */
+export const Alpha: React.FC<{ amount: number; children?: React.ReactNode }> = ({ amount, children }) => {
+  const parent = usePartVisual();
+  const value = useMemo<PartVisual>(() => ({ ...parent, solid: parent.solid * amount, ghost: parent.ghost * amount }), [parent, amount]);
   return <VisualContext.Provider value={value}>{children}</VisualContext.Provider>;
 };

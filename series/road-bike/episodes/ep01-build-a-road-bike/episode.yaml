@@ -57,6 +57,7 @@ beats:
       id: "Gir besar di depan, gir kecil di belakang. Lima puluh gigi memutar sebelas: tiap satu putaran pedal, roda berputar empat setengah kali. Hampir sepuluh meter sekali kayuh!"
     visual: Pedal does one slow full turn with a counter; rear wheel spins 4.5 times; a distance ruler unrolls along the road line.
     cards: [{ type: stat, text: { en: "50 ÷ 11 = 4.5 TURNS | ≈ 9.5 M PER PEDAL TURN", id: "50 ÷ 11 = 4,5 PUTARAN | ≈ 9,5 M SEKALI KAYUH" } }]
+    callouts: [{ part: chainring_big, text: { en: "50 TEETH", id: "50 GIGI" } }, { part: cog_11, text: { en: "11 TEETH", id: "11 GIGI" } }]
     camera: low side angle tracking the ruler
 
   - id: problem-hill
@@ -74,6 +75,7 @@ beats:
     visual: Ten more cogs slide onto the hub in a cascade (11 total); small chainring pops in beside the big one; cranks spin easily up the hill.
     parts_added: [cassette_11_30, crankset_small_ring]
     cards: [{ type: stat, text: { en: "34 ÷ 30 = 1.1 TURNS | EASY MODE", id: "34 ÷ 30 = 1,1 PUTARAN | MODE RINGAN" } }]
+    callouts: [{ part: cassette, text: { en: CASSETTE, id: KASET } }, { part: chainring_small, text: { en: "SMALL RING", id: "GIR KECIL" } }]
     camera: rear three-quarter on cassette
 
   - id: problem-shift
@@ -82,6 +84,7 @@ beats:
       id: "Tapi tunggu. Rantainya nyangkut di satu gir. Gimana cara pindahnya?"
     visual: Chain highlighted on one cog; question mark tag pops beside the cassette.
     cards: [{ type: alert, text: { en: "STUCK?", id: "NYANGKUT?" } }]
+    callouts: [{ part: cassette, text: { en: "?", id: "?" } }]
     camera: tight on chain and cassette
 
   - id: derailleur
@@ -100,6 +103,7 @@ beats:
     visual: Front derailleur snaps on and flicks the chain between rings; a grid of 22 dots fills in.
     parts_added: [front_derailleur]
     cards: [{ type: stat, text: { en: "2 × 11 = 22 GEARS", id: "2 × 11 = 22 GIGI" } }]
+    callouts: [{ part: derailleur_front, text: { en: "FRONT DERAILLEUR", id: "DERAILLEUR DEPAN" } }]
     camera: pull back to show both derailleurs
 
   - id: brakes
@@ -108,6 +112,7 @@ beats:
       id: "Satu lagi: harus bisa berhenti. Tarik tuasnya, dan dua kampas menjepit pelek."
     visual: Brake calipers and levers snap on; lever pulls, pads clamp the rim, wheel halts with a tiny spark.
     parts_added: [brake_calipers, brake_levers]
+    callouts: [{ part: brake_front, text: { en: PADS, id: KAMPAS } }]
     camera: front wheel caliper close-up
 
   - id: payoff

@@ -47,6 +47,28 @@ export const tube = (a: V3, b: V3, r0: number, r1 = r0, segments = 14): THREE.Bu
   return world(g);
 };
 
+/** Hollow band (ring) from a to b (mm) around the a-b axis: inner radius rIn, outer radius rOut (a clamp around a tube). */
+export const band = (a: V3, b: V3, rIn: number, rOut: number, segments = 28): THREE.BufferGeometry => {
+  const pa = vec(a);
+  const pb = vec(b);
+  const dir = pb.clone().sub(pa);
+  const h = dir.length() / 2;
+  const g = new THREE.LatheGeometry(
+    [
+      new THREE.Vector2(rIn, -h),
+      new THREE.Vector2(rOut, -h),
+      new THREE.Vector2(rOut, h),
+      new THREE.Vector2(rIn, h),
+      new THREE.Vector2(rIn, -h),
+    ],
+    segments,
+  );
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, dir.normalize()));
+  const mid = pa.clone().add(pb).multiplyScalar(0.5);
+  g.translate(mid.x, mid.y, mid.z);
+  return world(g);
+};
+
 export const ball = (c: V3, r: number, segments = 14): THREE.BufferGeometry => {
   const g = new THREE.SphereGeometry(r, segments, Math.max(6, Math.round(segments / 2)));
   g.translate(...c);

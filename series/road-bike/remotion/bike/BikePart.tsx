@@ -1,10 +1,51 @@
-import React from "react";
-import { FocusPart } from "../../../../shared";
-import { PART_TAGS, type PartId } from "./parts";
+import React, { createContext, useContext } from "react";
+import { FocusPart, registerPartIds } from "../../../../shared";
+import { PART_IDS, PART_TAGS, type PartId } from "./parts";
 
-/** FocusPart for a reference-bike part: tags (groups) come from the registry in parts.ts. */
-export const BikePart: React.FC<{ id: PartId; children?: React.ReactNode }> = ({ id, children }) => (
-  <FocusPart id={id} tags={PART_TAGS[id]}>
-    {children}
-  </FocusPart>
-);
+// Debug id pass: give every part id a well-separated flat color (see shared/focus.tsx).
+registerPartIds(PART_IDS);
+
+/** Offset (world units, bike frame) and uniform scale of a part, driven per frame by the scene (drop-ins, inflating wheel...). */
+export interface PartMotion {
+  dx?: number;
+  dy?: number;
+  dz?: number;
+  scale?: number;
+}
+/** Keys: a part id, a group ("frame", "wheel_front") or "*". Most specific first, like Focus states. */
+export type BikeMotion = Record<string, PartMotion>;
+
+const MotionContext = createContext<BikeMotion>({});
+export const BikeMotionProvider = MotionContext.Provider;
+
+export const resolveMotion = (motion: BikeMotion, id: string, tags: readonly string[] = []): PartMotion | undefined => {
+  const direct = motion[id];
+  if (direct) return direct;
+  for (const t of tags) if (motion[t]) return motion[t];
+  return motion["*"];
+};
+
+/**
+ * FocusPart for a reference-bike part: tags (groups) come from the registry in parts.ts, motion from the Bike's `motion` prop.
+ * `motion={false}` for parts that sit inside a group which applies the motion itself (the wheels).
+ */
+export const BikePart: React.FC<{ id: PartId; motion?: boolean; children?: React.ReactNode }> = ({ id, motion = true, children }) => {
+  const m = useContext(MotionContext);
+  const mo = motion ? resolveMotion(m, id, PART_TAGS[id]) : undefined;
+  return (
+    <FocusPart
+      id={id}
+      tags={PART_TAGS[id]}
+      position={mo && (mo.dx || mo.dy || mo.dz) ? [mo.dx ?? 0, mo.dy ?? 0, mo.dz ?? 0] : undefined}
+      scale={mo?.scale}
+    >
+      {children}
+    </FocusPart>
+  );
+};
+
+/** Motion of a wheel group ("wheel_front" / "wheel_rear"). */
+export const useWheelMotion = (side: "front" | "rear"): PartMotion | undefined => {
+  const m = useContext(MotionContext);
+  return resolveMotion(m, `wheel_${side}`, ["wheels"]);
+};

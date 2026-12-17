@@ -40,25 +40,28 @@ const lengthOf = (c: CaliperSpec) => Math.hypot(c.pivot[0] - c.axle[0], c.pivot[
 /** Rotation about Z that turns local +Y into the axle -> pivot direction. */
 const angleOf = (c: CaliperSpec) => Math.atan2(-(c.pivot[0] - c.axle[0]), c.pivot[1] - c.axle[1]);
 
-const caliperArms = (spec: CaliperSpec) => () => {
+/** The caliper centre (pivot block + cable anchor): stays put when the arms close. */
+const caliperBody = (spec: CaliperSpec) => () => {
   const top = lengthOf(spec); // pivot radius from the wheel centre
-  const parts: THREE.BufferGeometry[] = [];
-  parts.push(roundBox([0, top, 0], [32, 20, 34], 5, 0, 3));
-  parts.push(box([0, top + 12, 0], [6, 12, 6])); // cable anchor
-  for (const s of [1, -1]) {
-    parts.push(tube([0, top - 4, s * 10], [0, top - 30, s * 26], 5.5, 5.5, 10));
-    parts.push(tube([0, top - 30, s * 26], [0, PAD_R + 6, s * 21.5], 5, 5, 10));
-    parts.push(ball([0, top - 30, s * 26], 5.5, 8));
-    parts.push(box([0, PAD_R + 3, s * 20.5], [34, 11, 4]));
-  }
-  return merge(parts);
+  return merge([roundBox([0, top, 0], [32, 20, 34], 5, 0, 3), box([0, top + 12, 0], [6, 12, 6])]);
 };
 
-const caliperPads = () => {
-  const parts: THREE.BufferGeometry[] = [];
-  for (const s of [1, -1]) parts.push(roundBox([0, PAD_R, s * 14.6], [36, 9.5, 7], 1.5, 0, 2));
-  return merge(parts);
+/** One arm (side s = +1 / -1): it moves in Z when the brake closes. */
+const caliperArm = (spec: CaliperSpec, s: 1 | -1) => () => {
+  const top = lengthOf(spec);
+  return merge([
+    tube([0, top - 4, s * 10], [0, top - 30, s * 26], 5.5, 5.5, 10),
+    tube([0, top - 30, s * 26], [0, PAD_R + 6, s * 21.5], 5, 5, 10),
+    ball([0, top - 30, s * 26], 5.5, 8),
+    box([0, PAD_R + 3, s * 20.5], [34, 11, 4]),
+  ]);
 };
+
+const caliperPad = (s: 1 | -1) => () => roundBox([0, PAD_R, s * 14.6], [36, 9.5, 7], 1.5, 0, 2);
+
+/** Gap (mm) between each pad and the rim when the brake is fully open. Real rim brakes open ~2 mm; the film exaggerates a little. */
+const OPEN_GAP = 5;
+const REST_GAP = 2;
 
 // --- cables ---------------------------------------------------------------------------------------------------------
 const CABLE_R = 2.1;
@@ -126,39 +129,48 @@ const shiftCable = (s: 1 | -1): V3[] => {
   ].map((p) => p as V3);
 };
 
-const cablesGeometry = () =>
-  merge(
-    [brakeCableRear(), brakeCableFront(), shiftCable(1), shiftCable(-1)].map((pts) =>
-      sweep(pts, CABLE_R, { radial: 6, samples: 60, caps: true }),
-    ),
-  );
+const brakeCablesGeometry = () => merge([brakeCableRear(), brakeCableFront()].map((pts) => sweep(pts, CABLE_R, { radial: 6, samples: 60, caps: true })));
+const shiftCablesGeometry = () => merge([shiftCable(1), shiftCable(-1)].map((pts) => sweep(pts, CABLE_R, { radial: 6, samples: 60, caps: true })));
 
-export const Brakes: React.FC = () => {
+export interface BrakesProps {
+  /** 0 = open, 1 = pads clamped on the rim. Default: resting (a hair open). */
+  squeeze?: number;
+}
+
+export const Brakes: React.FC<BrakesProps> = ({ squeeze }) => {
   const { materials } = useBible();
-  const armsF = useGeometry(caliperArms(FRONT_CALIPER));
-  const armsR = useGeometry(caliperArms(REAR_CALIPER));
-  const pads = useGeometry(caliperPads);
-  const cables = useGeometry(cablesGeometry);
+  const bodyF = useGeometry(caliperBody(FRONT_CALIPER));
+  const bodyR = useGeometry(caliperBody(REAR_CALIPER));
+  const armF = [useGeometry(caliperArm(FRONT_CALIPER, 1)), useGeometry(caliperArm(FRONT_CALIPER, -1))];
+  const armR = [useGeometry(caliperArm(REAR_CALIPER, 1)), useGeometry(caliperArm(REAR_CALIPER, -1))];
+  const pad = [useGeometry(caliperPad(1)), useGeometry(caliperPad(-1))];
+  const brakeCables = useGeometry(brakeCablesGeometry);
+  const shiftCables = useGeometry(shiftCablesGeometry);
+  const gap = squeeze === undefined ? REST_GAP : OPEN_GAP * (1 - squeeze);
   const place = (c: CaliperSpec): { position: [number, number, number]; rotation: [number, number, number] } => ({
     position: [c.axle[0] * MM, c.axle[1] * MM, 0],
     rotation: [0, 0, angleOf(c)],
   });
+  const caliper = (c: CaliperSpec, body: THREE.BufferGeometry, arms: THREE.BufferGeometry[]) => (
+    <group {...place(c)}>
+      <ToonMesh geometry={body} color={materials.alloy_silver} outline={0.018} />
+      {([1, -1] as const).map((s, i) => (
+        <group key={s} position={[0, 0, s * gap * MM]}>
+          <ToonMesh geometry={arms[i]} color={materials.alloy_silver} outline={0.018} />
+          <ToonMesh geometry={pad[i]} color={materials.rubber_black} outline={0.016} />
+        </group>
+      ))}
+    </group>
+  );
   return (
     <>
-      <BikePart id="brake_front">
-        <group {...place(FRONT_CALIPER)}>
-          <ToonMesh geometry={armsF} color={materials.alloy_silver} outline={0.018} />
-          <ToonMesh geometry={pads} color={materials.rubber_black} outline={0.016} />
-        </group>
+      <BikePart id="brake_front">{caliper(FRONT_CALIPER, bodyF, armF)}</BikePart>
+      <BikePart id="brake_rear">{caliper(REAR_CALIPER, bodyR, armR)}</BikePart>
+      <BikePart id="cable_brake">
+        <ToonMesh geometry={brakeCables} color={materials.steel_dark} outline={0.01} />
       </BikePart>
-      <BikePart id="brake_rear">
-        <group {...place(REAR_CALIPER)}>
-          <ToonMesh geometry={armsR} color={materials.alloy_silver} outline={0.018} />
-          <ToonMesh geometry={pads} color={materials.rubber_black} outline={0.016} />
-        </group>
-      </BikePart>
-      <BikePart id="cables">
-        <ToonMesh geometry={cables} color={materials.steel_dark} outline={0.01} />
+      <BikePart id="cable_shift">
+        <ToonMesh geometry={shiftCables} color={materials.steel_dark} outline={0.01} />
       </BikePart>
     </>
   );

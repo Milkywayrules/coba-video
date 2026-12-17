@@ -3,7 +3,9 @@
 //   npx tsx scripts/part-ids.ts --json   -> {"tire_front":[r,g,b], ...}   (used by scripts/edge-contrast.py)
 // The id pass itself is rendered with  --props='{"idPass":true}'  (see shared/focus.tsx: FocusProvider idPass).
 import { PART_IDS } from "../series/road-bike/remotion/bike/parts";
-import { idColorFor } from "../shared/focus";
+import { idColorFor, registerPartIds } from "../shared/focus";
+
+registerPartIds(PART_IDS);
 
 const rows = PART_IDS.map((id) => {
   const c = idColorFor(id).clone().convertLinearToSRGB();

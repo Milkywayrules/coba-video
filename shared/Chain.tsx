@@ -32,10 +32,41 @@ const plateGeometry = (zInnerMm: number, thicknessMm: number, halfHeightMm: numb
   return merged ?? side(0);
 };
 
+/**
+ * Lateral (Z) placement of a chain: it runs in the chainring's plane at the chainring end and in the cog's plane at the
+ * cog end, sloping linearly with X between the two (world units relative to the chain group's plane).
+ */
+export interface ChainSlope {
+  ringZ: number;
+  cogZ: number;
+  ringX: number;
+  cogX: number;
+}
+
+const slopeZ = (s: ChainSlope | undefined, x: number): number => {
+  if (!s) return 0;
+  const t = Math.min(1, Math.max(0, (s.ringX - x) / (s.ringX - s.cogX)));
+  return s.ringZ + (s.cogZ - s.ringZ) * t;
+};
+
 export interface ChainProps {
   path: ChainPath;
   /** Chain advance in link units (rollers sit at i + u0). */
   u0: number;
+  /** Lateral placement of the chain (default: everything in the group's plane). */
+  slope?: ChainSlope;
+  /**
+   * Morph towards a second chain layout (e.g. the chain climbing to the next cog, or re-routing through the derailleur):
+   * every link is blended between the two layouts by `blend` (0 = path, 1 = pathB).
+   */
+  pathB?: ChainPath;
+  u0B?: number;
+  slopeB?: ChainSlope;
+  blend?: number;
+  /** 0..1: how much of the chain exists. Links are fed in from link 0 on, so the chain "streams around" the wheels. Default 1. */
+  reveal?: number;
+  /** Instance capacity (links of the longest layout the chain will ever show). Default: path.links. Must stay constant. */
+  capacity?: number;
   /** Plate thickness of the sprocket(s) the chain runs on, mm. Plates straddle it. Default 6. */
   gearThicknessMm?: number;
   /** Chain plate thickness, mm. Default 1.8. */
@@ -54,10 +85,18 @@ const q = new THREE.Quaternion();
 const axisZ = new THREE.Vector3(0, 0, 1);
 const pos = new THREE.Vector3();
 const one = new THREE.Vector3(1, 1, 1);
+const zero = new THREE.Vector3(0, 0, 0);
 
 export const Chain: React.FC<ChainProps> = ({
   path,
   u0,
+  slope,
+  pathB,
+  u0B = 0,
+  slopeB,
+  blend = 0,
+  reveal = 1,
+  capacity,
   gearThicknessMm = 6,
   plateMm = 1.8,
   plateHalfHeightMm = 4.2,
@@ -91,7 +130,8 @@ export const Chain: React.FC<ChainProps> = ({
   const outerHull = useOutlineGeometry(outerGeo, hullT, "z");
   const pinHull = useOutlineGeometry(pinGeo, hullT, "z");
 
-  const half2 = path.links / 2;
+  const cap = capacity ?? Math.max(path.links, pathB?.links ?? 0);
+  const half2 = cap / 2;
   const innerRef = useRef<THREE.InstancedMesh>(null);
   const innerHullRef = useRef<THREE.InstancedMesh>(null);
   const outerRef = useRef<THREE.InstancedMesh>(null);
@@ -100,30 +140,55 @@ export const Chain: React.FC<ChainProps> = ({
   const pinHullRef = useRef<THREE.InstancedMesh>(null);
 
   useLayoutEffect(() => {
-    const n = path.links;
-    const roller: [number, number][] = [];
-    for (let i = 0; i < n; i++) roller.push(chainPoint(path, i + u0));
-    for (let j = 0; j < n; j++) {
-      const a = roller[j];
-      const b = roller[(j + 1) % n];
-      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
-      q.setFromAxisAngle(axisZ, ang);
-      pos.set(a[0], a[1], 0);
-      m4.compose(pos, q, one);
+    const t = pathB ? Math.min(1, Math.max(0, blend)) : 0;
+    const la = path.links;
+    const lb = pathB ? pathB.links : la;
+    // Effective link count while morphing (even); links are sampled by fraction of the chain so both layouts stay closed.
+    const nEff = Math.max(2, 2 * Math.round((la + (lb - la) * t) / 2));
+    const n = Math.min(cap, nEff);
+    const shown = Math.max(0, Math.min(n, Math.round(n * reveal)));
+    const roller: [number, number, number][] = [];
+    for (let i = 0; i < n; i++) {
+      const f = i / n;
+      const a = chainPoint(path, f * la + u0);
+      const za = slopeZ(slope, a[0]);
+      if (t > 0 && pathB) {
+        const b = chainPoint(pathB, f * lb + u0B);
+        const zb = slopeZ(slopeB, b[0]);
+        roller.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, za + (zb - za) * t]);
+      } else roller.push([a[0], a[1], za]);
+    }
+    const hidden = new THREE.Vector3(0, 0, 0);
+    for (let j = 0; j < cap; j++) {
       const isInner = j % 2 === 0;
       const idx = j >> 1;
-      (isInner ? innerRef : outerRef).current?.setMatrixAt(idx, m4);
-      (isInner ? innerHullRef : outerHullRef).current?.setMatrixAt(idx, m4);
-      q.identity();
-      pos.set(a[0], a[1], 0);
-      m4.compose(pos, q, one);
-      pinRef.current?.setMatrixAt(j, m4);
-      pinHullRef.current?.setMatrixAt(j, m4);
+      const visible = j < shown;
+      if (visible) {
+        const a = roller[j];
+        const b = roller[(j + 1) % n];
+        const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        q.setFromAxisAngle(axisZ, ang);
+        pos.set(a[0], a[1], a[2]);
+        m4.compose(pos, q, one);
+        (isInner ? innerRef : outerRef).current?.setMatrixAt(idx, m4);
+        (isInner ? innerHullRef : outerHullRef).current?.setMatrixAt(idx, m4);
+        q.identity();
+        m4.compose(pos, q, one);
+        pinRef.current?.setMatrixAt(j, m4);
+        pinHullRef.current?.setMatrixAt(j, m4);
+      } else {
+        q.identity();
+        m4.compose(pos.copy(hidden), q, zero);
+        (isInner ? innerRef : outerRef).current?.setMatrixAt(idx, m4);
+        (isInner ? innerHullRef : outerHullRef).current?.setMatrixAt(idx, m4);
+        pinRef.current?.setMatrixAt(j, m4);
+        pinHullRef.current?.setMatrixAt(j, m4);
+      }
     }
     for (const r of [innerRef, innerHullRef, outerRef, outerHullRef, pinRef, pinHullRef]) {
       if (r.current) r.current.instanceMatrix.needsUpdate = true;
     }
-  }, [path, u0]);
+  }, [path, pathB, u0, u0B, blend, reveal, cap, slope?.ringZ, slope?.cogZ, slope?.ringX, slope?.cogX, slopeB?.ringZ, slopeB?.cogZ, slopeB?.ringX, slopeB?.cogX]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cast = vis.solid > 0.5;
   const showHull = !outer.idMode;
@@ -133,8 +198,8 @@ export const Chain: React.FC<ChainProps> = ({
       {showHull ? <instancedMesh ref={innerHullRef} args={[innerHull, inner.hull, half2]} frustumCulled={false} /> : null}
       <instancedMesh ref={outerRef} args={[outerGeo, outer.body, half2]} castShadow={cast} frustumCulled={false} />
       {showHull ? <instancedMesh ref={outerHullRef} args={[outerHull, outer.hull, half2]} frustumCulled={false} /> : null}
-      <instancedMesh ref={pinRef} args={[pinGeo, pin.body, path.links]} frustumCulled={false} />
-      {showHull ? <instancedMesh ref={pinHullRef} args={[pinHull, pin.hull, path.links]} frustumCulled={false} /> : null}
+      <instancedMesh ref={pinRef} args={[pinGeo, pin.body, cap]} frustumCulled={false} />
+      {showHull ? <instancedMesh ref={pinHullRef} args={[pinHull, pin.hull, cap]} frustumCulled={false} /> : null}
     </group>
   );
 };

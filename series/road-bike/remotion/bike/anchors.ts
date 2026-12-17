@@ -4,6 +4,7 @@ import type { Vec3 } from "../../../../shared/camera";
 import {
   BAR_CLAMP,
   BAR_WIDTH,
+  cogZ,
   BB,
   CRANK_LENGTH,
   FRONT_AXLE,
@@ -16,6 +17,7 @@ import {
   HEAD_T_TOP,
   SADDLE_T,
 } from "./dims";
+import { FRONT_CALIPER } from "./Brakes";
 import { GUIDE_POS, TENSION_POS } from "./driveline";
 import type { GroupId, PartId } from "./parts";
 
@@ -28,7 +30,8 @@ export interface PartAnchor {
   radius: number;
 }
 
-export const PART_ANCHORS: Partial<Record<PartId | GroupId, PartAnchor>> = {
+/** Anchors keyed by part id, group, or a named spot on a part (e.g. jockey_wheels). */
+export const PART_ANCHORS: Partial<Record<PartId | GroupId | "jockey_wheels", PartAnchor>> = {
   chainring_big: { at: w(BB[0], BB[1], Z_CHAIN), radius: 1.08 },
   chainring_small: { at: w(BB[0], BB[1], 38.5), radius: 0.74 },
   cassette: { at: w(REAR_AXLE[0], REAR_AXLE[1], 30), radius: 0.66 },
@@ -39,6 +42,14 @@ export const PART_ANCHORS: Partial<Record<PartId | GroupId, PartAnchor>> = {
   head_tube: { at: w(steerPoint(HEAD_T_TOP - 70)[0], steerPoint(HEAD_T_TOP - 70)[1], 0), radius: 0.7 },
   wheel_front: { at: w(FRONT_AXLE[0], FRONT_AXLE[1], 0), radius: TIRE_R * MM },
   wheel_rear: { at: w(REAR_AXLE[0], REAR_AXLE[1], 0), radius: TIRE_R * MM },
+  hub_rear: { at: w(REAR_AXLE[0], REAR_AXLE[1], 0), radius: 0.34 },
+  hub_front: { at: w(FRONT_AXLE[0], FRONT_AXLE[1], 0), radius: 0.34 },
+  /** A point on the rear wheel's spokes, up and ahead of the hub. */
+  spokes_rear: { at: w(REAR_AXLE[0] + 150 * Math.cos(0.7), REAR_AXLE[1] + 150 * Math.sin(0.7), 0), radius: 0.3 },
+  cog_11: { at: w(REAR_AXLE[0], REAR_AXLE[1], cogZ(0) + 1), radius: 0.3 },
+  cog_30: { at: w(REAR_AXLE[0], REAR_AXLE[1], cogZ(10) + 1), radius: 0.7 },
+  jockey_wheels: { at: w(GUIDE_POS[0], GUIDE_POS[1], Z_CHAIN + 8), radius: 0.3 },
+  brake_front: { at: w(FRONT_CALIPER.pivot[0], FRONT_CALIPER.pivot[1] - 26, 0), radius: 0.45 },
 };
 
 const circle = (cx: number, cy: number, r: number, z: number, n = 20): Vec3[] =>
@@ -63,4 +74,31 @@ export const DRIVETRAIN_POINTS: Vec3[] = [
   w(TENSION_POS[0] - 30, TENSION_POS[1] - 28, Z_CHAIN),
   w(TENSION_POS[0] + 30, TENSION_POS[1] - 28, Z_CHAIN),
   w(GUIDE_POS[0] - 30, GUIDE_POS[1], Z_CHAIN),
+];
+
+/** Rear wheel (tire outline, both sides): subject of the "push in on the rear hub" move. */
+export const REAR_WHEEL_POINTS: Vec3[] = [
+  ...circle(REAR_AXLE[0], REAR_AXLE[1], TIRE_R, 0, 24),
+];
+
+/** Rear hub + cassette + derailleur: the tight macro shots (cassette, derailleur, teaser). */
+export const REAR_HUB_POINTS: Vec3[] = [
+  ...circle(REAR_AXLE[0], REAR_AXLE[1], 120, 0, 16),
+  ...circle(REAR_AXLE[0], REAR_AXLE[1], 120, Z_CHAIN + 10, 16),
+];
+
+/** Cassette + rear derailleur cage (the derailleur close-up). */
+export const CASSETTE_POINTS: Vec3[] = [
+  ...circle(REAR_AXLE[0], REAR_AXLE[1], 72, 0, 16),
+  ...circle(REAR_AXLE[0], REAR_AXLE[1], 72, Z_CHAIN + 12, 16),
+  w(TENSION_POS[0] - 25, TENSION_POS[1] - 30, Z_CHAIN),
+  w(TENSION_POS[0] + 40, TENSION_POS[1] - 30, Z_CHAIN),
+];
+
+/** Front caliper + the front rim above it (brakes close-up). */
+export const FRONT_BRAKE_POINTS: Vec3[] = [
+  w(FRONT_CALIPER.pivot[0] - 120, FRONT_CALIPER.pivot[1] + 40, 60),
+  w(FRONT_CALIPER.pivot[0] + 120, FRONT_CALIPER.pivot[1] + 40, -60),
+  w(FRONT_CALIPER.pivot[0] - 120, FRONT_CALIPER.pivot[1] - 210, 60),
+  w(FRONT_CALIPER.pivot[0] + 120, FRONT_CALIPER.pivot[1] - 210, -60),
 ];

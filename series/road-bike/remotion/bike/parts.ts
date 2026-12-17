@@ -37,17 +37,29 @@ export const PART_TAGS = {
   pedal_right: ["crankset", "drivetrain"],
   pedal_left: ["crankset", "drivetrain"],
   chain: ["drivetrain"],
-  cassette: ["drivetrain"],
+  // cassette cogs, one part each (the "cassette" group is all of them): 11-12-13-14-15-17-19-21-24-27-30
+  cog_11: ["cassette", "drivetrain"],
+  cog_12: ["cassette", "drivetrain"],
+  cog_13: ["cassette", "drivetrain"],
+  cog_14: ["cassette", "drivetrain"],
+  cog_15: ["cassette", "drivetrain"],
+  cog_17: ["cassette", "drivetrain"],
+  cog_19: ["cassette", "drivetrain"],
+  cog_21: ["cassette", "drivetrain"],
+  cog_24: ["cassette", "drivetrain"],
+  cog_27: ["cassette", "drivetrain"],
+  cog_30: ["cassette", "drivetrain"],
   derailleur_rear: ["drivetrain"],
   derailleur_front: ["drivetrain"],
   // brakes
   brake_front: ["brakes"],
   brake_rear: ["brakes"],
-  cables: ["brakes"],
+  cable_brake: ["cables", "brakes"],
+  cable_shift: ["cables", "drivetrain"],
 } as const;
 
 export type PartId = keyof typeof PART_TAGS;
 export const PART_IDS = Object.keys(PART_TAGS) as PartId[];
 /** Groups usable as state / highlight keys. */
-export const GROUPS = ["wheels", "wheel_front", "wheel_rear", "frameset", "frame", "cockpit", "seating", "drivetrain", "crankset", "brakes"] as const;
+export const GROUPS = ["wheels", "wheel_front", "wheel_rear", "frameset", "frame", "cockpit", "seating", "drivetrain", "crankset", "cassette", "brakes", "cables"] as const;
 export type GroupId = (typeof GROUPS)[number];

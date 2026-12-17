@@ -49,6 +49,23 @@ npm run still  -- RoadBike-GhostDemo out/ghost_f90.png --frame=90
 npm run render -- RoadBike-GhostDemo out/ghost_demo.mp4   # REMOTION_CONCURRENCY=2 if the machine is busy
 ```
 
+### Episodes with real narration
+
+An episode composition (e.g. `RoadBike-Ep01`, `series/road-bike/remotion/ep01/`) is driven by the voice pipeline's output
+`out/<series>/<episode>/<lang>/manifest.json` (+ `beats/*.wav`): `calculateMetadata` sets the length, every beat starts when its
+narration starts (`pause_between_beats_ms` from the bible between beats), the Captions use the word timings, and the actions
+inside a beat hang on spoken words (`cueFrame` in `shared/narration.tsx`). Without a manifest it falls back to estimated durations.
+
+```
+npm run render:ep                                   # video -> out/road-bike/ep01-build-a-road-bike/en/ep01_en.mp4 (h264 + AAC)
+npm run render:ep -- --still=600                    # one frame -> out/ep01_stills/ep01_en_f00600.png
+npm run render:ep -- --concurrency=3 --scale=0.5    # anything else is passed on to `remotion render`
+npm run link:narration && npm run studio            # make the narration visible to the Studio
+```
+
+`scripts/render-episode.ts` symlinks the narration folder into `public/narration/<series>/<episode>/<lang>` (git-ignored; the audio is
+never copied or committed) so `staticFile()` can reach it, regenerates the bible/episode JSON, then renders.
+
 A series registers compositions by exporting `compositions` from `series/<slug>/remotion/index.tsx`;
 `src/Root.tsx` picks every series up automatically. Shared building blocks (toon material + outlines, stage,
 spec-tag cards, callouts, captions, gear/chain geometry, the Ghost/Focus/Highlight system) live in `shared/`.

@@ -2,8 +2,8 @@
 // 24 (front) / 28 (rear) 2-cross spokes, silver hub. Parts: tire_*, rim_*, spokes_*, hub_* (see parts.ts).
 import React from "react";
 import * as THREE from "three";
-import { ToonMesh, useBible } from "../../../../shared";
-import { BikePart } from "./BikePart";
+import { Alpha, ToonMesh, useBible, usePartVisual } from "../../../../shared";
+import { BikePart, useWheelMotion } from "./BikePart";
 import { BEAD_R, FRONT_AXLE, FRONT_AXLE_HALF, MM, REAR_AXLE, REAR_AXLE_HALF, RIM_DEPTH, TIRE_R, TIRE_SECTION, Z_CHAIN } from "./dims";
 import { ball, cylZ, lathe, merge, tube, world, type V3 } from "./geom";
 import { useGeometry } from "./hooks";
@@ -25,7 +25,7 @@ const SPEC: Record<WheelSide, WheelSpec> = {
 
 const FLANGE_R = 22;
 const SPOKE_END_R = BEAD_R - RIM_DEPTH + 3;
-const SPOKE_R = 1.9;
+const SPOKE_R = 2.3;
 
 const rimGeometry = (): THREE.BufferGeometry => {
   const inner = BEAD_R - RIM_DEPTH;
@@ -104,13 +104,32 @@ const hubGeometry = (spec: WheelSpec, side: WheelSide): THREE.BufferGeometry => 
 
 const freehubGeometry = (): THREE.BufferGeometry => cylZ(0, 0, 0.5, Z_CHAIN + 5, 16.5, 28);
 
+/** Motion blur: the spokes at several angles across the frame's travel, each a little transparent (a Ghost wheel gets fainter copies: they add up). */
+const SpokesBlur: React.FC<{ geometry: THREE.BufferGeometry; blur: number; color: string }> = ({ geometry, blur, color }) => {
+  const v = usePartVisual();
+  const amount = v.solid >= v.ghost ? 0.42 : 0.15;
+  return (
+    <>
+      {[0, 1, 2, 3].map((j) => (
+        <Alpha key={j} amount={amount}>
+          <group rotation={[0, 0, (j / 3 - 0.5) * Math.min(1.1, Math.abs(blur)) * Math.sign(blur)]}>
+            <ToonMesh geometry={geometry} color={color} outline={false} castShadow={false} />
+          </group>
+        </Alpha>
+      ))}
+    </>
+  );
+};
+
 export interface WheelProps {
   side: WheelSide;
   /** Rotation about the axle in radians (CCW seen from +Z; a wheel rolling forward turns clockwise = negative). */
   angle: number;
+  /** Angle (rad) the wheel turns during one frame. Above ~0.1 the spokes are drawn as a smear (motion blur): otherwise a fast wheel strobes. */
+  blur?: number;
 }
 
-export const Wheel: React.FC<WheelProps> = ({ side, angle }) => {
+export const Wheel: React.FC<WheelProps> = ({ side, angle, blur = 0 }) => {
   const { materials } = useBible();
   const spec = SPEC[side];
   const axle = side === "front" ? FRONT_AXLE : REAR_AXLE;
@@ -121,23 +140,31 @@ export const Wheel: React.FC<WheelProps> = ({ side, angle }) => {
   const hub = useGeometry(() => hubGeometry(spec, side), [side]);
   const freehub = useGeometry(freehubGeometry);
   const id = <T extends string>(base: string) => `${base}_${side}` as T;
+  const mo = useWheelMotion(side);
 
+  // Outer group: where the wheel is (drop-in offset, inflating wheel scaled about its axle). Inner group: the spin.
   return (
-    <group position={[axle[0] * MM, axle[1] * MM, 0]} rotation={[0, 0, angle]}>
-      <BikePart id={id("tire")}>
-        <ToonMesh geometry={tire} color={materials.rubber_black} outline={0.034} />
-      </BikePart>
-      <BikePart id={id("rim")}>
-        <ToonMesh geometry={rim} color={materials.rim} outline={0.034} />
-        <ToonMesh geometry={track} color={materials.brake_track} outline={false} />
-      </BikePart>
-      <BikePart id={id("spokes")}>
-        <ToonMesh geometry={spokes} color={materials.steel_dark} outline={0.012} />
-      </BikePart>
-      <BikePart id={id("hub")}>
-        <ToonMesh geometry={hub} color={materials.alloy_silver} outline={0.016} />
-        {side === "rear" ? <ToonMesh geometry={freehub} color={materials.steel_dark} outline={0.016} /> : null}
-      </BikePart>
+    <group position={[axle[0] * MM + (mo?.dx ?? 0), axle[1] * MM + (mo?.dy ?? 0), mo?.dz ?? 0]} scale={mo?.scale ?? 1}>
+      <group rotation={[0, 0, angle]}>
+        <BikePart id={id("tire")} motion={false}>
+          <ToonMesh geometry={tire} color={materials.rubber_black} outline={0.034} />
+        </BikePart>
+        <BikePart id={id("rim")} motion={false}>
+          <ToonMesh geometry={rim} color={materials.rim} outline={0.034} />
+          <ToonMesh geometry={track} color={materials.brake_track} outline={false} />
+        </BikePart>
+        <BikePart id={id("spokes")} motion={false}>
+          {Math.abs(blur) > 0.09 ? (
+            <SpokesBlur geometry={spokes} blur={blur} color={materials.alloy_silver} />
+          ) : (
+            <ToonMesh geometry={spokes} color={materials.alloy_silver} outline={0.014} />
+          )}
+        </BikePart>
+        <BikePart id={id("hub")} motion={false}>
+          <ToonMesh geometry={hub} color={materials.alloy_silver} outline={0.016} />
+          {side === "rear" ? <ToonMesh geometry={freehub} color={materials.steel_dark} outline={0.016} /> : null}
+        </BikePart>
+      </group>
     </group>
   );
 };

@@ -10,6 +10,8 @@
     "studio": "npm run bible && remotion studio src/index.ts",
     "render": "npm run bible && remotion render src/index.ts",
     "still": "npm run bible && remotion still src/index.ts",
+    "render:ep": "tsx scripts/render-episode.ts",
+    "link:narration": "tsx scripts/render-episode.ts --link-only",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

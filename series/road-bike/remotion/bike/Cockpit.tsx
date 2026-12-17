@@ -4,7 +4,7 @@ import React from "react";
 import * as THREE from "three";
 import { ToonMesh, useBible } from "../../../../shared";
 import { BikePart } from "./BikePart";
-import { BAR_CLAMP, BAR_WIDTH, HEAD_T_BOTTOM, HEAD_T_TOP, SADDLE_T, STEM_T, seatPoint, steerPoint, type P2 } from "./dims";
+import { BAR_CLAMP, BAR_WIDTH, HEAD_T_BOTTOM, HEAD_T_TOP, MM, SADDLE_T, STEM_T, seatPoint, steerPoint, type P2 } from "./dims";
 import { box, cylZ, extrude, merge, roundBox, slot, smooth, smoothShape, sweep, tube, world, type V3 } from "./geom";
 import { useGeometry } from "./hooks";
 
@@ -188,7 +188,17 @@ const seatpostGeometry = () =>
     box([SADDLE_CLAMP[0], SADDLE_CLAMP[1] - 5, 0], [26, 7, 30]),
   ]);
 
-export const Cockpit: React.FC = () => {
+/** Pivot of the brake lever blades (bike frame, mm): where the blade meets the hood. */
+const BLADE_PIVOT: P2 = [BAR_CLAMP[0] + CORNER + 84, BAR_CLAMP[1] - 28];
+/** Blade swing (rad) of a fully pulled lever. */
+const BLADE_PULL = 0.42;
+
+export interface CockpitProps {
+  /** 0..1: how far the brake levers are pulled. */
+  lever?: number;
+}
+
+export const Cockpit: React.FC<CockpitProps> = ({ lever = 0 }) => {
   const { materials } = useBible();
   const headset = useGeometry(headsetGeometry);
   const stem = useGeometry(stemGeometry);
@@ -210,11 +220,19 @@ export const Cockpit: React.FC = () => {
       </BikePart>
       <BikePart id="brake_lever_right">
         <ToonMesh geometry={hoodR} color={materials.rubber_black} />
-        <ToonMesh geometry={bladeR} color={materials.alloy_silver} outline={0.016} />
+        <group position={[BLADE_PIVOT[0] * MM, BLADE_PIVOT[1] * MM, 0]} rotation={[0, 0, -lever * BLADE_PULL]}>
+          <group position={[-BLADE_PIVOT[0] * MM, -BLADE_PIVOT[1] * MM, 0]}>
+            <ToonMesh geometry={bladeR} color={materials.alloy_silver} outline={0.016} />
+          </group>
+        </group>
       </BikePart>
       <BikePart id="brake_lever_left">
         <ToonMesh geometry={hoodL} color={materials.rubber_black} />
-        <ToonMesh geometry={bladeL} color={materials.alloy_silver} outline={0.016} />
+        <group position={[BLADE_PIVOT[0] * MM, BLADE_PIVOT[1] * MM, 0]} rotation={[0, 0, -lever * BLADE_PULL]}>
+          <group position={[-BLADE_PIVOT[0] * MM, -BLADE_PIVOT[1] * MM, 0]}>
+            <ToonMesh geometry={bladeL} color={materials.alloy_silver} outline={0.016} />
+          </group>
+        </group>
       </BikePart>
     </>
   );

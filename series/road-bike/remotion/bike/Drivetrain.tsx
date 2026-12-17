@@ -1,18 +1,23 @@
-// Drivetrain: crankset (50T + 34T chainrings, 172.5 mm cranks, road pedals), 11-speed cassette 11-30, chain on 50x11,
+// Drivetrain: crankset (50T + 34T chainrings, 172.5 mm cranks, road pedals), 11-speed cassette 11-30, chain,
 // rear derailleur (silver body, black cage, two jockey wheels) and front derailleur.
-// Parts: chainring_big, chainring_small, crank_right, crank_left, pedal_right, pedal_left, cassette, chain,
-// derailleur_rear, derailleur_front. All turn at the true ratio: the cog turns 50/11 times per pedal turn.
+// Parts: chainring_big, chainring_small, crank_right, crank_left, pedal_right, pedal_left, cog_11..cog_30 (group "cassette"),
+// chain, derailleur_rear, derailleur_front. All turn at the true ratio of the layout the chain is on (see driveline.ts):
+// 50x11 -> the cog turns 50/11 times per pedal turn.
 import React from "react";
 import * as THREE from "three";
 import {
   Chain,
   Gear,
+  Ghost,
   MM,
   ToonMesh,
   createCrankArmGeometry,
   rootRadiusMm,
+  tipRadiusMm,
   useBible,
+  useFocusLookup,
   wheelAngle,
+  type ChainSlope,
   type GearHoles,
   type GearPockets,
 } from "../../../../shared";
@@ -20,6 +25,7 @@ import { BikePart } from "./BikePart";
 import {
   BB,
   CASSETTE,
+  CHAIN_LINKS,
   CRANK_LENGTH,
   RING_BIG,
   RING_SMALL,
@@ -30,8 +36,9 @@ import {
   seatPoint,
   type P2,
 } from "./dims";
-import { CAGE_ANGLE, CHAIN_PATH, GUIDE_POS, RD, TENSION_POS, W_COG, W_GUIDE, W_RING, W_TENSION } from "./driveline";
-import { box, cylZ, extrude, merge, roundBox, slot, tube, type V3 } from "./geom";
+import { CAGE_ANGLE, DEFAULT_DRIVE, GUIDE_POS, RD, TENSION_POS, getDrive, type Drive, type DriveSpec } from "./driveline";
+import { band, box, cylZ, merge, roundBox, slot, tube, type V3 } from "./geom";
+import { PART_TAGS, type PartId } from "./parts";
 import { useGeometry } from "./hooks";
 
 const ARM_PHASE = Math.PI / 2;
@@ -43,16 +50,22 @@ const BOLT_R = 55;
 /** Right crank angle (rad, from +X, CCW) the clip starts at: 4 o'clock, pedal forward and down. */
 export const CRANK_START = (-48 * Math.PI) / 180;
 
-/** Link coordinate offset so that at turns = 0 the right crank points at CRANK_START. */
-export const U0_START = (() => {
-  const base = CHAIN_PATH.arcStart[W_RING];
-  const phi = CHAIN_PATH.arcPhi0[W_RING];
-  const turns = (phi + ARM_PHASE - CRANK_START) / ((Math.PI * 2) / RING_BIG);
-  return base + (((turns % RING_BIG) + RING_BIG) % RING_BIG);
-})();
+const mod = (a: number, n: number) => ((a % n) + n) % n;
 
-/** Chain advance (link units) after the pedals have turned `pedalTurns` times (one pedal turn moves the chain 50 links). */
-export const chainAdvance = (pedalTurns: number): number => U0_START + pedalTurns * RING_BIG;
+/** Link coordinate offset so that at turns = 0 the right crank points at CRANK_START (for the chain layout `d`). */
+export const u0Start = (d: Drive): number => {
+  const teeth = d.spec.ring;
+  const base = d.path.arcStart[d.ringIdx];
+  const phi = d.path.arcPhi0[d.ringIdx];
+  const turns = (phi + ARM_PHASE - CRANK_START) / ((Math.PI * 2) / teeth);
+  return base + mod(turns, teeth);
+};
+
+/** Chain advance (link units) after the pedals have turned `pedalTurns` times (one pedal turn moves the chain `ring` links). */
+export const chainAdvance = (pedalTurns: number, drive: DriveSpec = DEFAULT_DRIVE): number => {
+  const d = getDrive(drive);
+  return u0Start(d) + pedalTurns * d.spec.ring;
+};
 
 export interface DrivetrainAngles {
   ring: number;
@@ -62,15 +75,16 @@ export interface DrivetrainAngles {
   tension: number;
 }
 
-export const drivetrainAngles = (pedalTurns: number): DrivetrainAngles => {
-  const u0 = chainAdvance(pedalTurns);
-  const ring = wheelAngle(CHAIN_PATH, W_RING, u0);
+export const drivetrainAngles = (pedalTurns: number, drive: DriveSpec = DEFAULT_DRIVE): DrivetrainAngles => {
+  const d = getDrive(drive);
+  const u0 = chainAdvance(pedalTurns, drive);
+  const ring = wheelAngle(d.path, d.ringIdx, u0);
   return {
     ring,
     crank: ring + ARM_PHASE,
-    cog: wheelAngle(CHAIN_PATH, W_COG, u0),
-    guide: wheelAngle(CHAIN_PATH, W_GUIDE, u0),
-    tension: wheelAngle(CHAIN_PATH, W_TENSION, u0),
+    cog: wheelAngle(d.path, d.cogIdx, u0),
+    guide: d.spec.rd ? wheelAngle(d.path, 2, u0) : 0,
+    tension: d.spec.rd ? wheelAngle(d.path, 1, u0) : 0,
   };
 };
 
@@ -163,7 +177,8 @@ const frontDerailleur = () => {
   const zo = Z_CHAIN + 5.2;
   const zi = Z_CHAIN - 6.8;
   const parts: THREE.BufferGeometry[] = [];
-  parts.push(tube([c[0], c[1], 0], [seatPoint(FD_CLAMP_T + 24)[0], seatPoint(FD_CLAMP_T + 24)[1], 0], 19.4, 19.4, 22)); // band clamp
+  // band clamp: a hollow ring around the seat tube (16.5 mm radius), so it reads as a clamp even when the tube is a Ghost
+  parts.push(band([c[0], c[1], 0], [seatPoint(FD_CLAMP_T + 24)[0], seatPoint(FD_CLAMP_T + 24)[1], 0], 16.2, 19.6, 28));
   // arm from the clamp, outward to the cage (two links)
   const top: V3 = [FD_CAGE_X - 4, FD_CAGE_Y_TOP + 4, zo + 0.8];
   parts.push(tube([c[0] - 6, c[1] + 8, 14], [top[0], top[1] + 2, top[2] - 3], 5.2, 5.2, 10));
@@ -180,13 +195,86 @@ const frontDerailleur = () => {
 export interface DrivetrainProps {
   /** Pedal (chainring) turns completed so far; 1.0 = one full revolution. */
   pedalTurns: number;
+  /** Layout the chain is on (default 50x11 through the derailleur). */
+  drive?: DriveSpec;
+  /** Morph the chain (and derailleur cage) towards another layout by `blend` (0..1): shifting gears. */
+  driveTo?: DriveSpec;
+  blend?: number;
+  /** 0..1: how much of the chain exists (links are fed in around the wheels). Default 1. */
+  chainReveal?: number;
+  /** Absolute angle of the cassette (rad), for scenes where the chain does not drive it (e.g. coasting). Default: from the chain. */
+  cogAngle?: number;
+  /** Absolute angle of the chainring/cranks (rad), likewise. Default: from the pedal turns. */
+  ringAngle?: number;
 }
 
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** Clean rim glow ring around the largest highlighted cog (a mesh tint on 11 stacked cogs is just noise). */
+const CassetteGlow: React.FC = () => {
+  const lookup = useFocusLookup();
+  const { highlight } = useBible();
+  let idx = -1;
+  let amount = 0;
+  let pulse = 0;
+  let color: string | undefined;
+  CASSETTE.forEach((teeth, i) => {
+    const id = `cog_${teeth}` as PartId;
+    const v = lookup(id, PART_TAGS[id]);
+    if (v.highlight > 0.001 && v.solid + v.ghost > 0.01 && i >= idx) {
+      idx = i;
+      amount = v.highlight;
+      pulse = v.pulse;
+      color = v.highlightColor;
+    }
+  });
+  const r = tipRadiusMm(idx >= 0 ? CASSETTE[idx] : 11) + 1.2;
+  const coreGeo = useGeometry(() => new THREE.RingGeometry((r - 1.7) * MM, (r + 1.7) * MM, 72), [r]);
+  const haloGeo = useGeometry(() => new THREE.RingGeometry((r + 1.7) * MM, (r + 9) * MM, 72), [r]);
+  const coreMat = React.useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), []);
+  const haloMat = React.useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), []);
+  React.useEffect(
+    () => () => {
+      coreMat.dispose();
+      haloMat.dispose();
+    },
+    [coreMat, haloMat],
+  );
+  if (idx < 0) return null;
+  coreMat.color.set(color ?? highlight.color);
+  haloMat.color.set(color ?? highlight.color);
+  coreMat.opacity = amount * (0.7 + 0.3 * pulse);
+  haloMat.opacity = amount * (0.12 + 0.2 * pulse);
+  return (
+    <group position={[0, 0, (cogZ(idx) + COG_THICK / 2 + 0.3) * MM]}>
+      <mesh geometry={haloGeo} material={haloMat} renderOrder={4} />
+      <mesh geometry={coreGeo} material={coreMat} renderOrder={5} />
+    </group>
+  );
+};
+
 /** Everything in the bike frame (world units, bike origin); place the parent group where the bike stands. */
-export const Drivetrain: React.FC<DrivetrainProps> = ({ pedalTurns }) => {
+export const Drivetrain: React.FC<DrivetrainProps> = ({
+  pedalTurns,
+  drive = DEFAULT_DRIVE,
+  driveTo,
+  blend = 0,
+  chainReveal = 1,
+  cogAngle,
+  ringAngle,
+}) => {
   const { materials } = useBible();
-  const u0 = chainAdvance(pedalTurns);
-  const a = drivetrainAngles(pedalTurns);
+  const A = getDrive(drive);
+  const B = driveTo ? getDrive(driveTo) : undefined;
+  const t = B ? Math.min(1, Math.max(0, blend)) : 0;
+  const cur = B && t > 0.5 ? B : A;
+  const curSpec = cur.spec;
+  const u0A = chainAdvance(pedalTurns, A.spec);
+  const u0B = B ? chainAdvance(pedalTurns, B.spec) : 0;
+  const a = drivetrainAngles(pedalTurns, curSpec);
+  const ring = ringAngle ?? a.ring;
+  const crank = ringAngle !== undefined ? ringAngle + ARM_PHASE : a.crank;
+  const cog = cogAngle ?? a.cog;
 
   const bolts = useGeometry(boltGeometry);
   const crankR = useGeometry(crankArm(57));
@@ -204,35 +292,48 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({ pedalTurns }) => {
   const fd = useGeometry(frontDerailleur);
 
   const crankEnd = (angle: number): P2 => [BB[0] + CRANK_LENGTH * Math.cos(angle), BB[1] + CRANK_LENGTH * Math.sin(angle)];
-  const pr = crankEnd(a.crank);
-  const pl = crankEnd(a.crank + Math.PI);
+  const pr = crankEnd(crank);
+  const pl = crankEnd(crank + Math.PI);
   const bb: [number, number, number] = [BB[0] * MM, BB[1] * MM, 0];
+
+  const slopeOf = (d: Drive): ChainSlope => ({
+    ringZ: (d.ringZ - Z_CHAIN) * MM,
+    cogZ: (d.cogZ - Z_CHAIN) * MM,
+    ringX: BB[0] * MM,
+    cogX: REAR_AXLE[0] * MM,
+  });
+
+  // Rear derailleur: the cage swings about its pivot and the whole derailleur slides across with the cog it follows.
+  const phi = lerp(A.cageAngle, B ? B.cageAngle : A.cageAngle, t);
+  const dz = lerp(A.cogZ, B ? B.cogZ : A.cogZ, t) - Z_CHAIN; // mm, <= 0: towards the spokes
+  const cageRot = phi - CAGE_ANGLE;
+  const pivot: [number, number, number] = [RD.pivot[0] * MM, RD.pivot[1] * MM, 0];
 
   return (
     <>
       <BikePart id="chainring_big">
         <group position={[bb[0], bb[1], Z_CHAIN * MM]}>
-          <Gear teeth={RING_BIG} thicknessMm={RING_THICK} pockets={BIG_POCKETS} holes={BIG_HOLES} color={materials.anodized_black} angle={a.ring} />
+          <Gear teeth={RING_BIG} thicknessMm={RING_THICK} pockets={BIG_POCKETS} holes={BIG_HOLES} color={materials.anodized_black} angle={ring} />
         </group>
         <group position={[bb[0], bb[1], 0]} rotation={[0, 0, 0]}>
-          <ToonMesh geometry={bolts} color={materials.steel_dark} outline={0.012} rotation={[0, 0, a.ring - 0]} />
+          <ToonMesh geometry={bolts} color={materials.steel_dark} outline={0.012} rotation={[0, 0, ring]} />
         </group>
       </BikePart>
       <BikePart id="chainring_small">
         <group position={[bb[0], bb[1], Z_RING_SMALL * MM]}>
-          <Gear teeth={RING_SMALL} thicknessMm={RING_THICK} holes={SMALL_HOLES} color={materials.anodized_black} angle={a.ring} />
+          <Gear teeth={RING_SMALL} thicknessMm={RING_THICK} holes={SMALL_HOLES} color={materials.anodized_black} angle={ring} />
         </group>
       </BikePart>
       <BikePart id="crank_right">
-        <group position={bb} rotation={[0, 0, a.crank]}>
+        <group position={bb} rotation={[0, 0, crank]}>
           <ToonMesh geometry={crankR} color={materials.anodized_black} extrusionAxis="z" />
         </group>
-        <group position={bb} rotation={[0, 0, a.ring]}>
+        <group position={bb} rotation={[0, 0, ring]}>
           <ToonMesh geometry={boss} color={materials.anodized_black} extrusionAxis="z" />
         </group>
       </BikePart>
       <BikePart id="crank_left">
-        <group position={bb} rotation={[0, 0, a.crank + Math.PI]}>
+        <group position={bb} rotation={[0, 0, crank + Math.PI]}>
           <ToonMesh geometry={crankL} color={materials.anodized_black} extrusionAxis="z" />
         </group>
         <group position={bb}>
@@ -252,45 +353,112 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({ pedalTurns }) => {
         </group>
       </BikePart>
 
-      <BikePart id="cassette">
-        <group position={[REAR_AXLE[0] * MM, REAR_AXLE[1] * MM, 0]}>
-          {CASSETTE.map((teeth, i) => (
-            <Gear
-              key={teeth}
-              teeth={teeth}
-              thicknessMm={COG_THICK}
-              pockets={cogPockets(teeth, i)}
-              color={materials.alloy_silver}
-              angle={a.cog}
-              position={[0, 0, cogZ(i) * MM]}
-              outline={0.014}
-            />
-          ))}
-        </group>
-      </BikePart>
+      {CASSETTE.map((teeth, i) => {
+        const id = `cog_${teeth}` as PartId;
+        return (
+          <BikePart key={id} id={id}>
+            <group position={[REAR_AXLE[0] * MM, REAR_AXLE[1] * MM, 0]}>
+              <Gear
+                teeth={teeth}
+                thicknessMm={COG_THICK}
+                pockets={cogPockets(teeth, i)}
+                color={materials.alloy_silver}
+                angle={cog}
+                position={[0, 0, cogZ(i) * MM]}
+                outline={0.014}
+                highlightTint={0}
+                highlightHull={false}
+              />
+            </group>
+          </BikePart>
+        );
+      })}
+      <group position={[REAR_AXLE[0] * MM, REAR_AXLE[1] * MM, 0]}>
+        <CassetteGlow />
+      </group>
 
       <BikePart id="chain">
         <group position={[0, 0, Z_CHAIN * MM]}>
-          <Chain path={CHAIN_PATH} u0={u0} gearThicknessMm={RING_THICK} plateMm={0.9} plateHalfHeightMm={3.6} pinOverMm={0.2} />
+          <Chain
+            path={A.path}
+            u0={u0A}
+            slope={slopeOf(A)}
+            pathB={B?.path}
+            u0B={u0B}
+            slopeB={B ? slopeOf(B) : undefined}
+            blend={t}
+            reveal={chainReveal}
+            capacity={CHAIN_LINKS}
+            gearThicknessMm={RING_THICK}
+            plateMm={0.9}
+            plateHalfHeightMm={3.6}
+            pinOverMm={0.2}
+          />
         </group>
       </BikePart>
 
       <BikePart id="derailleur_rear">
-        <ToonMesh geometry={rdBody} color={materials.alloy_silver} />
-        <ToonMesh geometry={cage} color={materials.anodized_black} extrusionAxis="z" outline={0.016} />
-        <group position={[GUIDE_POS[0] * MM, GUIDE_POS[1] * MM, Z_CHAIN * MM]}>
-          <Gear teeth={11} thicknessMm={JOCKEY_THICK} color={materials.steel_dark} angle={a.guide} outline={0.012} />
+        <group position={[0, 0, dz * MM * 0.4]}>
+          <ToonMesh geometry={rdBody} color={materials.alloy_silver} />
         </group>
-        <group position={[TENSION_POS[0] * MM, TENSION_POS[1] * MM, Z_CHAIN * MM]}>
-          <Gear teeth={11} thicknessMm={JOCKEY_THICK} color={materials.steel_dark} angle={a.tension} outline={0.012} />
+        <group position={[0, 0, dz * MM]}>
+          <group position={pivot} rotation={[0, 0, cageRot]}>
+            <group position={[-pivot[0], -pivot[1], 0]}>
+              <ToonMesh geometry={cage} color={materials.anodized_black} extrusionAxis="z" outline={0.016} />
+              <group position={[GUIDE_POS[0] * MM, GUIDE_POS[1] * MM, Z_CHAIN * MM]}>
+                <Gear teeth={11} thicknessMm={JOCKEY_THICK} color={materials.steel_dark} angle={a.guide - cageRot} outline={0.012} />
+              </group>
+              <group position={[TENSION_POS[0] * MM, TENSION_POS[1] * MM, Z_CHAIN * MM]}>
+                <Gear teeth={11} thicknessMm={JOCKEY_THICK} color={materials.steel_dark} angle={a.tension - cageRot} outline={0.012} />
+              </group>
+              <ToonMesh geometry={hubG} color={materials.alloy_silver} outline={0.012} />
+              <ToonMesh geometry={hubT} color={materials.alloy_silver} outline={0.012} />
+            </group>
+          </group>
         </group>
-        <ToonMesh geometry={hubG} color={materials.alloy_silver} outline={0.012} />
-        <ToonMesh geometry={hubT} color={materials.alloy_silver} outline={0.012} />
       </BikePart>
 
       <BikePart id="derailleur_front">
         <ToonMesh geometry={fd} color={materials.alloy_silver} />
       </BikePart>
     </>
+  );
+};
+
+/**
+ * Two cranks with pedals on a hub, drawn as a Ghost (the first bikes had the pedals right on the front wheel).
+ * `appear` fades it in; the pedals stay level like real pedals.
+ */
+export const PennyCranks: React.FC<{ position: [number, number, number]; angle: number; appear: number }> = ({ position, angle, appear }) => {
+  const { materials } = useBible();
+  const crankR = useGeometry(crankArm(57));
+  const crankL = useGeometry(crankArm(-67));
+  const axleR = useGeometry(pedalAxle(1));
+  const axleL = useGeometry(pedalAxle(-1));
+  const bodyR = useGeometry(pedalBody(1));
+  const bodyL = useGeometry(pedalBody(-1));
+  const end = (ang: number): [number, number] => [CRANK_LENGTH * Math.cos(ang) * MM, CRANK_LENGTH * Math.sin(ang) * MM];
+  const pr = end(angle);
+  const pl = end(angle + Math.PI);
+  if (appear <= 0.001) return null;
+  return (
+    <Ghost amount={1} appear={appear} opacity={0.34}>
+      <group position={position}>
+        <group rotation={[0, 0, angle]}>
+          <ToonMesh geometry={crankR} color={materials.anodized_black} extrusionAxis="z" castShadow={false} />
+        </group>
+        <group rotation={[0, 0, angle + Math.PI]}>
+          <ToonMesh geometry={crankL} color={materials.anodized_black} extrusionAxis="z" castShadow={false} />
+        </group>
+        <group position={[pr[0], pr[1], 0]}>
+          <ToonMesh geometry={axleR} color={materials.alloy_silver} outline={0.014} castShadow={false} />
+          <ToonMesh geometry={bodyR} color={materials.rubber_black} castShadow={false} />
+        </group>
+        <group position={[pl[0], pl[1], 0]}>
+          <ToonMesh geometry={axleL} color={materials.alloy_silver} outline={0.014} castShadow={false} />
+          <ToonMesh geometry={bodyL} color={materials.rubber_black} castShadow={false} />
+        </group>
+      </group>
+    </Ghost>
   );
 };

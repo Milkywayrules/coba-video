@@ -45,8 +45,8 @@ palette:                     # our own identity: night road, not the reference v
 materials:                   # real-world colors of the reference bike (toon-shaded, but true to life)
   frame_paint: "#E9E6DF"     # pearl white frame + fork (reads clearly on navy, realistic)
   frame_decal: "#2B2F35"     # thin dark pinstripe on the down tube; plain shapes, no text/logos
-  alloy_silver: "#B8BEC6"    # cassette, chain outer plates, derailleur body, brake calipers, hub, seatpost
-  steel_dark: "#6B737C"      # chain inner plates, bolts, spokes, cables
+  alloy_silver: "#B8BEC6"    # cassette, chain outer plates, derailleur body, brake calipers, hub, seatpost, spokes (stainless: >= 3:1 on the backdrop)
+  steel_dark: "#6B737C"      # chain inner plates, bolts, cables
   anodized_black: "#2B2F35"  # chainrings, crank arms, stem, handlebar, derailleur cage
   rubber_black: "#24272C"    # tires, pedals, brake pads, hoods
   saddle_black: "#202328"

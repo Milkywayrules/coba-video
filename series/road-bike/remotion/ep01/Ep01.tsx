@@ -1,0 +1,198 @@
+// RoadBike-Ep01: "Build a Road Bike From Zero", episode 1 of the road-bike series, in English.
+//
+// Everything is driven by the narration: `calculateMetadata` reads the TTS manifest (out/road-bike/<episode>/<lang>/manifest.json),
+// so every beat starts when its narration starts and the composition is as long as the voice (+1 s tail). The visuals of a beat
+// hang on the spoken words (ep01/choreo.ts). Without a manifest the durations are estimated from the script and the captions get
+// fake word timings (the episode still renders, silently).
+//
+// Render: `npm run render:ep` (scripts/render-episode.ts: links the narration into a Remotion public dir, then renders).
+import React, { useMemo } from "react";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
+import {
+  BibleProvider,
+  Callout,
+  Captions,
+  FloorGrid,
+  NarrationAudio,
+  Scene3D,
+  SpecTagCard,
+  Stage,
+  buildTiming,
+  loadBible,
+  loadManifest,
+  projectToScreen,
+  projectedRadius,
+  type CaptionWord,
+  type EpisodeTiming,
+  type Vec3,
+} from "../../../../shared";
+import bibleJson from "../bible.generated.json";
+import { Bike, DIMS, PART_ANCHORS } from "../bike";
+import { BIKE_X, HINGE_X, FPS, RULER_Z, buildChoreo, type Choreo } from "./choreo";
+import { beatScript, cardText, episode } from "./episode";
+import { DotsGrid } from "./overlays";
+import { Ruler, RatchetSilhouette, Sparks } from "./props3d";
+
+const bible = loadBible(bibleJson, "series/road-bike/remotion/bible.generated.json");
+
+export const EP01_FPS = FPS;
+export const EP01_ID = "RoadBike-Ep01";
+/** Narration folder inside the Remotion public dir (see scripts/render-episode.ts). */
+export const EP01_NARRATION_DIR = "narration/road-bike/ep01-build-a-road-bike/en";
+/** Seconds of last frame after the last word. */
+const TAIL_S = 1.0;
+
+export type Ep01Props = {
+  /** Folder (inside the public dir) with manifest.json and beats/*.wav. */
+  narrationDir: string;
+  /** Resolved by calculateMetadata from the manifest. Absent = estimated from the script. */
+  timing?: EpisodeTiming;
+  /** Debug: flat unique color per part id, no overlays (scripts/part-ids.ts). */
+  idPass?: boolean;
+};
+
+const pauseMs = (): number => {
+  const v = (bible.voice as Record<string, unknown> | undefined)?.pause_between_beats_ms;
+  return typeof v === "number" ? v : 120;
+};
+
+const timingFor = (manifest: Awaited<ReturnType<typeof loadManifest>>): EpisodeTiming =>
+  buildTiming({ script: beatScript("en"), manifest, fps: EP01_FPS, pauseMs: pauseMs(), tailS: TAIL_S });
+
+export const ep01Metadata: CalculateMetadataFunction<Ep01Props> = async ({ props }) => {
+  const manifest = await loadManifest(props.narrationDir);
+  const timing = timingFor(manifest);
+  return { durationInFrames: timing.totalFrames, props: { ...props, timing } };
+};
+
+// ---- derived data ----------------------------------------------------------------------------------------------------
+const cardsByBeat = Object.fromEntries(
+  episode.beats.map((b) => [b.id, (b.cards ?? []).map((c) => ({ type: c.type, text: cardText(c.text.en) }))]),
+);
+const calloutsByBeat = Object.fromEntries(
+  episode.beats.map((b) => [b.id, Object.fromEntries((b.callouts ?? []).map((c) => [c.part, cardText(c.text.en)]))]),
+);
+
+const choreoCache = new Map<string, Choreo>();
+const choreoFor = (timing: EpisodeTiming): Choreo => {
+  const key = `${timing.totalFrames}:${timing.beats.map((b) => b.startFrame).join(",")}:${timing.beats.map((b) => b.words.length).join(",")}`;
+  let c = choreoCache.get(key);
+  if (!c) {
+    c = buildChoreo({ timing, bible, cards: cardsByBeat, callouts: calloutsByBeat });
+    choreoCache.set(key, c);
+  }
+  return c;
+};
+
+const ROAD_X0 = -140;
+const ROAD_X1 = 60;
+const ROAD_DEPTH = 7;
+// Square corners: the two road pieces of the hill meet at the hinge and must not show a notch.
+const STAGE = { depth: ROAD_DEPTH, dashLength: 6, dashGap: 4.5, dashWidth: 0.45, cornerRadius: 0.02 } as const;
+const GRID_Y = -0.402;
+
+export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, idPass = false }) => {
+  const frame = useCurrentFrame();
+  const { width, height } = useVideoConfig();
+  const timing = useMemo(() => timingProp ?? timingFor(null), [timingProp]);
+  const ch = choreoFor(timing);
+  const words: CaptionWord[] = useMemo(() => timing.beats.flatMap((b) => b.words), [timing]);
+
+  const f = frame;
+  const st = ch.frame(f);
+  const pose = ch.camera(f, width, height);
+
+  const anchorPx = (key: string) => {
+    if (key === "ruler_end") {
+      const r = st.ruler;
+      const x = r ? (r.x0 + r.x1) / 2 : 0;
+      const at: Vec3 = [x, 0.2, RULER_Z];
+      return { screen: projectToScreen(at, pose, width, height), radius: 26 };
+    }
+    const a = PART_ANCHORS[key as keyof typeof PART_ANCHORS];
+    if (!a) return { screen: [width / 2, height * 0.45] as [number, number], radius: 22 };
+    const at = ch.toWorld(a.at, f);
+    return { screen: projectToScreen(at, pose, width, height), radius: Math.max(14, projectedRadius(at, a.radius, pose, width, height)) };
+  };
+
+  const rampTilt = st.tilt;
+  const split = rampTilt > 0.0001;
+  const scrollX = -st.scroll;
+  const rearHub = ch.toWorld([DIMS.REAR_AXLE[0] * DIMS.MM, DIMS.REAR_AXLE[1] * DIMS.MM, 0], f);
+
+  return (
+    <BibleProvider bible={bible}>
+      <AbsoluteFill style={{ background: bible.palette.background }}>
+        <Scene3D width={width} height={height} pose={pose} shadowExtent={16}>
+          {/* the road: one slab, or (on the hill) the flat part + a ramp that tilts about the hinge */}
+          <FloorGrid y={GRID_Y} />
+          {split ? (
+            <>
+              <Stage {...STAGE} xMin={ROAD_X0} xMax={HINGE_X} grid={false} scrollX={scrollX} />
+              <group position={[HINGE_X, 0, 0]} rotation={[0, 0, rampTilt]}>
+                <group position={[-HINGE_X, 0, 0]}>
+                  <Stage {...STAGE} xMin={HINGE_X} xMax={ROAD_X1} grid={false} scrollX={scrollX} />
+                  <BikeGroup ch={ch} f={f} st={st} idPass={idPass} />
+                </group>
+              </group>
+            </>
+          ) : (
+            <>
+              <Stage {...STAGE} xMin={ROAD_X0} xMax={ROAD_X1} grid={false} scrollX={scrollX} />
+              <BikeGroup ch={ch} f={f} st={st} idPass={idPass} />
+            </>
+          )}
+          {st.ruler ? <Ruler x0={st.ruler.x0} x1={st.ruler.x1} z={RULER_Z} /> : null}
+          {st.sparkT > 0 ? <Sparks t={st.sparkT} position={ch.toWorld(PART_ANCHORS.brake_front!.at, f).map((v, i) => (i === 1 ? v - 1.1 : v)) as Vec3} /> : null}
+          {st.ratchet ? (
+            <group position={[rearHub[0], rearHub[1], DIMS.cogZ(0) * DIMS.MM + 1.2]}>
+              <RatchetSilhouette appear={st.ratchet.appear} angle={st.ratchet.angle} pulse={st.ratchet.pulse} />
+            </group>
+          ) : null}
+        </Scene3D>
+
+        {idPass ? null : (
+          <>
+            {ch.cards.map((c, i) => (
+              <SpecTagCard key={i} variant={c.variant} text={c.text} startFrame={c.start} endFrame={c.end} />
+            ))}
+            {ch.callouts.map((c, i) => {
+              if (f < c.start || f > c.end + 8) return null;
+              const a = anchorPx(c.anchor);
+              return <Callout key={i} anchor={a.screen} offset={c.offset} label={c.label} markerRadius={a.radius} startFrame={c.start} endFrame={c.end} />;
+            })}
+            <DotsGrid from={ch.dots.from} to={ch.dots.to} top={0.255} endFrame={ch.dots.end} />
+            <Captions words={words} />
+            <NarrationAudio timing={timing} narrationDir={narrationDir} />
+          </>
+        )}
+      </AbsoluteFill>
+    </BibleProvider>
+  );
+};
+
+const BikeGroup: React.FC<{ ch: Choreo; f: number; st: ReturnType<Choreo["frame"]>; idPass: boolean }> = ({ ch, st, idPass }) => (
+  <group position={[BIKE_X, 0, 0]} rotation={[0, 0, st.wobble]}>
+    <Bike
+      pedalTurns={st.pedalTurns}
+      timeline={ch.focus}
+      placeholders={ch.placeholders}
+      highlight={ch.highlights}
+      idPass={idPass}
+      rollAngle={st.rollAngle}
+      frontRollAngle={st.frontRollAngle}
+      cogAngle={st.cogAngle}
+      ringAngle={st.ringAngle}
+      wheelBlur={st.wheelBlur}
+      frontWheelBlur={st.frontWheelBlur}
+      drive={st.drive}
+      driveTo={st.driveTo}
+      blend={st.blend}
+      chainReveal={st.chainReveal}
+      motion={st.motion}
+      squeeze={st.squeeze}
+      lever={st.lever}
+      pennyCranks={st.penny}
+    />
+  </group>
+);

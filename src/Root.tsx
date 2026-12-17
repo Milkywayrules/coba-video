@@ -23,6 +23,7 @@ export const Root: React.FC = () => (
         fps={c.fps}
         durationInFrames={c.durationInFrames}
         defaultProps={c.defaultProps}
+        calculateMetadata={c.calculateMetadata}
       />
     ))}
   </>

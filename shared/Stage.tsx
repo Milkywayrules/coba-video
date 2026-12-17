@@ -35,10 +35,11 @@ uniform float uCell;
 uniform float uHalfWidth;
 uniform float uFadeStart;
 uniform float uFadeEnd;
+uniform vec2 uScroll;
 varying vec2 vXZ;
 void main() {
-  vec2 p = vXZ / uCell;
-  vec2 d = abs(fract(p - 0.5) - 0.5) * uCell;          // world distance to nearest grid line
+  vec2 p = (vXZ - uScroll) / uCell;
+  vec2 d = abs(fract(p - 0.5) - 0.5) * uCell;          // world distance to nearest grid line (the pattern moves with uScroll)
   vec2 aa = fwidth(vXZ) * 0.75;
   vec2 l = 1.0 - smoothstep(uHalfWidth - aa, uHalfWidth + aa, d);
   float line = max(l.x, l.y);
@@ -55,9 +56,11 @@ export interface FloorGridProps {
   halfWidth?: number;
   fadeStart?: number;
   fadeEnd?: number;
+  /** Moves the grid pattern along X (world units) without moving the fade: a treadmill floor for "the bike rolls" shots. */
+  scrollX?: number;
 }
 
-export const FloorGrid: React.FC<FloorGridProps> = ({ y, cell = 2, halfWidth = 0.02, fadeStart = 10, fadeEnd = 34 }) => {
+export const FloorGrid: React.FC<FloorGridProps> = ({ y, cell = 2, halfWidth = 0.02, fadeStart = 10, fadeEnd = 34, scrollX = 0 }) => {
   const { background, grid } = usePalette();
   const material = useMemo(
     () =>
@@ -71,10 +74,12 @@ export const FloorGrid: React.FC<FloorGridProps> = ({ y, cell = 2, halfWidth = 0
           uHalfWidth: { value: halfWidth },
           uFadeStart: { value: fadeStart },
           uFadeEnd: { value: fadeEnd },
+          uScroll: { value: new THREE.Vector2(0, 0) },
         },
       }),
     [background, grid, cell, halfWidth, fadeStart, fadeEnd],
   );
+  material.uniforms.uScroll.value.set(scrollX, 0);
   useEffect(() => () => material.dispose(), [material]);
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} material={material} receiveShadow={false}>
@@ -93,6 +98,13 @@ export interface StageProps {
   dashLength?: number;
   dashGap?: number;
   dashWidth?: number;
+  /** Slab X extent (world units). Default: centred, `width` long. A road split in two (flat + ramp) uses one Stage per piece. */
+  xMin?: number;
+  xMax?: number;
+  /** Draw the floor grid under the slab (default true; false for the second piece of a split road). */
+  grid?: boolean;
+  /** Treadmill: the road dashes and the floor grid slide this far along X (world units), so a rolling bike can stay put. */
+  scrollX?: number;
 }
 
 /** Slab top is at y = 0. Floor grid sits just under the slab bottom. */
@@ -104,31 +116,46 @@ export const Stage: React.FC<StageProps> = ({
   dashLength = 0.9,
   dashGap = 0.6,
   dashWidth = 0.14,
+  xMin,
+  xMax,
+  grid = true,
+  scrollX = 0,
 }) => {
   const palette = usePalette();
+  const x0 = xMin ?? -width / 2;
+  const x1 = xMax ?? width / 2;
+  const length = x1 - x0;
   const slabGeo = useMemo(() => {
-    const g = new THREE.ExtrudeGeometry(roundedRect(width, depth, cornerRadius), { depth: thickness, bevelEnabled: false, curveSegments: 10 });
+    const g = new THREE.ExtrudeGeometry(roundedRect(length, depth, cornerRadius), { depth: thickness, bevelEnabled: false, curveSegments: 10 });
     g.rotateX(-Math.PI / 2); // shape XY -> XZ, extrusion up (+Y)
     g.translate(0, -thickness, 0);
     return g;
-  }, [width, depth, thickness, cornerRadius]);
+  }, [length, depth, thickness, cornerRadius]);
   const dashGeo = useMemo(() => new THREE.BoxGeometry(dashLength, 0.012, dashWidth), [dashLength, dashWidth]);
   useEffect(() => () => slabGeo.dispose(), [slabGeo]);
   useEffect(() => () => dashGeo.dispose(), [dashGeo]);
 
-  const dashes = useMemo(() => {
-    const pitch = dashLength + dashGap;
-    const n = Math.floor((width - 0.8) / pitch);
-    const x0 = -((n - 1) * pitch) / 2;
-    return Array.from({ length: n }, (_, i) => x0 + i * pitch);
-  }, [width, dashLength, dashGap]);
+  // Dashes sit on a fixed lattice (centres at k * pitch + scroll) so two road pieces line up, and slide with `scrollX`.
+  // Dashes crossing an end of the slab are clipped to it (a road split in two pieces keeps its dashes while they roll over the join).
+  const pitch = dashLength + dashGap;
+  const first = Math.floor((x0 - dashLength / 2 - scrollX) / pitch);
+  const last = Math.ceil((x1 + dashLength / 2 - scrollX) / pitch);
+  const dashes: { k: number; x: number; len: number }[] = [];
+  for (let k = first; k <= last; k++) {
+    const c = k * pitch + scrollX;
+    const a = Math.max(x0 + 0.3, c - dashLength / 2);
+    const b = Math.min(x1 - 0.3, c + dashLength / 2);
+    if (b - a > 0.02) dashes.push({ k, x: (a + b) / 2, len: b - a });
+  }
 
   return (
     <group>
-      <FloorGrid y={-thickness - 0.002} />
-      <ToonMesh geometry={slabGeo} color={palette.stage} outline={0.04} extrusionAxis="y" castShadow={false} rimLight={false} />
-      {dashes.map((x) => (
-        <mesh key={x} geometry={dashGeo} position={[x, 0.006, 0]}>
+      {grid ? <FloorGrid y={-thickness - 0.002} scrollX={scrollX} /> : null}
+      <group position={[(x0 + x1) / 2, 0, 0]}>
+        <ToonMesh geometry={slabGeo} color={palette.stage} outline={0.04} extrusionAxis="y" castShadow={false} rimLight={false} />
+      </group>
+      {dashes.map(({ k, x, len }) => (
+        <mesh key={k} geometry={dashGeo} position={[x, 0.006, 0]} scale={[len / dashLength, 1, 1]}>
           <meshBasicMaterial color={palette.stage_line} />
         </mesh>
       ))}
