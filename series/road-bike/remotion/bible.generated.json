@@ -125,6 +125,10 @@
     "opacity_near": 0.1,
     "distance_near": 14,
     "distance_far": 70,
+    "near_fade": [
+      6,
+      10
+    ],
     "thin_floor": 0.18,
     "edge_opacity": 0.38,
     "fade_s": 1.2,

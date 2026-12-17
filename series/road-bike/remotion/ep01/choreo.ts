@@ -633,19 +633,22 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
 
   // penny-farthing gag
   const pushS = rel("problem-push", 0);
+  // The giant wheel pops back to normal BEFORE the chain beat starts (done 0.2 s ahead); its roll (and with it the spoke blur) is one
+  // smooth in-out ease that comes to rest at the chain beat's start, a whole number of turns so the hand-over to the normal wheel is seamless.
+  const pennyPopEnd = B("chain").startFrame - sec(0.2);
+  const pennyPopStart = pennyPopEnd - sec(0.4);
+  const pennyStop = B("chain").startFrame;
   const frontTurns: Key[] = [
     [c.pushOne - sec(0.1), 0],
-    [c.pushOne + sec(1.5), 1, "inout"],
-    [end("problem-push") + sec(1.0), 1.5, "linear"],
+    [pennyStop, 3, "inout"],
   ];
   const wheelScale = (f: number): number => {
     const grow = c.pushBuild - sec(0.05);
-    const growEnd = end("problem-push") + sec(0.25);
-    const pop = end("chain") * 0 + B("chain").startFrame + sec(0.5);
+    const growEnd = Math.min(end("problem-push") + sec(0.25), pennyPopStart - sec(0.2));
     if (f < grow) return 1;
     if (f < growEnd) return lerp(1, 2.15, ease("outback", prog(f, grow, growEnd)));
-    if (f < pop) return 2.15;
-    return lerp(2.15, 1, ease("outback", prog(f, pop, pop + sec(0.3))) ) < 1 ? 1 : lerp(2.15, 1, ease("inout", prog(f, pop, pop + sec(0.3))));
+    if (f < pennyPopStart) return 2.15;
+    return lerp(2.15, 1, ease("inout", prog(f, pennyPopStart, pennyPopEnd)));
   };
 
   // hill: the ramp rises ahead of the bike while the bike rolls up to it; it flattens again at the end of the cassette beat
@@ -730,9 +733,9 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     const s = wheelScale(f);
     if (s !== 1) motion["wheel_front"] = { dy: TIRE_R_U * (s - 1), scale: s };
 
-    const inPush = f >= pushS && f < B("chain").startFrame + sec(0.5);
+    const inPush = f >= pushS && f <= pennyStop + 1;
     const frontRoll = inPush ? -2 * Math.PI * track(frontTurns, f) : undefined;
-    const pennyAppear = clamp01(prog(f, c.pushPedals, c.pushPedals + sec(0.5))) * (f < B("chain").startFrame + sec(0.45) ? 1 : 0);
+    const pennyAppear = clamp01(prog(f, c.pushPedals, c.pushPedals + sec(0.5))) * (1 - ease("inout", prog(f, pennyPopStart, pennyPopEnd)));
 
     const chainReveal = f < c.chainBack ? 0 : f < c.chainBack + sec(1.0) ? ease("out", prog(f, c.chainBack, c.chainBack + sec(1.0))) : 1;
 
@@ -812,6 +815,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     fill?: number;
     /** Fraction of the frame height the subject box starts at (the stage zone's top is 0.24); default: the bible stage zone. */
     top?: number;
+    /** Zoom (distance) interpolates geometrically from the previous shot, so a long pull-back reads as constant-speed instead of "nothing, nothing, jump". */
+    logZoom?: boolean;
   }
   const bikeShot = (pts: Vec3[]) => (f: number): Vec3[] => pts.map((p) => toWorld(p, f));
   const wheelCircle = (f: number): Vec3[] => {
@@ -886,7 +891,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     { at: rel("brakes", 0.9), move: 1.1, pts: bikeShot(FRONT_HALF), az: 28, el: 10, fill: 0.95 },
     { at: c.brSqueeze - sec(0.1), move: 1.0, pts: bikeShot(CALIPER_ZONE), az: 80, el: 10, fill: 0.95 },
     // payoff: pull back from the caliper (it starts at the end of the brakes beat) to the whole bike, then a little further as it rolls off
-    { at: rel("payoff", 1.2), move: 1.8, pts: bikeShot(BIKE_POINTS), az: -18, el: 12, fill: 0.9 },
+    { at: rel("payoff", 1.3), move: 2.2, pts: bikeShot(BIKE_POINTS), az: -18, el: 12, fill: 0.9, logZoom: true },
     { at: end("payoff") - sec(0.1), move: 1.3, pts: bikeShot(BIKE_POINTS), az: -12, el: 12, fill: 0.7 },
     // teaser: the rear hub dead centre in the stage zone, then a slow push-in to the end
     // the camera keeps the floating ratchet ring in frame, then settles on the hub as the ring lands
@@ -908,7 +913,17 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     let orbit = orbitOf(cur, f, width, height);
     if (k > 0) {
       const t = prog(f, cur.at - sec(cur.move), cur.at);
-      if (t < 1) orbit = lerpOrbit(orbitOf(shots[k - 1], f, width, height), orbit, ease("inout", t));
+      if (t < 1) {
+        const a = orbitOf(shots[k - 1], f, width, height);
+        const e = ease("inout", t);
+        const lin = lerpOrbit(a, orbit, e);
+        if (cur.logZoom) {
+          // distance geometric; the look-at point travels in proportion to the on-screen zoom (1/distance), azimuth/elevation stay eased-linear
+          const d = a.distance * Math.pow(orbit.distance / a.distance, e);
+          const w = Math.abs(1 / orbit.distance - 1 / a.distance) < 1e-9 ? e : (1 / d - 1 / a.distance) / (1 / orbit.distance - 1 / a.distance);
+          orbit = { ...lin, distance: d, target: [0, 1, 2].map((i) => a.target[i] + (orbit.target[i] - a.target[i]) * w) as [number, number, number] };
+        } else orbit = lin;
+      }
     }
     return orbitPose(orbit);
   };

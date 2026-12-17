@@ -98,6 +98,7 @@ ghost:                       # the series' signature: see docs/GLOSSARY.md (Ghos
   opacity_near: 0.10         # body opacity when the camera is close (macro shots): a close ghost needs a bit more to read
   distance_near: 14          # camera distance (world units, 1 = 100 mm) at and below which opacity_near applies (the cassette / hub close-ups)
   distance_far: 70           # camera distance at and above which opacity_far applies (whole-bike shots)
+  near_fade: [6, 10]         # near-camera fade, world units from the lens: ghost body + edges are invisible at <= 6 and fully visible at >= 10 (per pixel); the brakes close-up (camera ~12 away) otherwise fills with huge white ghost tubes
   thin_floor: 0.18           # thin parts (spokes, cables) never drop below this body opacity in the ghost state: they stay a visible hairline
   edge_opacity: 0.38         # fresnel: opacity at the silhouette edges so the bike stays readable
   fade_s: 1.2                # Ghost fade duration

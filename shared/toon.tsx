@@ -157,6 +157,8 @@ export const GHOST_VIEWPORT: Uniform<THREE.Vector2> = { value: new THREE.Vector2
 export const CAMERA_DISTANCE: Uniform<number> = { value: 40 };
 /** Distance-based ghost body opacity: x = opacity at distance_far (far), y = opacity at distance_near (near), z = distance_near, w = distance_far. Scene3D keeps it in sync with the bible. */
 export const GHOST_OPACITY: Uniform<THREE.Vector4> = { value: new THREE.Vector4(0.1, 0.1, 14, 70) };
+/** Near-camera ghost fade (bible ghost.near_fade): x = view distance (world units) at and below which ghost body+edges are invisible, y = distance at and above which they are fully visible. Scene3D keeps it in sync. */
+export const GHOST_NEAR_FADE: Uniform<THREE.Vector2> = { value: new THREE.Vector2(0, 0.001) };
 /** Soft edge width of the ghost window, as a fraction of the viewport. */
 const GHOST_WINDOW_FEATHER = 0.04;
 
@@ -167,6 +169,7 @@ interface FocusUniforms {
   uGhostFloor: Uniform<number>;
   uGhostOp: Uniform<THREE.Vector4>;
   uCamDist: Uniform<number>;
+  uNearFade: Uniform<THREE.Vector2>;
   uGhostEdge: Uniform<number>;
   uGhostColor: Uniform<THREE.Color>;
   uRimColor: Uniform<THREE.Color>;
@@ -190,6 +193,7 @@ uniform float uGhostOpacity;
 uniform float uGhostFloor;
 uniform vec4 uGhostOp;
 uniform float uCamDist;
+uniform vec2 uNearFade;
 uniform float uGhostEdge;
 uniform vec3 uGhostColor;
 uniform vec3 uRimColor;
@@ -254,7 +258,9 @@ const FRAGMENT_MAIN = /* glsl */ `
   float ghostA = mix( gBody, max( uGhostEdge, uGhostFloor ), edgeT );
   vec3 ghostRGB = mix( uGhostColor, vec3( 1.0 ), 0.45 * edgeT );
   float aSolid = uSolid;
-  float aGhost = uGhost * ghostA * ghostMask( uGhostWin, uViewport );
+  // near-camera fade: ghost parts close to the lens (view distance < near_fade) vanish; and a ghost layer leaving (uSolid -> 1) goes out faster than linearly
+  float nearK = smoothstep( uNearFade.x, uNearFade.y, length( vViewPosition ) );
+  float aGhost = uGhost * ghostA * ghostMask( uGhostWin, uViewport ) * nearK * ( 1.0 - uSolid );
   float aTot = aSolid + aGhost;
   vec3 rgb = ( solidRGB * aSolid + ghostRGB * aGhost ) / max( aTot, 1e-4 );
   gl_FragColor = vec4( rgb, clamp( aTot, 0.0, 1.0 ) );
@@ -302,6 +308,7 @@ const makeBodyMaterial = (color: string, bible: Bible): { material: THREE.MeshTo
     uGhostFloor: { value: 0 },
     uGhostOp: GHOST_OPACITY,
     uCamDist: CAMERA_DISTANCE,
+    uNearFade: GHOST_NEAR_FADE,
     uGhostEdge: { value: bible.ghost.edge_opacity },
     uGhostColor: { value: p.ghost },
     uRimColor: { value: p.rim },
@@ -323,7 +330,7 @@ const makeBodyMaterial = (color: string, bible: Bible): { material: THREE.MeshTo
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = shader.fragmentShader.replace("void main() {", `${UNIFORM_DECLS}\n${GHOST_MASK_FN}\nvoid main() {`).replace("#include <opaque_fragment>", FRAGMENT_MAIN);
   };
-  material.customProgramCacheKey = () => "focus-toon-v4";
+  material.customProgramCacheKey = () => "focus-toon-v5";
   return { material, uniforms };
 };
 
@@ -343,11 +350,15 @@ const makeHullMaterial = (color: THREE.ColorRepresentation): THREE.MeshBasicMate
     shader.uniforms.uGhostWin = GHOST_WINDOW;
     shader.uniforms.uViewport = GHOST_VIEWPORT;
     shader.uniforms.uGhostShare = uGhostShare;
+    shader.uniforms.uNearFade = GHOST_NEAR_FADE;
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying float vHullDist;\nvoid main() {")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvHullDist = length( mvPosition.xyz );");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `uniform vec4 uGhostWin;\nuniform vec2 uViewport;\nuniform float uGhostShare;\n${GHOST_MASK_FN}\nvoid main() {`)
-      .replace("#include <opaque_fragment>", "gl_FragColor = vec4( outgoingLight, diffuseColor.a * mix( 1.0, ghostMask( uGhostWin, uViewport ), uGhostShare ) );");
+      .replace("void main() {", `uniform vec4 uGhostWin;\nuniform vec2 uViewport;\nuniform float uGhostShare;\nuniform vec2 uNearFade;\nvarying float vHullDist;\n${GHOST_MASK_FN}\nvoid main() {`)
+      .replace("#include <opaque_fragment>", "gl_FragColor = vec4( outgoingLight, diffuseColor.a * mix( 1.0, ghostMask( uGhostWin, uViewport ) * smoothstep( uNearFade.x, uNearFade.y, vHullDist ), uGhostShare ) );");
   };
-  material.customProgramCacheKey = () => "focus-hull-v2";
+  material.customProgramCacheKey = () => "focus-hull-v3";
   return material;
 };
 
@@ -417,10 +428,14 @@ export const useToonMaterials = (color: string, rimLight = true, highlightTint =
   // Outline: navy on light parts, rim-light blue on dark parts, faint light line on ghost parts.
   // ink style: every solid part gets the ink line (dark parts keep their fresnel rim light on the body for separation from the navy)
   const solidHull = tmpA.copy(palette.outline).lerp(palette.rim, bible.look.outline_style === "ink" ? 0 : dark * DARK_HULL_MIX);
-  const gShare = vis.ghost / Math.max(vis.solid + vis.ghost, 1e-4);
+  // Ghost <-> solid: the solid part materialises in its REAL colors inside the ghost. The ink hull is a back-face shell that shows
+  // through a half-transparent body, so while the body is still fading in it stays (nearly) invisible and the hull keeps its solid
+  // color (never lerps toward the pale ghost edge); the pale ghost line only belongs to parts that are really ghosts.
+  const gShare = (vis.ghost / Math.max(vis.solid + vis.ghost, 1e-4)) * (1 - vis.solid) ** 3;
+  const solidHullA = vis.solid ** 4;
   const ghostLine = 0.62; // thin parts: their hairline is drawn stronger than the generic faint ghost outline
   hull.color.copy(solidHull).lerp(palette.ghostEdge, gShare);
-  hull.opacity = Math.min(1, vis.solid + vis.ghost * (opts.thin ? Math.max(0.4, ghostLine) : 0.4));
+  hull.opacity = Math.min(1, solidHullA + vis.ghost * (1 - vis.solid) * (opts.thin ? Math.max(0.4, ghostLine) : 0.4));
   (hull.userData.uGhostShare as Uniform<number>).value = gShare;
   hull.transparent = fading;
   hull.depthWrite = !fading;
@@ -530,7 +545,7 @@ export const ToonMesh: React.FC<ToonMeshProps> = ({
     <group {...groupProps}>
       <mesh geometry={geometry} material={body} castShadow={castShadow && vis.solid > 0.5} receiveShadow={receiveShadow} />
       {keyGeo ? <mesh geometry={keyGeo} material={keyMat} /> : null}
-      {wantOutline && !idMode ? <mesh geometry={hull} material={hullMat} /> : null}
+      {wantOutline && !idMode ? <mesh geometry={hull} material={hullMat} renderOrder={vis.solid < 0.999 ? -1 : 0} /> : null}
       {hlGeo && haloGeo ? (
         <>
           <mesh geometry={haloGeo} material={haloMat} renderOrder={2} />

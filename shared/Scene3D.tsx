@@ -5,7 +5,7 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { BibleProvider, hasGradientBackdrop, useBible } from "./bible";
 import type { CameraPose } from "./camera";
-import { CAMERA_DISTANCE, GHOST_OPACITY, GHOST_VIEWPORT, GHOST_WINDOW } from "./toon";
+import { CAMERA_DISTANCE, GHOST_NEAR_FADE, GHOST_OPACITY, GHOST_VIEWPORT, GHOST_WINDOW } from "./toon";
 
 const AMBIENT = 0.34;
 
@@ -21,6 +21,7 @@ const CameraRig: React.FC<{ pose: CameraPose }> = ({ pose }) => {
   // Distance-based Ghost opacity (bible ghost.opacity_far / opacity_near): far wide shots a little fainter, macro shots a little stronger.
   CAMERA_DISTANCE.value = Math.hypot(position[0] - target[0], position[1] - target[1], position[2] - target[2]);
   GHOST_OPACITY.value.set(ghost.opacity_far ?? ghost.opacity, ghost.opacity_near ?? ghost.opacity, ghost.distance_near, ghost.distance_far);
+  GHOST_NEAR_FADE.value.set(ghost.near_fade?.[0] ?? 0, ghost.near_fade?.[1] ?? 0.001);
   useLayoutEffect(() => {
     camera.position.set(...position);
     camera.fov = fov;

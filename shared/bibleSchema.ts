@@ -80,6 +80,8 @@ export const GhostSchema = z
     opacity_near: z.number().min(0).max(1).optional(),
     distance_near: z.number().positive().default(14),
     distance_far: z.number().positive().default(70),
+    /** Near-camera fade [start, end] in world units (1 = 100 mm): ghost body and edges are invisible at a view-space distance <= start and fully visible at >= end (per pixel). Keeps ghost parts close to the lens from filling the frame with white. Absent = no fade. */
+    near_fade: z.tuple([z.number().min(0), z.number().positive()]).optional(),
     /** Thin parts (spokes, cables): their ghost body opacity never drops below this, so they stay a visible hairline. */
     thin_floor: z.number().min(0).max(1).optional(),
     /** Opacity reached at the silhouette edges (fresnel). */

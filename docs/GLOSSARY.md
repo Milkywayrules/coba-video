@@ -26,7 +26,7 @@ code (component names match) and feedback. Applies to every series; a series bib
 |---|---|---|---|
 | 1 | **Background** | The **Backdrop** (navy with a soft glow behind the stage zone and a vignette in the corners, bible `look.backdrop`; `flat` = plain navy) + the floor **Grid** | `backdropCss`, `Stage` |
 | 2 | **Stage** | The asphalt slab with the dashed **Road line** that everything is built on | `Stage` |
-| 3 | **Ghost** | The full real object (e.g. the whole road bike) drawn see-through, to show *where* things live | `Ghost` |
+| 3 | **Ghost** | The full real object (e.g. the whole road bike) drawn see-through, to show *where* things live. Ghost parts closer than bible `ghost.near_fade` (world units from the lens, per pixel) fade out so close-ups never fill with white ghost tubes | `Ghost` |
 | 4 | **Focus parts** | The parts this beat is about, drawn solid in their real colors | `FocusPart` |
 | 5 | **Highlight** | Orange glowing rim on the part being talked about *right now* | `Highlight` |
 | 6 | **Callout** | A label tag + leader line pointing at a part, e.g. `COG` | `Callout` |
