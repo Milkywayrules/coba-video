@@ -1,7 +1,8 @@
 # Instructions for AI agents working in this repo
 
 Read `README.md` first, then `docs/SYSTEM.md` (how the pipeline works), `docs/GLOSSARY.md` (names of
-on-screen elements) and the bible of the series you are touching (`series/<slug>/bible/`).
+on-screen elements), `docs/LESSONS.md` (what past reviews taught us; add to it after each review round),
+`docs/STORY-PATTERNS.md` (story spines) and the bible of the series you are touching (`series/<slug>/bible/`).
 
 ## Content rules
 

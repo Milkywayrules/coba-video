@@ -20,7 +20,7 @@
     {
       "id": "hook",
       "say": {
-        "en": "Let's build a road bike. From zero.",
+        "en": "Let's build a road bike from zero, and see why every part is there.",
         "id": "Yuk, kita rakit sepeda balap. Dari nol."
       },
       "visual": "Empty asphalt slab with dashed road line on the navy grid. Title card slams in. Two wheels drop onto the slab with a bounce.",
@@ -62,6 +62,15 @@
           }
         }
       ],
+      "cards": [
+        {
+          "type": "stat",
+          "text": {
+            "en": "SPOKES PULL | THEY NEVER PUSH",
+            "id": "JARI-JARI MENARIK | TIDAK PERNAH MENDORONG"
+          }
+        }
+      ],
       "camera": "push in on rear hub, then ease back"
     },
     {
@@ -77,13 +86,22 @@
         "saddle",
         "handlebar"
       ],
+      "cards": [
+        {
+          "type": "stat",
+          "text": {
+            "en": "2 TRIANGLES | STIFF = NO WASTED PUSH",
+            "id": "2 SEGITIGA | KAKU = TENAGA TIDAK TERBUANG"
+          }
+        }
+      ],
       "camera": "side view, slight high angle"
     },
     {
       "id": "problem-push",
       "say": {
-        "en": "But how do you push it? The first bikes put the pedals right on the front wheel. One pedal turn, one wheel turn. Want more speed? Build a giant wheel.",
-        "id": "Tapi gimana cara mendorongnya? Sepeda pertama memasang pedal langsung di roda depan. Satu putaran pedal, satu putaran roda. Mau lebih cepat? Bikin rodanya raksasa."
+        "en": "But how do you push it? The first pedal bikes put the pedals right on the front wheel. One pedal turn, one wheel turn. Want more speed? Build a giant wheel.",
+        "id": "Tapi gimana cara mendorongnya? Sepeda berpedal pertama memasang pedal langsung di roda depan. Satu putaran pedal, satu putaran roda. Mau lebih cepat? Bikin rodanya raksasa."
       },
       "visual": "Ghost pedals appear on the front hub; the front wheel inflates comically huge (penny-farthing silhouette), then pops back.",
       "cards": [
@@ -176,7 +194,7 @@
     {
       "id": "cassette",
       "say": {
-        "en": "So stack bigger cogs in the back, and add a smaller ring up front. Thirty-four turning thirty? Barely one wheel turn per pedal. Slow, but easy.",
+        "en": "So stack bigger cogs in the back, and add a smaller ring up front. Thirty-four turning thirty? Just over one wheel turn per pedal. Slow, but easy.",
         "id": "Jadi tumpuk gir yang lebih besar di belakang, dan tambah gir depan yang lebih kecil. Tiga puluh empat memutar tiga puluh? Cuma sekitar satu putaran roda. Pelan, tapi ringan."
       },
       "visual": "Ten more cogs slide onto the hub in a cascade (11 total); small chainring pops in beside the big one; cranks spin easily up the hill.",
@@ -249,6 +267,15 @@
         "rear_derailleur",
         "shift_cable"
       ],
+      "cards": [
+        {
+          "type": "stat",
+          "text": {
+            "en": "CABLE PULL | CHAIN STEPS ONE COG",
+            "id": "TARIK KABEL | RANTAI PINDAH SATU GIR"
+          }
+        }
+      ],
       "callouts": [
         {
           "part": "rear_derailleur",
@@ -308,6 +335,15 @@
         "brake_calipers",
         "brake_levers"
       ],
+      "cards": [
+        {
+          "type": "stat",
+          "text": {
+            "en": "RIM BRAKES | PADS SQUEEZE THE RIM",
+            "id": "REM PELEK | KAMPAS MENJEPIT PELEK"
+          }
+        }
+      ],
       "callouts": [
         {
           "part": "brake_front",
@@ -340,7 +376,7 @@
     {
       "id": "teaser",
       "say": {
-        "en": "Next time: why does the back wheel click when you stop pedaling?",
+        "en": "In the next episode: why does the back wheel click when you stop pedaling?",
         "id": "Selanjutnya: kenapa roda belakang bunyi tik-tik-tik waktu kamu berhenti mengayuh?"
       },
       "visual": "Freeze on the rear hub with a glowing ratchet silhouette and a \"NEXT\" tag.",
@@ -348,7 +384,7 @@
         {
           "type": "stat",
           "text": {
-            "en": "NEXT | THE CLICK",
+            "en": "NEXT EPISODE | THE CLICK",
             "id": "BERIKUTNYA | BUNYI TIK-TIK"
           }
         }

@@ -145,3 +145,7 @@ signature:
   outro_en: "Congratulations! You built {thing}."
   outro_id: "Selamat! Kamu baru saja merakit {thing}."
   teaser: true               # last line teases the next episode
+
+story:
+  pattern: problem_invention_chain   # docs/STORY-PATTERNS.md
+  why: every part arrives as the answer to a problem the last step created, so each beat opens and closes a question

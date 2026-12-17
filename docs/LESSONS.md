@@ -1,0 +1,42 @@
+# Lessons learned
+
+A running retrospective. Add an entry whenever a review round teaches something that should change how we work.
+Newest first. Each lesson says what happened and the rule we now follow (and where that rule lives).
+
+## Series 001 road-bike, episode 01 (2026-12)
+
+### Story and truth
+- Re-reading the script found two wrong claims after many visual rounds ("the first bikes had pedals on the front
+  wheel": the first bikes had no pedals; "34 ÷ 30 is barely one turn": it is 1.13). **Rule:** re-check every claim
+  word by word at review level 1, even for waived-research topics. (CLAUDE.md, Truth comes first)
+- The voice speed was fine but the video felt rushed: almost no gap between sentences or beats, cards gone before they
+  could be read, camera always moving. **Rule:** plan breathing room: pauses between beats (longer before "But…"),
+  short pauses between sentences, camera holds after moves, cards on screen at least 0.3 s per word + 0.5 s.
+- Story spine documented in `docs/STORY-PATTERNS.md`; choose one per series.
+
+### Look
+- Light (rim-colored) outlines looked soft and "statement-less"; dark ink lines look bolder. Line width must be constant
+  on screen, not proportional to part size, or big parts get heavy lines.
+- Ghost settings: body opacity barely matters; what the eye sees is the ghost's edges. Tuning ghost numbers in stills
+  was a dead end: judge the ghost in motion.
+- Ghost is context, never the subject: **the part being explained, or pointed at, is always solid.** Ghost is fluid:
+  show it only when it helps, and it can switch between parts. (bible `ghost.focus_rule`, GLOSSARY)
+- Ghost → solid must materialise in the real color; blending through the ghost color makes the part flash white.
+  Ghost parts right in front of the lens must fade out.
+- Tires vanished against asphalt (both near-black); the fix was a lighter road, not a light outline. Check with a
+  low-vision simulation (blur, low contrast, dim) instead of trusting one phone.
+
+### Motion and code
+- Wobble came from parts whose transforms were left undefined when idle, so parallel render tabs kept stale values.
+  **Rule:** every animated value is set explicitly every frame (pure function of the frame).
+- Fast camera jumps feel like cuts and can cause discomfort on phones; limit camera speed and ease every move.
+- Automatic check worth keeping: per-second consecutive-frame difference, flag spikes > 2.5× neighbours, then look.
+
+### Process
+- Review levels that saved the most rework: parts sheet (one part alone, three angles, three modes) before stills;
+  stills panels before video; half-resolution draft before final.
+- Subagents at maximum effort for every task wasted budget. Use the policy table in CLAUDE.md.
+- Uncloned TTS voices are a lottery: clone from a vetted reference clip, make several takes, pick by ASR, and seed each
+  take so narration can be regenerated.
+- Media never goes in git history; deliverables go to GitHub releases via the staging-branch workflow (CLAUDE.md).
+- Review files in `out/` (panels, audit tables) are temporary; anything worth keeping is copied here or into the bible.

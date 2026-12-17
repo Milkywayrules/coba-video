@@ -15,7 +15,7 @@ research:
 beats:
   - id: hook
     say:
-      en: "Let's build a road bike. From zero."
+      en: "Let's build a road bike from zero, and see why every part is there."
       id: "Yuk, kita rakit sepeda balap. Dari nol."
     visual: Empty asphalt slab with dashed road line on the navy grid. Title card slams in. Two wheels drop onto the slab with a bounce.
     parts_added: [wheel_front, wheel_rear]
@@ -28,6 +28,7 @@ beats:
       id: "Mulai dari dua roda: ban tipis, dan jari-jari tipis yang menarik pelek erat ke hub."
     visual: Push in on the rear wheel. Spokes pulse with a tension highlight from rim to hub.
     callouts: [{ part: hub, text: { en: HUB, id: HUB } }, { part: spokes, text: { en: SPOKES, id: JARI-JARI } }]
+    cards: [{ type: stat, text: { en: "SPOKES PULL | THEY NEVER PUSH", id: "JARI-JARI MENARIK | TIDAK PERNAH MENDORONG" } }]
     camera: push in on rear hub, then ease back
 
   - id: frame
@@ -36,12 +37,13 @@ beats:
       id: "Sekarang sambungkan. Rangkanya dua segitiga, karena segitiga hampir nggak melentur. Jadi tenagamu jadi kecepatan, bukan goyangan."
     visual: Tubes fly in one by one and weld together; the two triangles flash in accent orange and teal. Fork, seat and handlebar snap on.
     parts_added: [frame, fork, saddle, handlebar]
+    cards: [{ type: stat, text: { en: "2 TRIANGLES | STIFF = NO WASTED PUSH", id: "2 SEGITIGA | KAKU = TENAGA TIDAK TERBUANG" } }]
     camera: side view, slight high angle
 
   - id: problem-push
     say:
-      en: "But how do you push it? The first bikes put the pedals right on the front wheel. One pedal turn, one wheel turn. Want more speed? Build a giant wheel."
-      id: "Tapi gimana cara mendorongnya? Sepeda pertama memasang pedal langsung di roda depan. Satu putaran pedal, satu putaran roda. Mau lebih cepat? Bikin rodanya raksasa."
+      en: "But how do you push it? The first pedal bikes put the pedals right on the front wheel. One pedal turn, one wheel turn. Want more speed? Build a giant wheel."
+      id: "Tapi gimana cara mendorongnya? Sepeda berpedal pertama memasang pedal langsung di roda depan. Satu putaran pedal, satu putaran roda. Mau lebih cepat? Bikin rodanya raksasa."
     visual: Ghost pedals appear on the front hub; the front wheel inflates comically huge (penny-farthing silhouette), then pops back.
     cards: [{ type: alert, text: { en: "1 PEDAL TURN = 1 WHEEL TURN", id: "1 PUTARAN PEDAL = 1 PUTARAN RODA" } }]
     camera: front three-quarter, tilt up as wheel grows
@@ -74,7 +76,7 @@ beats:
 
   - id: cassette
     say:
-      en: "So stack bigger cogs in the back, and add a smaller ring up front. Thirty-four turning thirty? Barely one wheel turn per pedal. Slow, but easy."
+      en: "So stack bigger cogs in the back, and add a smaller ring up front. Thirty-four turning thirty? Just over one wheel turn per pedal. Slow, but easy."
       id: "Jadi tumpuk gir yang lebih besar di belakang, dan tambah gir depan yang lebih kecil. Tiga puluh empat memutar tiga puluh? Cuma sekitar satu putaran roda. Pelan, tapi ringan."
     visual: Ten more cogs slide onto the hub in a cascade (11 total); small chainring pops in beside the big one; cranks spin easily up the hill.
     parts_added: [cassette_11_30, crankset_small_ring]
@@ -97,6 +99,7 @@ beats:
       id: "Kenalan sama derailleur: lengan berpegas dengan dua katrol kecil. Tarik kabelnya, dia bergeser ke samping dan menuntun rantai ke gir berikutnya. Pegasnya bikin rantai tetap kencang."
     visual: Rear derailleur assembles under the cassette; cable tightens (glow), cage swings and the chain climbs one cog; spring flexes.
     parts_added: [rear_derailleur, shift_cable]
+    cards: [{ type: stat, text: { en: "CABLE PULL | CHAIN STEPS ONE COG", id: "TARIK KABEL | RANTAI PINDAH SATU GIR" } }]
     callouts: [{ part: rear_derailleur, text: { en: DERAILLEUR, id: DERAILLEUR } }, { part: jockey_wheels, text: { en: PULLEYS, id: KATROL } }]
     camera: macro on derailleur, slow orbit
 
@@ -116,6 +119,7 @@ beats:
       id: "Satu lagi: harus bisa berhenti. Tarik tuasnya, dan dua kampas menjepit pelek."
     visual: Brake calipers and levers snap on; lever pulls, pads clamp the rim, wheel halts with a tiny spark.
     parts_added: [brake_calipers, brake_levers]
+    cards: [{ type: stat, text: { en: "RIM BRAKES | PADS SQUEEZE THE RIM", id: "REM PELEK | KAMPAS MENJEPIT PELEK" } }]
     callouts: [{ part: brake_front, text: { en: PADS, id: KAMPAS } }]
     camera: front wheel caliper close-up
 
@@ -129,8 +133,8 @@ beats:
 
   - id: teaser
     say:
-      en: "Next time: why does the back wheel click when you stop pedaling?"
+      en: "In the next episode: why does the back wheel click when you stop pedaling?"
       id: "Selanjutnya: kenapa roda belakang bunyi tik-tik-tik waktu kamu berhenti mengayuh?"
     visual: Freeze on the rear hub with a glowing ratchet silhouette and a "NEXT" tag.
-    cards: [{ type: stat, text: { en: "NEXT | THE CLICK", id: "BERIKUTNYA | BUNYI TIK-TIK" } }]
+    cards: [{ type: stat, text: { en: "NEXT EPISODE | THE CLICK", id: "BERIKUTNYA | BUNYI TIK-TIK" } }]
     camera: push in on rear hub
