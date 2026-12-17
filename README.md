@@ -37,3 +37,19 @@ A new series = a new folder under `series/` with its own `bible/`. Nothing in on
 | Assembly | ffmpeg |
 
 Rendered videos are not committed (`out/` is gitignored).
+
+## Visuals: run it
+
+```
+npm install
+npm run bible        # series/<slug>/bible/series.yaml -> series/<slug>/remotion/bible.generated.json (commit the JSON)
+npm run fonts        # only if public/fonts is missing: download the OFL fonts the bible names
+npm run studio       # live preview
+npm run still  -- RoadBike-Smoke out/smoke_f90.png --frame=90
+npm run render -- RoadBike-Smoke out/smoke.mp4
+```
+
+A series registers compositions by exporting `compositions` from `series/<slug>/remotion/index.tsx`;
+`src/Root.tsx` picks every series up automatically. Shared building blocks (toon material + outlines, stage,
+spec-tag cards, callouts, captions, gear/chain geometry) live in `shared/`.
+`remotion.config.ts` uses the preinstalled Chromium when present and falls back to Remotion's own download.

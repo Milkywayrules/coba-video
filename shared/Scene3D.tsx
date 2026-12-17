@@ -1,0 +1,73 @@
+// <Scene3D>: the R3F canvas every 3D scene runs in. Sets up background, toon key light, shadows, and the camera pose.
+import React, { useLayoutEffect } from "react";
+import { ThreeCanvas } from "@remotion/three";
+import { useThree } from "@react-three/fiber";
+import * as THREE from "three";
+import { BibleProvider, useBible } from "./bible";
+import type { CameraPose } from "./camera";
+
+const AMBIENT = 0.34;
+
+const CameraRig: React.FC<{ pose: CameraPose }> = ({ pose }) => {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const { position, target, fov } = pose;
+  useLayoutEffect(() => {
+    camera.position.set(...position);
+    camera.fov = fov;
+    camera.near = 0.5;
+    camera.far = 300;
+    camera.lookAt(...target);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+  }, [camera, position[0], position[1], position[2], target[0], target[1], target[2], fov]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+};
+
+export interface Scene3DProps {
+  width: number;
+  height: number;
+  pose: CameraPose;
+  /** Cast shadows from the key light. Default true. */
+  shadows?: boolean;
+  /** Key light direction (position of the light looking at the origin). */
+  lightPosition?: [number, number, number];
+  children?: React.ReactNode;
+}
+
+export const Scene3D: React.FC<Scene3DProps> = ({ width, height, pose, shadows = true, lightPosition = [-6, 10, 9], children }) => {
+  const bible = useBible();
+  return (
+    <ThreeCanvas
+      width={width}
+      height={height}
+      flat
+      shadows={shadows ? { type: THREE.PCFShadowMap } : false}
+      dpr={1}
+      gl={{ antialias: true }}
+      camera={{ fov: pose.fov, near: 0.5, far: 300, position: pose.position }}
+    >
+      <BibleProvider bible={bible}>
+        <color attach="background" args={[bible.palette.background]} />
+        <CameraRig pose={pose} />
+        {/* Key light drives the toon bands (N.L); a little ambient keeps shadows readable instead of black.
+            Intensities are x pi to cancel the Lambert 1/pi; top band = ambient + key = pi, i.e. the exact palette color. */}
+        <ambientLight intensity={Math.PI * AMBIENT} />
+        <directionalLight
+          position={lightPosition}
+          intensity={Math.PI * (1 - AMBIENT)}
+          castShadow={shadows}
+          shadow-mapSize={[2048, 2048]}
+          shadow-camera-left={-6}
+          shadow-camera-right={6}
+          shadow-camera-top={6}
+          shadow-camera-bottom={-6}
+          shadow-camera-near={1}
+          shadow-camera-far={40}
+          shadow-bias={-0.0004}
+          shadow-normalBias={0.02}
+        />
+        {children}
+      </BibleProvider>
+    </ThreeCanvas>
+  );
+};

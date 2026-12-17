@@ -1,0 +1,107 @@
+// Captions: word-timestamped, 1-3 word chunks, current word highlighted (bible `captions`).
+import React, { useMemo } from "react";
+import { spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { useBible } from "./bible";
+import { fontFamily, useFontsReady } from "./fonts";
+
+export interface CaptionWord {
+  word: string;
+  /** Seconds from the start of the composition. */
+  start: number;
+  end: number;
+}
+
+const BREAK_AFTER = /[.,!?;:…]$/;
+
+/** Group words into chunks of [min, max] words. Breaks after punctuation, long gaps, or when a chunk gets too wide. */
+export const chunkWords = (words: CaptionWord[], [, maxWords]: [number, number], maxChars = 20, maxGapS = 0.35): CaptionWord[][] => {
+  const chunks: CaptionWord[][] = [];
+  let cur: CaptionWord[] = [];
+  for (const w of words) {
+    const chars = cur.reduce((n, x) => n + x.word.length + 1, 0) + w.word.length;
+    const prev = cur[cur.length - 1];
+    if (prev && (cur.length >= maxWords || chars > maxChars || BREAK_AFTER.test(prev.word) || w.start - prev.end > maxGapS)) {
+      chunks.push(cur);
+      cur = [];
+    }
+    cur.push(w);
+  }
+  if (cur.length) chunks.push(cur);
+  return chunks;
+};
+
+export interface CaptionsProps {
+  words: CaptionWord[];
+  /** Uppercase the captions (default true: punchy short-form look). */
+  uppercase?: boolean;
+  /** How long the last chunk lingers after its final word, seconds. */
+  holdS?: number;
+}
+
+export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, holdS = 0.35 }) => {
+  const { captions, typography } = useBible();
+  const frame = useCurrentFrame();
+  const { fps, width, height } = useVideoConfig();
+  const fontsReady = useFontsReady();
+  const chunks = useMemo(() => chunkWords(words, captions.words_per_chunk), [words, captions.words_per_chunk]);
+  if (!fontsReady) return null;
+
+  const t = frame / fps;
+  let idx = -1;
+  for (let i = 0; i < chunks.length; i++) if (chunks[i][0].start <= t) idx = i;
+  if (idx < 0) return null;
+  const chunk = chunks[idx];
+  const last = chunk[chunk.length - 1];
+  if (idx === chunks.length - 1 && t > last.end + holdS) return null;
+
+  let current = 0;
+  chunk.forEach((w, i) => {
+    if (w.start <= t) current = i;
+  });
+
+  const pop = spring({ frame: frame - Math.round(chunk[0].start * fps), fps, config: { damping: 13, stiffness: 420, mass: 0.5 } });
+  const size = captions.size_px;
+  const stroke = captions.stroke_px;
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        top: height * captions.position_y,
+        transform: `translateY(-50%) scale(${0.82 + 0.18 * Math.min(pop, 1.15)})`,
+        display: "flex",
+        justifyContent: "center",
+        flexWrap: "wrap",
+        gap: `0 ${Math.round(size * 0.26)}px`,
+        padding: "0 56px",
+        maxWidth: width,
+        boxSizing: "border-box",
+        pointerEvents: "none",
+      }}
+    >
+      {chunk.map((w, i) => (
+        <span
+          key={`${idx}-${i}`}
+          style={{
+            display: "inline-block",
+            fontFamily: fontFamily(typography.captions),
+            fontWeight: 900,
+            fontSize: size,
+            lineHeight: 1.15,
+            textTransform: uppercase ? "uppercase" : "none",
+            color: i === current ? captions.highlight_current_word : captions.fill,
+            WebkitTextStroke: `${stroke}px ${captions.stroke}`,
+            paintOrder: "stroke fill",
+            textShadow: `0 7px 0 ${captions.stroke}`,
+            transform: i === current ? "scale(1.07)" : undefined,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {w.word}
+        </span>
+      ))}
+    </div>
+  );
+};
