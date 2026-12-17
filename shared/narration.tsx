@@ -2,7 +2,12 @@
 // frames, word timings for the Captions, and the audio of every beat. Everything is a pure function of the manifest, so the
 // same visuals work for every language: each beat simply lasts as long as its narration.
 //
-//   beat start = sum of the durations of the earlier beats + `pause_between_beats_ms` per gap (bible voice.pause_between_beats_ms)
+//   beat start = sum of the durations of the earlier beats (+ `pause_between_beats_ms` per gap with a plain manifest)
+//
+// Pacing: `loadManifest` prefers `paced_manifest.json` (pipeline/pace.py: silence after sentences and after every beat, baked into the
+// paced beat audio, word times already shifted) and falls back to `manifest.json`. A paced manifest adds no extra gap between beats.
+// `BeatTiming.inserts` lists where silence was added inside a beat, so a time written against the raw narration ("0.6 s into the beat")
+// can be moved to the same spot in the paced beat (`pacedOffsetS`).
 //
 // Without a manifest (or for beats it does not have yet) durations are estimated from the script (175 words per minute) and
 // the word timings are faked, so an episode can be developed before its voice exists. `source` tells which one you got.
@@ -22,12 +27,18 @@ export interface ManifestBeat {
   file?: string;
   duration_s: number;
   words?: ManifestWord[];
+  /** Paced manifest only: speech incl. inserted sentence pauses, without the trailing pause (duration_s includes it). */
+  speech_s?: number;
+  /** Paced manifest only: silence inserted inside the beat: at `t` seconds of the RAW narration, `add_s` seconds were added. */
+  inserts?: { t: number; add_s: number }[];
 }
 
 export interface NarrationManifest {
   order?: string[];
   beats: Record<string, ManifestBeat>;
   total_s?: number;
+  /** True for paced_manifest.json: every beat already contains its trailing pause. */
+  paced?: boolean;
 }
 
 /** One beat of the script: the exact text that is spoken. */
@@ -45,6 +56,12 @@ export interface BeatTiming {
   frames: number;
   startS: number;
   durationS: number;
+  /** Seconds of the beat that are speech (the rest is the pause after it); equals durationS without a paced manifest. */
+  speechS: number;
+  /** First frame of the pause after the narration of this beat. */
+  speechEndFrame: number;
+  /** Silence inserted inside the beat by the pacing step (see ManifestBeat.inserts); empty without a paced manifest. */
+  inserts: { t: number; add_s: number }[];
   /** Spoken words with times in seconds from the start of the COMPOSITION. */
   words: CaptionWord[];
   /** Audio file relative to the narration folder (undefined while the beat has no voice yet). */
@@ -86,7 +103,7 @@ export interface BuildTimingOptions {
   script: BeatScript[];
   manifest: NarrationManifest | null;
   fps: number;
-  /** Silence between beats (bible voice.pause_between_beats_ms). */
+  /** Silence between beats (bible voice.pause_between_beats_ms); ignored (0) for a paced manifest, whose beats carry their own pause. */
   pauseMs: number;
   /** Seconds the last frame stays after the last beat. */
   tailS: number;
@@ -95,6 +112,7 @@ export interface BuildTimingOptions {
 export const buildTiming = ({ script, manifest, fps, pauseMs, tailS }: BuildTimingOptions): EpisodeTiming => {
   let t = 0;
   let real = 0;
+  const gapMs = manifest?.paced ? 0 : pauseMs;
   const beats: BeatTiming[] = script.map((b, index) => {
     const m = manifest?.beats?.[b.id];
     const haveReal = !!m && Number.isFinite(m.duration_s) && m.duration_s > 0;
@@ -102,7 +120,8 @@ export const buildTiming = ({ script, manifest, fps, pauseMs, tailS }: BuildTimi
     const durationS = haveReal ? m!.duration_s : estimateDurationS(b.say);
     const rel = haveReal && m!.words && m!.words.length > 0 ? m!.words : estimateWords(b.say, durationS);
     const startS = t;
-    t += durationS + (index < script.length - 1 ? pauseMs / 1000 : 0);
+    t += durationS + (index < script.length - 1 ? gapMs / 1000 : 0);
+    const speechS = haveReal && m!.speech_s ? m!.speech_s : durationS;
     return {
       id: b.id,
       index,
@@ -111,6 +130,9 @@ export const buildTiming = ({ script, manifest, fps, pauseMs, tailS }: BuildTimi
       frames: 0,
       startS,
       durationS,
+      speechS,
+      speechEndFrame: Math.round((startS + speechS) * fps),
+      inserts: haveReal && m!.inserts ? m!.inserts : [],
       words: rel.map((w) => ({ word: w.word, start: startS + w.start, end: startS + w.end })),
       audio: haveReal ? m!.file : undefined,
       estimated: !haveReal,
@@ -130,10 +152,9 @@ export const buildTiming = ({ script, manifest, fps, pauseMs, tailS }: BuildTimi
   };
 };
 
-/** Fetch `<narrationDir>/manifest.json` through staticFile; null if it is not there (yet). */
-export const loadManifest = async (narrationDir: string): Promise<NarrationManifest | null> => {
+const fetchManifest = async (url: string): Promise<NarrationManifest | null> => {
   try {
-    const res = await fetch(staticFile(`${narrationDir}/manifest.json`), { cache: "no-store" });
+    const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) return null;
     const json = (await res.json()) as NarrationManifest;
     return json && typeof json === "object" && json.beats ? json : null;
@@ -141,6 +162,13 @@ export const loadManifest = async (narrationDir: string): Promise<NarrationManif
     return null;
   }
 };
+
+/** Fetch `<narrationDir>/paced_manifest.json` (pipeline/pace.py), else `<narrationDir>/manifest.json`, through staticFile; null if neither is there (yet). */
+export const loadManifest = async (narrationDir: string): Promise<NarrationManifest | null> =>
+  (await fetchManifest(staticFile(`${narrationDir}/paced_manifest.json`))) ?? (await fetchManifest(staticFile(`${narrationDir}/manifest.json`)));
+
+/** A time `s` seconds into the RAW narration of `beat`, moved to the same spot in the paced beat (silence added before it is counted). */
+export const pacedOffsetS = (beat: BeatTiming, s: number): number => s + beat.inserts.reduce((n, i) => (i.t <= s ? n + i.add_s : n), 0);
 
 /** One <Audio> per beat, placed at the beat start. Beats without a recording stay silent. */
 export const NarrationAudio: React.FC<{ timing: EpisodeTiming; narrationDir: string; volume?: number }> = ({ timing, narrationDir, volume = 1 }) => (

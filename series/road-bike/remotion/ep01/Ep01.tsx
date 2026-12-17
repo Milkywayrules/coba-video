@@ -9,8 +9,10 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
 import {
+  BRAND_END_HOLD_S,
   BackdropGrain,
   BibleProvider,
+  BrandCloser,
   Callout,
   Captions,
   FloorGrid,
@@ -18,7 +20,9 @@ import {
   Scene3D,
   SpecTagCard,
   Stage,
+  Watermarks,
   backdropCss,
+  brandTagline,
   buildTiming,
   loadBible,
   loadManifest,
@@ -43,8 +47,8 @@ export const EP01_FPS = FPS;
 export const EP01_ID = "RoadBike-Ep01";
 /** Narration folder inside the Remotion public dir (see scripts/render-episode.ts). */
 export const EP01_NARRATION_DIR = "narration/road-bike/ep01-build-a-road-bike/en";
-/** Seconds of last frame after the last word. */
-const TAIL_S = 1.0;
+/** Seconds after the last word: 1 s of last frame + the brand end hold (slow push-in, the closer; brand.yaml `end_hold_s`). */
+const TAIL_S = 1.0 + BRAND_END_HOLD_S;
 
 export type Ep01Props = {
   /** Folder (inside the public dir) with manifest.json and beats/*.wav. */
@@ -53,6 +57,8 @@ export type Ep01Props = {
   timing?: EpisodeTiming;
   /** Debug: flat unique color per part id, no overlays (scripts/part-ids.ts). */
   idPass?: boolean;
+  /** Brand closer tagline variant, a key of brand.yaml `closer.taglines` ("a" or "b"; default: brand.yaml `closer.tagline_default`). */
+  brandTagline?: string;
   /** Review only: replace some bible look / ghost keys (comparison panels). The real render never sets it. */
   bibleOverride?: BibleOverride;
 };
@@ -84,7 +90,7 @@ const choreoFor = (timing: EpisodeTiming): Choreo => {
   const key = `${timing.totalFrames}:${timing.beats.map((b) => b.startFrame).join(",")}:${timing.beats.map((b) => b.words.length).join(",")}`;
   let c = choreoCache.get(key);
   if (!c) {
-    c = buildChoreo({ timing, bible: baseBible, cards: cardsByBeat, callouts: calloutsByBeat });
+    c = buildChoreo({ timing, bible: baseBible, cards: cardsByBeat, callouts: calloutsByBeat, endHoldS: BRAND_END_HOLD_S });
     choreoCache.set(key, c);
   }
   return c;
@@ -98,12 +104,14 @@ const ROAD_DEPTH = 7;
 const STAGE = { depth: ROAD_DEPTH, dashLength: 6, dashGap: 4.5, dashWidth: 0.45, cornerRadius: 0.02 } as const;
 const GRID_Y = -0.402;
 
-export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, idPass = false, bibleOverride }) => {
+export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, idPass = false, bibleOverride, brandTagline: taglineVariant }) => {
   const bible = useMemo(() => withOverride(baseBible, bibleOverride), [bibleOverride]);
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const timing = useMemo(() => timingProp ?? timingFor(null), [timingProp]);
   const ch = choreoFor(timing);
+  /** The brand closer fades in at the start of the end hold (the watermarks fade out then). */
+  const closerStart = timing.totalFrames - Math.round(BRAND_END_HOLD_S * EP01_FPS);
   const words: CaptionWord[] = useMemo(() => timing.beats.flatMap((b) => b.words), [timing]);
 
   const f = frame;
@@ -176,6 +184,8 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
             })}
             <DotsGrid from={ch.dots.from} to={ch.dots.to} top={0.255} endFrame={ch.dots.end} />
             <Captions words={words} />
+            <Watermarks closerStartFrame={closerStart} />
+            <BrandCloser startFrame={closerStart} tagline={brandTagline(taglineVariant)} />
             <NarrationAudio timing={timing} narrationDir={narrationDir} />
           </>
         )}

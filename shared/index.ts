@@ -14,4 +14,6 @@ export { Captions, chunkWords, type CaptionWord, type CaptionsProps } from "./Ca
 export { Gear, type GearProps } from "./Gear";
 export type { SeriesComposition, SeriesModule } from "./series";
 export * from "./narration";
+export * from "./brand";
+export { BrandSchema, type Brand } from "./brandSchema";
 export * from "./PartsSheet";

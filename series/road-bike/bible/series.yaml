@@ -25,7 +25,15 @@ voice:
   cfg_value: 2.0
   inference_timesteps: 20
   takes_per_beat: 2          # keep the cleanest take (ASR check)
-  pause_between_beats_ms: 120
+  pause_between_beats_ms: 120   # only used when there is NO paced manifest (the paced one bakes every pause into the beat audio, see `pacing`)
+
+pacing:                      # breathing room, added after TTS by pipeline/pace.py (no re-generation): docs/LESSONS.md "breathing room"
+  sentence_pause_ms: 350     # TOTAL silence at a sentence end inside a beat (. ? ! :): the pause the voice already has counts, only the rest is added
+  ellipsis_pause_ms: 500     # the same at "..." (a dramatic stop: "your legs just... stop")
+  beat_pause_ms: 500         # silence after every beat
+  before_problem_pause_ms: 800   # silence in front of the "But..." beats (ids starting with problem-) and the payoff: let the answer land first
+  after_reveal_pause_ms: 700 # silence after beats flagged `reveal: true` in episode.yaml (a number or a finished build the viewer should take in)
+  # per-beat override: `pause_after_ms` on a beat in episode.yaml
 
 palette:                     # our own identity: night road, not the reference video's purple
   background: "#0F1B2D"      # deep navy (the flat backdrop, and where the gradient fades out)
@@ -85,7 +93,15 @@ look:
     grain: 0.025             # fine static film grain / dither over the gradient (amplitude, 0..1): stops banding after platform compression. 0 = off
     contact_shadow: true     # soft dark blob under the tires where the bike stands on the road
   textures: subtle brushed / grain noise, posterized; no brand logos ever
-  camera: continuous; never hard-cut inside an episode. Slow orbit + push-ins on the new part
+  camera:                    # comfort limits: shared/camera plan in ep choreo enforces them (a move is never faster, whatever the script asks)
+    style: continuous; never hard-cut inside an episode. Slow orbit + push-ins on the new part, then HOLD still
+    ease: sine-in-out        # every move eases in and out (no linear moves, no jumps)
+    max_deg_per_s: 20        # PEAK orbit speed (azimuth / elevation, combined) of any move; sine in-out peaks at 1.57x the average, so a 60 deg swing takes >= 4.7 s
+    max_zoom_per_s: 0.8      # PEAK dolly speed as ln(distance) per second (0.8 = the view gets 2.2x closer/farther in a second at the fastest instant; a 2x dolly takes >= 1.4 s)
+    max_pan_per_s: 0.5       # PEAK sideways travel of the look-at point, in camera distances per second
+    min_move_s: 0.9          # no move is shorter than this
+    hold_s: 0.6              # after a move the camera stays still this long before the slow drift (if any) fades in
+    drift_ramp_s: 0.8        # the drift speed ramps up smoothly over this time
   part_entrance: drop-in with small bounce, or fly in along the axis it mounts on
   particles: allowed for force/energy (small spheres), palette colors only
 
@@ -123,6 +139,10 @@ cards:
   stat:   { style: spec-tag, position: top, lines: 2 }    # big line + small subline
   alert:  { style: spec-tag-alert, position: top }        # "PROBLEM" moments
   callout: { style: leader-line, max_words: 2, font_px: 64, line_px: 5 }   # tag pointing at a part
+  min_read:                  # READ TIME of every spec tag (both lines count) and callout: it stays on screen at least max(min_s, per_word_s * words + plus_s)
+    min_s: 1.5               # and it appears no later than the word it refers to. Words = whitespace tokens with a letter or digit ("=", "÷" do not count)
+    per_word_s: 0.3
+    plus_s: 0.5
 
 captions:
   words_per_chunk: [1, 3]

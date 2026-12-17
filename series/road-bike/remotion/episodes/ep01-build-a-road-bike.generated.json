@@ -103,6 +103,7 @@
         "en": "But how do you push it? The first pedal bikes put the pedals right on the front wheel. One pedal turn, one wheel turn. Want more speed? Build a giant wheel.",
         "id": "Tapi gimana cara mendorongnya? Sepeda berpedal pertama memasang pedal langsung di roda depan. Satu putaran pedal, satu putaran roda. Mau lebih cepat? Bikin rodanya raksasa."
       },
+      "pause_after_ms": 1000,
       "visual": "Ghost pedals appear on the front hub; the front wheel inflates comically huge (penny-farthing silhouette), then pops back.",
       "cards": [
         {
@@ -179,6 +180,7 @@
         "en": "Perfect on the flat. But then: a hill. Same gear, and your legs just... stop.",
         "id": "Mantap di jalan datar. Tapi lalu... tanjakan. Gir yang sama, dan kakimu langsung... berhenti."
       },
+      "pause_after_ms": 1000,
       "visual": "The slab tilts up into a steep road. Cranks slow to a grinding halt; a little strain wobble.",
       "cards": [
         {
@@ -304,6 +306,7 @@
       "parts_added": [
         "front_derailleur"
       ],
+      "reveal": true,
       "cards": [
         {
           "type": "stat",
@@ -361,6 +364,7 @@
         "en": "Congratulations! You built a road bike.",
         "id": "Selamat! Kamu baru saja merakit sepeda balap."
       },
+      "reveal": true,
       "visual": "Camera pulls back; the slab becomes a road and the finished bike rides off along the dashed line.",
       "cards": [
         {

@@ -106,6 +106,25 @@ export const SafeZonesSchema = z
   })
   .loose();
 
+/** Camera comfort limits: peak speeds (the eased move's fastest instant), minimum move length, hold after a move. */
+const CameraLimitsSchema = z
+  .object({
+    style: z.string().optional(),
+    ease: z.string().optional(),
+    max_deg_per_s: z.number().positive(),
+    max_zoom_per_s: z.number().positive(),
+    max_pan_per_s: z.number().positive(),
+    min_move_s: z.number().positive(),
+    hold_s: z.number().min(0),
+    drift_ramp_s: z.number().positive().default(0.8),
+  })
+  .loose();
+export type CameraLimits = z.infer<typeof CameraLimitsSchema>;
+
+/** How long a card / callout must stay on screen: max(min_s, per_word_s * words + plus_s). */
+const MinReadSchema = z.object({ min_s: z.number().positive(), per_word_s: z.number().min(0), plus_s: z.number().min(0) }).loose();
+export type MinRead = z.infer<typeof MinReadSchema>;
+
 export const BibleSchema = z
   .object({
     slug: z.string(),
@@ -122,6 +141,8 @@ export const BibleSchema = z
       })
       .loose(),
     voice: z.record(z.string(), z.unknown()).optional(),
+    /** Breathing room added after TTS by pipeline/pace.py (silence between sentences and beats). Read by the pacing step, not by Remotion. */
+    pacing: z.record(z.string(), z.unknown()).optional(),
     palette: PaletteSchema,
     materials: MaterialsSchema,
     look: z
@@ -147,6 +168,8 @@ export const BibleSchema = z
         ink_keyline: z.number().min(0).max(1).default(0),
         /** What is behind the subject. Absent = flat `palette.background`. */
         backdrop: BackdropSchema.optional(),
+        /** Camera comfort limits (the episode choreography stretches any move that would exceed them). Absent = no limits. */
+        camera: CameraLimitsSchema.optional(),
       })
       .loose(),
     ghost: GhostSchema,
@@ -154,6 +177,8 @@ export const BibleSchema = z
     typography: z.object({ cards: z.string(), captions: z.string(), callouts: z.string() }).loose(),
     cards: z
       .object({
+        /** Read-time rule for spec tags and callouts. */
+        min_read: MinReadSchema.optional(),
         callout: z
           .object({
             style: z.string(),

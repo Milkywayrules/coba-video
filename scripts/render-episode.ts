@@ -8,9 +8,14 @@
 //     --concurrency=3                     passed to remotion
 //     --draft                             review draft: scale 0.5 (540x960), full 30 fps, x264 veryfast, name suffix _draft,
 //                                         audio loudness-normalised to -14 LUFS (ffmpeg loudnorm, video stream copied)
+//     --no-pace                           skip the pacing step (see below) and use whatever paced_manifest.json is already there
 //     --beats=id1,id2                     render only those beats' frame ranges (timing from the narration manifest, as the
 //                                         composition computes it). One file per beat: <ep>_<lang>[_draft]_beat_<id>.mp4
 //     ...anything else is passed to `remotion render` / `remotion still` unchanged
+//
+// Pacing: before linking, this script runs `python3 pipeline/pace.py series/<series>/episodes/<episode> --lang=<lang>` (needs numpy + pyyaml, no
+// TTS): it inserts silence after sentences and beats (bible `pacing:`, per-beat `pause_after_ms` in episode.yaml) and writes
+// out/.../<lang>/paced/<beat>.wav + paced_manifest.json. The composition prefers paced_manifest.json and falls back to manifest.json.
 //
 // How the narration reaches the video: the voice pipeline writes out/<series>/<episode>/<lang>/{manifest.json,beats/*.wav}.
 // The composition reads it with staticFile("narration/<series>/<episode>/<lang>/manifest.json"), so this script links that
@@ -26,7 +31,7 @@ const opt = (name: string, fallback?: string): string | undefined => {
   const hit = args.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.slice(name.length + 3) : fallback;
 };
-const known = new Set(["id", "series", "episode", "lang", "still", "out", "link-only", "draft", "beats"]);
+const known = new Set(["id", "series", "episode", "lang", "still", "out", "link-only", "draft", "beats", "no-pace"]);
 const rest = args.filter((a) => {
   const m = /^--([a-z-]+)(=|$)/.exec(a);
   return !(m && known.has(m[1]));
@@ -59,6 +64,14 @@ const run = (cmd: string, cmdArgs: string[]): void => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 
+/** Pacing step (pipeline/pace.py): breathing room added to the narration without re-running the TTS. */
+const pace = (): void => {
+  if (args.includes("--no-pace")) return;
+  if (!fs.existsSync(path.join(narrationSrc, "manifest.json"))) return;
+  run("python3", ["pipeline/pace.py", path.join("series", series, "episodes", episode), `--lang=${lang}`]);
+};
+
+pace();
 linkNarration();
 if (args.includes("--link-only")) process.exit(0);
 

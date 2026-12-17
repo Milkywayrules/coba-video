@@ -57,7 +57,11 @@ export const PartsSheet: React.FC<PartsSheetProps> = ({ partId, view, mode, rend
   const [box, setBox] = useState<THREE.Box3 | null>(null);
   const names = React.useMemo(() => partId.split(",").map((s) => s.trim()), [partId]);
   // Full-frame stage (no caption zones) so the ghost window covers the whole square.
-  const bible = React.useMemo<Bible>(() => ({ ...base, safe_zones: { ...base.safe_zones, side_margin: 0.03, stage_zone: [0.03, 0.97] } }), [base]);
+  // The sheet camera sits close to the part (often < ghost.near_fade[1] world units): with the video's near-camera fade the Ghost column would be empty.
+  const bible = React.useMemo<Bible>(
+    () => ({ ...base, safe_zones: { ...base.safe_zones, side_margin: 0.03, stage_zone: [0.03, 0.97] }, ghost: { ...base.ghost, near_fade: undefined } }),
+    [base],
+  );
   const onBox = useCallback(
     (b: THREE.Box3) => {
       setBox((prev) => {

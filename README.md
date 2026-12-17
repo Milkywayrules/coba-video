@@ -53,8 +53,12 @@ npm run render:ep -- --concurrency=3                         # full episode (see
 
 An episode composition (e.g. `RoadBike-Ep01`, `series/road-bike/remotion/ep01/`) is driven by the voice pipeline's output
 `out/<series>/<episode>/<lang>/manifest.json` (+ `beats/*.wav`): `calculateMetadata` sets the length, every beat starts when its
-narration starts (`pause_between_beats_ms` from the bible between beats), the Captions use the word timings, and the actions
-inside a beat hang on spoken words (`cueFrame` in `shared/narration.tsx`). Without a manifest it falls back to estimated durations.
+narration starts, the Captions use the word timings, and the actions inside a beat hang on spoken words (`cueFrame` in
+`shared/narration.tsx`). Without a manifest it falls back to estimated durations. **Pacing:** `pipeline/pace.py` (run by
+`render-episode.ts`, no TTS) adds silence after sentences and beats (bible `pacing:`, per-beat `pause_after_ms` / `reveal` in
+`episode.yaml`) and writes `paced/<beat>.wav` + `paced_manifest.json`, which the composition prefers over `manifest.json`
+(only the plain manifest uses `pause_between_beats_ms`). **Brand layer** (all series): `brand.yaml` at the repo root -> `shared/brand.tsx` (`Watermarks` from frame 0, `BrandCloser` pill + scrim in an extra `end_hold_s` at the end; `npm run bible` generates `shared/brand.generated.json`). `scripts/spike-check.py <video>` runs the per-second frame-difference spike check. `npx tsx scripts/choreo-report.ts` prints camera moves vs the bible
+`look.camera` limits, read times of tags/callouts and the beat timeline.
 
 ```
 npm run render:ep                                   # video -> out/road-bike/ep01-build-a-road-bike/en/ep01_en.mp4 (h264 + AAC)

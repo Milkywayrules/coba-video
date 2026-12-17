@@ -12,6 +12,10 @@ Newest first. Each lesson says what happened and the rule we now follow (and whe
 - The voice speed was fine but the video felt rushed: almost no gap between sentences or beats, cards gone before they
   could be read, camera always moving. **Rule:** plan breathing room: pauses between beats (longer before "But…"),
   short pauses between sentences, camera holds after moves, cards on screen at least 0.3 s per word + 0.5 s.
+  Round 8 implementation: bible `pacing:` (sentence 350 ms total, beat 500, before "But..."/payoff 800, after reveal 700, per-beat `pause_after_ms`),
+  inserted by `pipeline/pace.py` after TTS (no re-generation); bible `look.camera` limits (peak 20 deg/s orbit, 0.8 ln-dolly/s, moves >= 0.9 s, 0.6 s hold,
+  sine in-out); bible `cards.min_read` (max(1.5 s, 0.3 s/word + 0.5)). A move written for the old timing is usually far too fast: the limits stretch it, so
+  start long moves in the pause BEFORE the word they land on, and never follow a fast-growing subject frame by frame (frame its final size, or smooth the follow).
 - Story spine documented in `docs/STORY-PATTERNS.md`; choose one per series.
 
 ### Look

@@ -44,6 +44,7 @@ beats:
     say:
       en: "But how do you push it? The first pedal bikes put the pedals right on the front wheel. One pedal turn, one wheel turn. Want more speed? Build a giant wheel."
       id: "Tapi gimana cara mendorongnya? Sepeda berpedal pertama memasang pedal langsung di roda depan. Satu putaran pedal, satu putaran roda. Mau lebih cepat? Bikin rodanya raksasa."
+    pause_after_ms: 1000     # the giant wheel stands there for a beat (the gag), then pops back (overrides pacing.beat_pause_ms)
     visual: Ghost pedals appear on the front hub; the front wheel inflates comically huge (penny-farthing silhouette), then pops back.
     cards: [{ type: alert, text: { en: "1 PEDAL TURN = 1 WHEEL TURN", id: "1 PUTARAN PEDAL = 1 PUTARAN RODA" } }]
     camera: front three-quarter, tilt up as wheel grows
@@ -70,6 +71,7 @@ beats:
     say:
       en: "Perfect on the flat. But then: a hill. Same gear, and your legs just... stop."
       id: "Mantap di jalan datar. Tapi lalu... tanjakan. Gir yang sama, dan kakimu langsung... berhenti."
+    pause_after_ms: 1000     # the bike sits stalled on the hill: hold the silence before the fix (overrides pacing.beat_pause_ms)
     visual: The slab tilts up into a steep road. Cranks slow to a grinding halt; a little strain wobble.
     cards: [{ type: alert, text: { en: "TOO HEAVY", id: "TERLALU BERAT" } }]
     camera: hold, slight shake on stop
@@ -109,6 +111,7 @@ beats:
       id: "Trik yang sama di depan. Dua gir depan kali sebelas gir belakang: dua puluh dua kombinasi gigi."
     visual: Front derailleur snaps on and flicks the chain between rings; a grid of 22 dots fills in.
     parts_added: [front_derailleur]
+    reveal: true             # 22 gears: let the number land (pacing.after_reveal_pause_ms)
     cards: [{ type: stat, text: { en: "2 × 11 = 22 GEARS", id: "2 × 11 = 22 GIGI" } }]
     callouts: [{ part: derailleur_front, text: { en: "FRONT DERAILLEUR", id: "DERAILLEUR DEPAN" } }]
     camera: pull back to show both derailleurs
@@ -127,6 +130,7 @@ beats:
     say:
       en: "Congratulations! You built a road bike."
       id: "Selamat! Kamu baru saja merakit sepeda balap."
+    reveal: true             # the finished bike: a breath before the teaser (pacing.after_reveal_pause_ms)
     visual: Camera pulls back; the slab becomes a road and the finished bike rides off along the dashed line.
     cards: [{ type: title, text: { en: "CONGRATULATIONS! | YOU BUILT A ROAD BIKE", id: "SELAMAT! | KAMU MERAKIT SEPEDA BALAP" } }]
     camera: wide pull-back, slow orbit

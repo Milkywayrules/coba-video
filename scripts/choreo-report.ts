@@ -1,0 +1,71 @@
+// Review report for the pacing / comfort rules of an episode (no render): camera moves vs the bible look.camera limits, measured peak camera
+// speed per frame, read time of every spec tag and callout (bible cards.min_read), and the beat timeline.
+//   npx tsx scripts/choreo-report.ts            (Ep01; uses out/.../paced_manifest.json when it exists)
+import path from "node:path";
+import { loadBible } from "../shared";
+import { BRAND_END_HOLD_S } from "../shared/brand";
+import bibleJson from "../series/road-bike/remotion/bible.generated.json";
+import { buildChoreo, FPS } from "../series/road-bike/remotion/ep01/choreo";
+import { beatScript, cardText, episode } from "../series/road-bike/remotion/ep01/episode";
+import { buildTiming } from "./beat-timing";
+
+const root = path.resolve(import.meta.dirname, "..");
+const timing = buildTiming(path.join(root, "out/road-bike/ep01-build-a-road-bike/en/manifest.json"));
+const bible = loadBible(bibleJson, "bible");
+const cards = Object.fromEntries(episode.beats.map((b) => [b.id, (b.cards ?? []).map((c) => ({ type: c.type, text: cardText(c.text.en) }))]));
+const callouts = Object.fromEntries(episode.beats.map((b) => [b.id, Object.fromEntries((b.callouts ?? []).map((c) => [c.part, cardText(c.text.en)]))]));
+const ch = buildChoreo({ timing, bible, cards, callouts, endHoldS: BRAND_END_HOLD_S });
+void beatScript;
+const W = 1080;
+const H = 1920;
+const t = (f: number) => (f / FPS).toFixed(2).padStart(6);
+const beatOf = (f: number) => [...timing.beats].reverse().find((b) => f >= b.startFrame)?.id ?? "-";
+const mr = bible.cards.min_read ?? { min_s: 1.5, per_word_s: 0.3, plus_s: 0.5 };
+const wordsOf = (s: string) => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+const need = (text: string) => Math.max(mr.min_s, mr.per_word_s * wordsOf(text.replace("|", " ")) + mr.plus_s);
+
+console.log(`total ${(timing.totalFrames / FPS).toFixed(1)} s (${timing.source})`);
+console.log("\n== beats ==");
+for (const b of timing.beats) console.log(`${b.id.padEnd(13)} ${t(b.startFrame)} - ${t(b.endFrame)}  speech ends ${t(b.speechEndFrame)}  words ${b.words.length}`);
+
+console.log("\n== camera moves (limits: " + JSON.stringify(bible.look.camera) + ") ==");
+for (const m of ch.cameraPlan(W, H)) {
+  if (m.index === 0) continue;
+  console.log(
+    `#${String(m.index).padStart(2)} ${beatOf(m.arriveFrame).padEnd(13)} ${t(m.startFrame)} -> ${t(m.arriveFrame)}  move ${m.moveS.toFixed(2)} s (authored ${m.authoredMoveS.toFixed(2)}${m.stretched ? ", STRETCHED, needs " + m.needS.toFixed(2) : ""})  ${m.deg.toFixed(0)} deg  zoom ${m.zoom.toFixed(2)}  pan ${m.pan.toFixed(2)}  hold before ${m.holdBeforeS.toFixed(2)} s  az ${m.az} el ${m.el}`,
+  );
+}
+
+// measured peak speeds over all frames (the camera as it is rendered, drift and follow-the-bike included)
+let peakDeg = 0, peakZoom = 0, peakPan = 0, fDeg = 0, fZoom = 0, fPan = 0;
+let still = 0;
+let prev = ch.cameraOrbit(0, W, H);
+const seg: number[] = [];
+for (let f = 1; f < timing.totalFrames; f++) {
+  const o = ch.cameraOrbit(f, W, H);
+  const deg = Math.hypot(o.azimuth - prev.azimuth, o.elevation - prev.elevation) * FPS;
+  const zoom = Math.abs(Math.log(o.distance / prev.distance)) * FPS;
+  const pan = (Math.hypot(o.target[0] - prev.target[0], o.target[1] - prev.target[1], o.target[2] - prev.target[2]) / o.distance) * FPS;
+  if (deg > peakDeg) [peakDeg, fDeg] = [deg, f];
+  if (zoom > peakZoom) [peakZoom, fZoom] = [zoom, f];
+  if (pan > peakPan) [peakPan, fPan] = [pan, f];
+  if (deg < 0.5 && zoom < 0.02 && pan < 0.02) still++;
+  seg.push(deg);
+  prev = o;
+}
+console.log(`\nmeasured peak: orbit ${peakDeg.toFixed(1)} deg/s @${t(fDeg)} s, zoom ${peakZoom.toFixed(2)} /s @${t(fZoom)} s, pan ${peakPan.toFixed(2)} /s @${t(fPan)} s; camera nearly still ${((still / timing.totalFrames) * 100).toFixed(0)} % of the frames`);
+
+console.log("\n== spec tags (read time = max(min_s, per_word_s * words + plus_s)) ==");
+const nextStart = (i: number) => ch.cards[i + 1]?.start ?? Infinity;
+ch.cards.forEach((c, i) => {
+  const dur = (c.end - c.start) / FPS;
+  const n = need(c.text);
+  console.log(`${beatOf(c.start).padEnd(13)} ${t(c.start)} - ${t(c.end)}  ${dur.toFixed(2)} s (needs ${n.toFixed(2)}) ${dur + 0.01 >= n ? "ok" : "TOO SHORT"}${c.end > nextStart(i) ? "  OVERLAPS NEXT CARD" : ""}  "${c.text}"`);
+});
+console.log("\n== callouts ==");
+ch.callouts.forEach((c) => {
+  const dur = (c.end - c.start) / FPS;
+  const n = need(c.label);
+  console.log(`${beatOf(c.start).padEnd(13)} ${t(c.start)} - ${t(c.end)}  ${dur.toFixed(2)} s (needs ${n.toFixed(2)}) ${dur + 0.01 >= n ? "ok" : "TOO SHORT"}  "${c.label}" on ${c.anchor}`);
+});
+process.exit(0);

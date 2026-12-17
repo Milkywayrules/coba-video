@@ -1,0 +1,40 @@
+# Brand layer shared by ALL series and episodes (not a series bible): the creator watermark and the brand closer.
+# Every episode draws it exactly the same way (shared/brand.tsx). Pixel values are at 1080 px frame width; positions are fractions of the frame.
+handle: "@dioilham"            # my Instagram / Threads handle
+font: { family: "Chakra Petch", weight_handle: 700, weight_tagline: 600 }   # vendored OFL fonts (shared/fonts.ts)
+
+watermark:                     # two quiet copies of the handle, present from frame 0 until the closer arrives (they stay out of the spec-tag / caption / platform-UI zones where possible)
+  size_px: 30
+  color: "#FFFFFF"
+  opacity: 0.37
+  shadow: "0 2px 6px rgba(0,0,0,0.55)"   # soft dark shadow so it reads on the light glow and on the asphalt
+  top:    { align: right, x: 0.94, y: 0.075 }   # right edge at 94% of the width, vertical centre at 7.5% of the height
+  bottom: { align: left,  x: 0.06, y: 0.86 }    # left edge at 6% of the width, vertical centre at 86% of the height
+  fade_out_s: 0.4              # both fade out while the closer fades in
+
+end_hold_s: 2.5                # the episode lasts this much longer than its last narration + 1 s: the closer lives in it (slow push-in, no narration)
+
+closer:                        # the brand closer: a pill in the caption zone over a soft bottom scrim; the teaser stays visible behind it
+  tagline_default: a
+  taglines:                    # two variants to test (Ep01 prop `brandTagline`)
+    a: "EVERY PART HAS A REASON"
+    b: "SEE HOW IT WORKS"
+  y: 0.71                      # vertical centre of the pill (fraction of the height; caption zone 0.66-0.76)
+  pill:
+    background: "#4A1424"      # deep burgundy, darker than the frame paint #7A2236
+    opacity: 0.85
+    border: "rgba(255,255,255,0.30)"
+    border_px: 2
+    radius_px: 72              # large radius (a full pill for two lines)
+    pad_x_px: 60
+    pad_y_px: 24
+  handle_px: 46
+  handle_color: "#FFFFFF"
+  tagline_px: 24
+  tagline_color: "#B4C2D6"     # light gray-blue
+  tagline_tracking_em: 0.14
+  scrim:                       # soft vertical gradient: clear at `from_y`, `max_opacity` black at the bottom edge
+    from_y: 0.65
+    max_opacity: 0.45
+  in_s: 0.45                   # slide up + fade in (ease-out, no bounce)
+  slide_px: 40
