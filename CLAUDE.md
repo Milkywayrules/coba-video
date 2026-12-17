@@ -62,5 +62,8 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
 - Each episode has one GitHub release, tag `<NNN>-<series>-ep<NN>-v<N>` (e.g. `001-road-bike-ep01-v1`), kept as a
   **draft** (private) until the episode is published. Assets: approved narration zip (beats + manifest.json) and the
   final MP4. A re-cut after publishing gets a new tag (`-v2`). Release notes list each asset with its sha256.
-- Cloud sessions cannot create releases; Claude prepares the files and the human uploads them.
+- Cloud sessions cannot call the releases API. Instead push an orphan branch `release-staging/<tag>` holding
+  `release.json` ({tag, title, notes, draft}), `assets/` and a copy of `.github/workflows/release-from-staging.yml`
+  (a push only triggers workflows present in the pushed commit). The workflow creates/updates the release, uploads
+  the assets with sha256 sums, and deletes the staging branch.
 
