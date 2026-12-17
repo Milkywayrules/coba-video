@@ -10,8 +10,7 @@
     "id": "Kita rakit dari nol, satu komponen demi satu."
   },
   "languages": [
-    "en",
-    "id"
+    "en"
   ],
   "format": {
     "aspect": "9:16",
@@ -28,12 +27,16 @@
   },
   "voice": {
     "engine": "voxcpm2",
-    "persona": "energetic young narrator, curious and amused, fast but clear, smiles while talking",
+    "narrator": "S2",
+    "reference": "bible/voices/narrator_ref.wav",
+    "persona": "young American man, playful and lightly sarcastic, quick comedic timing; excited \"bro\" energy",
     "style_prompt": {
-      "en": "energetic, fast-paced, enthusiastic young narrator",
-      "id": "energetic, fast-paced, enthusiastic young narrator"
+      "en": "young American man, playful and lightly sarcastic, quick comedic timing"
     },
-    "pace_wpm": 175,
+    "speed": 1,
+    "cfg_value": 2,
+    "inference_timesteps": 20,
+    "takes_per_beat": 2,
     "pause_between_beats_ms": 120
   },
   "palette": {

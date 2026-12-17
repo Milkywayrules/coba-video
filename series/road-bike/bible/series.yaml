@@ -6,7 +6,7 @@ title:
 tagline:
   en: We build it from zero, one part at a time.
   id: Kita rakit dari nol, satu komponen demi satu.
-languages: [en, id]          # en is primary; id is rendered when the ID voice passes QA
+languages: [en]              # id later, once an Indonesian voice passes QA
 format:
   aspect: "9:16"
   resolution: [1080, 1920]
@@ -15,12 +15,16 @@ format:
   structure: build-from-zero # see episode-template.md
 
 voice:
-  engine: voxcpm2            # fallback: kokoro (en only)
-  persona: energetic young narrator, curious and amused, fast but clear, smiles while talking
+  engine: voxcpm2
+  narrator: S2               # see bible/voices/README.md
+  reference: bible/voices/narrator_ref.wav
+  persona: young American man, playful and lightly sarcastic, quick comedic timing; excited "bro" energy
   style_prompt:
-    en: "energetic, fast-paced, enthusiastic young narrator"
-    id: "energetic, fast-paced, enthusiastic young narrator"
-  pace_wpm: 175              # target words per minute; TTS speed tuned to land near this
+    en: "young American man, playful and lightly sarcastic, quick comedic timing"
+  speed: 1.0                 # post-TTS atempo
+  cfg_value: 2.0
+  inference_timesteps: 20
+  takes_per_beat: 2          # keep the cleanest take (ASR check)
   pause_between_beats_ms: 120
 
 palette:                     # our own identity: night road, not the reference video's purple
