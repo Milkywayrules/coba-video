@@ -92,8 +92,8 @@
     "outlines": true,
     "outline_color": "#0A0D12",
     "outline_style": "ink",
-    "outline_scale": 1.8,
-    "inner_line_scale": 0.5,
+    "outline_px": 3.8,
+    "inner_line_scale": 0.8,
     "tire_rim_scale": 0.7,
     "tire_rim_start": 0.62,
     "ink_keyline": 0,
@@ -132,12 +132,13 @@
     "thin_floor": 0.18,
     "edge_opacity": 0.38,
     "fade_s": 1.2,
-    "focus_rule": "focus parts are solid in real materials; everything else is Ghost or gone",
+    "focus_rule": "The part the narrator is talking about, or that a callout / card points at, is ALWAYS solid in real materials. Ghost is only for context: (a) where a part is about to go, (b) parts we are not talking about. Ghost is fluid: it appears only when it helps and vanishes when it does not (never keep a ghost bike around just because it is there). A part that was built in an earlier beat stays solid unless it is clearly not the topic.",
     "supports": "none"
   },
   "highlight": {
     "color": "#FF5A36",
-    "style": "pulsing rim glow + slightly thicker outline on the part being talked about"
+    "style": "pulsing rim glow + slightly thicker outline on the part being talked about",
+    "outline_px": 6
   },
   "typography": {
     "cards": "Chakra Petch",

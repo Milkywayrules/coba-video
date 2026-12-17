@@ -93,7 +93,7 @@ export const GhostSchema = z
   })
   .loose();
 
-export const HighlightSchema = z.object({ color: hex, style: z.string().optional() }).loose();
+export const HighlightSchema = z.object({ color: hex, style: z.string().optional(), /** Width of the orange Highlight outline in px at 1080 px frame width (a little thicker than look.outline_px). */ outline_px: z.number().positive().optional() }).loose();
 
 /** Fractions of frame height (and of width for the side margin). See docs/GLOSSARY.md. */
 export const SafeZonesSchema = z
@@ -135,10 +135,10 @@ export const BibleSchema = z
         outline_color: hex,
         /** light = dark parts get a light rim-colored line (original look); ink = every solid part gets the `outline_color` line, dark parts keep the fresnel rim light. */
         outline_style: z.enum(["light", "ink"]).default("light"),
-        /** Thickness multiplier of every solid outline. */
-        outline_scale: z.number().positive().default(1),
-        /** Ink only: extra thickness factor for small parts (the line fades from this to 1 as the part's base line grows from 0.014 to 0.034). */
-        inner_line_scale: z.number().positive().default(1),
+        /** Silhouette line width of every solid part, in px at 1080 px frame width. Constant in screen space (the hull is extruded in the vertex shader by normal * width * view depth), so a tube, a handlebar and a bolt get the same line at any camera distance. */
+        outline_px: z.number().positive().default(3.8),
+        /** Small parts (bolts, chain links, cables) get this factor of `outline_px` (0.77..1: big parts end up at most ~1.3x the small ones; the factor fades to 1 as the part's size class grows from 0.014 to 0.034). */
+        inner_line_scale: z.number().min(0.77).max(1).default(0.8),
         /** Fresnel rim light strength on tires relative to other dark parts (1 = same). */
         tire_rim_scale: z.number().min(0).max(1).default(1),
         /** Fresnel value where the tire rim light starts (0.42 = like other parts; higher = a thinner line at the very edge). */

@@ -42,15 +42,17 @@ export type Axis = "x" | "y" | "z";
 /** World units the planar hull caps are pulled inward along the extrusion axis. */
 const HULL_CAP_INSET = 0.0012;
 
+/** Hull width of parts whose line is not limited by their own size (frame, wheels): effectively no world-space cap. */
+const NO_CAP = 1e3;
+
 /**
- * Build an inverted-hull geometry: the same mesh with vertices pushed outward along smoothed normals.
- * Render it with BackSide + a flat dark material to get a constant-width outline.
+ * Build an inverted-hull geometry: the same mesh with smoothed outward normals and a per-vertex `aHull` = (line width in px
+ * at 1080 px frame width, max line width in world units). The hull material (makeHullMaterial) pushes every vertex outward IN THE
+ * VERTEX SHADER by `normal * width * viewDepth / focal`, so the line is the same number of screen pixels whatever the part's size
+ * and the camera distance (the old build baked a world-space thickness proportional to the part size: big parts got fat lines).
+ * Render it with BackSide + a flat dark material.
  */
-export const makeOutlineGeometry = (
-  source: THREE.BufferGeometry,
-  thickness: number,
-  extrusionAxis?: Axis,
-): THREE.BufferGeometry => {
+export const makeHullGeometry = (source: THREE.BufferGeometry, px: number, capWorld: number = NO_CAP, extrusionAxis?: Axis): THREE.BufferGeometry => {
   const g = source.clone();
   g.deleteAttribute("normal");
   g.deleteAttribute("uv");
@@ -59,6 +61,7 @@ export const makeOutlineGeometry = (
   const pos = merged.getAttribute("position") as THREE.BufferAttribute;
   const nor = merged.getAttribute("normal") as THREE.BufferAttribute;
   const v = new THREE.Vector3();
+  const hull = new Float32Array(pos.count * 2);
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(nor, i);
     if (extrusionAxis) {
@@ -66,9 +69,13 @@ export const makeOutlineGeometry = (
       // triangulated cap flip and poke dark slivers through the front face.
       v[extrusionAxis] = 0;
     }
-    v.normalize().multiplyScalar(thickness);
-    pos.setXYZ(i, pos.getX(i) + v.x, pos.getY(i) + v.y, pos.getZ(i) + v.z);
+    v.normalize();
+    nor.setXYZ(i, v.x, v.y, v.z);
+    hull[i * 2] = px;
+    hull[i * 2 + 1] = capWorld;
   }
+  nor.needsUpdate = true;
+  merged.setAttribute("aHull", new THREE.BufferAttribute(hull, 2));
   if (extrusionAxis) {
     // Pull the hull caps a hair inside the original caps so flipped cap slivers can never z-fight with the real faces.
     merged.computeBoundingBox();
@@ -88,53 +95,50 @@ export const makeOutlineGeometry = (
   return merged;
 };
 
-/** Default outline thickness: ~2% of object size (bible look.outline), clamped so tiny parts stay visible. */
+/** Size class of a part, in world units: ~2% of its diameter (bible look.outline, clamped 0.014..0.04), or an explicit number from the part. It only decides how a part's line is scaled (see hullWidth), never how thick it is in the world. */
 export const defaultOutlineThickness = (geometry: THREE.BufferGeometry, ratio = 0.02, min = 0.014, max = 0.04): number => {
   geometry.computeBoundingSphere();
   const diameter = (geometry.boundingSphere?.radius ?? 1) * 2;
   return Math.min(max, Math.max(min, diameter * ratio));
 };
 
-/** Minimum outline thickness (world units) on dark materials: their light rim line must be wide enough to read on a phone. */
-export const DARK_OUTLINE_MIN = 0.036;
 /** Fresnel rim light on dark materials: strength of the tint and fresnel value where it starts. */
 const RIM_STRENGTH = 0.7;
 const RIM_START = 0.42;
 /** Outline color of dark parts = outline_color lerped this far toward look.rim_light (keeps >= 3:1 vs the backdrop, less glare). */
 const DARK_HULL_MIX = 1.0;
+/** `light` style only: dark parts get a light line this much wider. */
+const LIGHT_STYLE_DARK_WIDTH = 1.3;
+/** Thin parts (spokes, cables): their line is this share of the normal one. */
+const THIN_WIDTH = 0.4;
+/** How far a small part's line may grow in the world, as a multiple of its size class: keeps chain links / bolts from being swallowed by a 3 px line in a wide shot. */
+const SMALL_CAP_MULT = 1.6;
 
 const smooth01 = (a: number, b: number, x: number): number => smoothstep(a, b, x);
 
-/**
- * Line thickness of a SOLID part in the `ink` outline style: its base thickness (world units) times look.outline_scale, and
- * for small parts (base <= 0.014) also look.inner_line_scale. Big parts (frame, wheels, base >= 0.034) keep the full line, so
- * outline_scale 1.8 + inner_line_scale 0.55 = bold silhouette lines and thin interior lines.
- */
-export const inkThickness = (look: { outline_scale: number; inner_line_scale: number }, base: number): number =>
-  base * look.outline_scale * (look.inner_line_scale + (1 - look.inner_line_scale) * smooth01(0.014, 0.034, base));
+export interface HullWidth {
+  /** Line width in px at 1080 px frame width. */
+  px: number;
+  /** Largest width in world units (small parts only). */
+  cap: number;
+}
 
-/** Flat outline material (color from bible look.outline_color). Not focus-aware; see useToonMaterials for parts. */
-export const useOutlineMaterial = (): THREE.MeshBasicMaterial => {
-  const { look } = useBible();
-  const material = useMemo(
-    () => new THREE.MeshBasicMaterial({
-        color: look.outline_color,
-        side: THREE.BackSide,
-        toneMapped: false,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1,
-      }),
-    [look.outline_color],
-  );
-  useEffect(() => () => material.dispose(), [material]);
-  return material;
+/**
+ * Screen-space line width of a SOLID part: bible look.outline_px (silhouette of big parts) times, for small parts, look.inner_line_scale
+ * (a mild factor: big parts end up at most ~1.3x the small ones). `base` is the part's size class in world units (0.014 = small, >= 0.034 = big).
+ * Small parts also have a world-space cap, so at wide camera distances a bolt or chain link keeps a hairline instead of a blob.
+ */
+export const hullWidth = (look: { outline_px: number; inner_line_scale: number; outline_style?: string }, base: number, opts: { thin?: boolean; dark?: number } = {}): HullWidth => {
+  const size = smooth01(0.014, 0.034, base);
+  let px = look.outline_px * (look.inner_line_scale + (1 - look.inner_line_scale) * size);
+  if (opts.thin) px *= THIN_WIDTH;
+  if (look.outline_style !== "ink" && (opts.dark ?? 0) > 0.5) px *= LIGHT_STYLE_DARK_WIDTH;
+  return { px, cap: base * SMALL_CAP_MULT * (1 + (NO_CAP - 1) * size ** 2) };
 };
 
-/** Hull geometry for `geometry`, rebuilt only when geometry/thickness change, disposed on unmount. */
-export const useOutlineGeometry = (geometry: THREE.BufferGeometry, thickness?: number, extrusionAxis?: Axis): THREE.BufferGeometry => {
-  const t = thickness ?? defaultOutlineThickness(geometry);
-  const hull = useMemo(() => makeOutlineGeometry(geometry, t, extrusionAxis), [geometry, t, extrusionAxis]);
+/** Hull geometry for `geometry`, rebuilt only when geometry/width change, disposed on unmount. */
+export const useHullGeometry = (geometry: THREE.BufferGeometry, px: number, cap: number = NO_CAP, extrusionAxis?: Axis): THREE.BufferGeometry => {
+  const hull = useMemo(() => makeHullGeometry(geometry, px, cap, extrusionAxis), [geometry, px, cap, extrusionAxis]);
   useEffect(() => () => hull.dispose(), [hull]);
   return hull;
 };
@@ -334,6 +338,26 @@ const makeBodyMaterial = (color: string, bible: Bible): { material: THREE.MeshTo
   return { material, uniforms };
 };
 
+// Vertex stage of every outline hull: push the vertex outward along its (view-space) normal by `aHull.x` px (at 1080 px width),
+// capped at `aHull.y` world units. px -> world: one pixel at view depth d is 2 d / (P[1][1] * viewport height).
+const HULL_VERTEX = /* glsl */ `
+vec4 mvPosition = vec4( transformed, 1.0 );
+vec3 hullN = normal;
+#ifdef USE_BATCHING
+  mvPosition = batchingMatrix * mvPosition;
+#endif
+#ifdef USE_INSTANCING
+  mvPosition = instanceMatrix * mvPosition;
+  hullN = mat3( instanceMatrix ) * hullN;
+#endif
+mvPosition = modelViewMatrix * mvPosition;
+vHullDist = length( mvPosition.xyz );
+float hullDepth = max( -mvPosition.z, 0.5 );
+float hullWorld = min( aHull.x * ( uViewport.x / 1080.0 ) * 2.0 * hullDepth / ( projectionMatrix[ 1 ][ 1 ] * uViewport.y ), aHull.y );
+mvPosition.xyz += normalize( normalMatrix * hullN ) * hullWorld;
+gl_Position = projectionMatrix * mvPosition;
+`;
+
 const makeHullMaterial = (color: THREE.ColorRepresentation): THREE.MeshBasicMaterial => {
   const material = new THREE.MeshBasicMaterial({
     color,
@@ -352,13 +376,13 @@ const makeHullMaterial = (color: THREE.ColorRepresentation): THREE.MeshBasicMate
     shader.uniforms.uGhostShare = uGhostShare;
     shader.uniforms.uNearFade = GHOST_NEAR_FADE;
     shader.vertexShader = shader.vertexShader
-      .replace("void main() {", "varying float vHullDist;\nvoid main() {")
-      .replace("#include <project_vertex>", "#include <project_vertex>\nvHullDist = length( mvPosition.xyz );");
+      .replace("void main() {", "attribute vec2 aHull;\nuniform vec2 uViewport;\nvarying float vHullDist;\nvoid main() {")
+      .replace("#include <project_vertex>", HULL_VERTEX);
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", `uniform vec4 uGhostWin;\nuniform vec2 uViewport;\nuniform float uGhostShare;\nuniform vec2 uNearFade;\nvarying float vHullDist;\n${GHOST_MASK_FN}\nvoid main() {`)
       .replace("#include <opaque_fragment>", "gl_FragColor = vec4( outgoingLight, diffuseColor.a * mix( 1.0, ghostMask( uGhostWin, uViewport ) * smoothstep( uNearFade.x, uNearFade.y, vHullDist ), uGhostShare ) );");
   };
-  material.customProgramCacheKey = () => "focus-hull-v3";
+  material.customProgramCacheKey = () => "focus-hull-v4";
   return material;
 };
 
@@ -495,14 +519,14 @@ export const ToonMesh: React.FC<ToonMeshProps> = ({
   const { body, hull: hullMat, vis, dark, idMode } = useToonMaterials(color, rimLight, highlightTint, metal, { rimScale, rimStart, thin });
   const wantOutline = outline !== false && look.outlines;
   const auto = useMemo(() => defaultOutlineThickness(geometry), [geometry]);
-  // `t` = the light-style line (also the base of the Highlight rings); `tSolid` = what the solid hull actually uses
-  const t = typeof outline === "number" ? outline : dark > 0.5 ? Math.max(auto * 1.25, DARK_OUTLINE_MIN) : auto;
-  const tSolid = look.outline_style === "ink" ? inkThickness(look, typeof outline === "number" ? outline : auto) : t;
-  const hull = useOutlineGeometry(geometry, tSolid, extrusionAxis);
+  // `base` = the part's size class (see hullWidth); the line itself is a screen-space width (bible look.outline_px), not a world thickness
+  const base = typeof outline === "number" ? outline : auto;
+  const w = hullWidth(look, base, { thin, dark });
+  const hull = useHullGeometry(geometry, w.px, w.cap, extrusionAxis);
 
   // ink style, optional keyline: a thin light line just outside the ink on dark parts (look.ink_keyline = its opacity), for edge contrast on flat dark parts
   const keyOn = look.outline_style === "ink" && (look.ink_keyline ?? 0) > 0 && dark > 0.5 && wantOutline && !idMode;
-  const keyGeo = useMemo(() => (keyOn ? makeOutlineGeometry(geometry, tSolid * 1.4, extrusionAxis) : null), [keyOn, geometry, tSolid, extrusionAxis]);
+  const keyGeo = useMemo(() => (keyOn ? makeHullGeometry(geometry, w.px * 1.4, w.cap * 1.4, extrusionAxis) : null), [keyOn, geometry, w.px, w.cap, extrusionAxis]);
   useEffect(() => () => keyGeo?.dispose(), [keyGeo]);
   const keyMat = useMemo(() => makeHullMaterial(look.rim_light), [look.rim_light]);
   useEffect(() => () => keyMat.dispose(), [keyMat]);
@@ -510,10 +534,12 @@ export const ToonMesh: React.FC<ToonMeshProps> = ({
   keyMat.depthWrite = false;
   keyMat.opacity = (look.ink_keyline ?? 0) * vis.solid;
 
-  // Highlight hulls are only built once a part is actually highlighted.
+  // Highlight hulls are only built once a part is actually highlighted: an orange ring (bible highlight.outline_px, a little thicker than the ink line) and a soft halo
   const hlActive = vis.highlight > 0.001 && !idMode && highlightHull;
-  const hlGeo = useMemo(() => (hlActive ? makeOutlineGeometry(geometry, Math.max(0.022, t * 1.7), extrusionAxis) : null), [hlActive, geometry, t, extrusionAxis]);
-  const haloGeo = useMemo(() => (hlActive ? makeOutlineGeometry(geometry, Math.max(0.045, t * 3.2), extrusionAxis) : null), [hlActive, geometry, t, extrusionAxis]);
+  const hlPx = highlight.outline_px ?? look.outline_px * 1.7;
+  const hlCap = Math.max(0.03, w.cap * 2);
+  const hlGeo = useMemo(() => (hlActive ? makeHullGeometry(geometry, hlPx, hlCap, extrusionAxis) : null), [hlActive, geometry, hlPx, hlCap, extrusionAxis]);
+  const haloGeo = useMemo(() => (hlActive ? makeHullGeometry(geometry, hlPx * 2, hlCap * 2, extrusionAxis) : null), [hlActive, geometry, hlPx, hlCap, extrusionAxis]);
   useEffect(() => () => hlGeo?.dispose(), [hlGeo]);
   useEffect(() => () => haloGeo?.dispose(), [haloGeo]);
   const hlMat = useMemo(() => {

@@ -328,17 +328,20 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   at(popStart, () => addSolid(popStart, SMALL_RING));
   at(rel("brakes", 0.2), () => addSolid(rel("brakes", 0.2), ids("cable_brake"), 0.5));
 
-  // isolate / un-isolate moves
-  const builtThen = (extra: PartId[]) => uniq([...BUILT.chain, ...extra]);
-  at(rel("problem-push", 0.3), () => push(rel("problem-push", 0.3), WHEELS, [...FRAME, ...FORK, ...SADDLE, ...BARS], 0.6));
-  at(rel("chain", 0.5), () => push(rel("chain", 0.5), [], builtThen([]), 0.7));
+  // isolate / un-isolate moves. Rule (bible ghost.focus_rule): the part the narrator talks about, or a card / callout points at, is ALWAYS
+  // solid; Ghost is only for parts we are not talking about. problem-push has no isolate at all: the built bike (frame included) stays solid
+  // around the front wheel with its pedals and the giant wheel.
+  at(c.chainPedals - sec(0.5), () => push(c.chainPedals - sec(0.5), [...FRAME, ...HUB_REAR], [...WHEEL_FRONT, ...REAR_TIRE_RIM_SPOKES, ...FORK, ...SADDLE, ...BARS], 0.7));
   at(rel("ratio", 0.1), () => push(rel("ratio", 0.1), [...WHEELS, ...CRANKSET, ...COG11, ...CHAIN], [...FRAME, ...FORK, ...SADDLE, ...BARS], 0.6));
   at(rel("problem-hill", 0.0), () => push(rel("problem-hill", 0.0), [...WHEELS, ...FRAME, ...FORK, ...SADDLE, ...BARS, ...CRANKSET, ...COG11, ...CHAIN], [], 0.6));
   // cassette: isolate the drivetrain; the chain steps out (the gears are the subject), it comes back in problem-shift
   at(rel("cassette", 0.1), () => push(rel("cassette", 0.1), [...HUB_REAR, ...CRANKSET, ...COG11], [...WHEEL_FRONT, ...REAR_TIRE_RIM_SPOKES, ...FRAME, ...FORK, ...SADDLE, ...BARS], 0.6));
+  // "barely one wheel turn per pedal turn" + the 1.1 TURNS card: the rear wheel is the subject now
+  at(c.cass34 - sec(0.3), () => push(c.cass34 - sec(0.3), [...solidNow, ...WHEEL_REAR], ghostNow, 0.6));
   at(rel("problem-shift", 0.0), () => push(rel("problem-shift", 0.0), [...HUB_REAR, ...CRANKSET, ...COGS_ALL, ...SMALL_RING, ...CHAIN], [...WHEEL_FRONT, ...REAR_TIRE_RIM, ...FRAME, ...FORK, ...SADDLE, ...BARS], 0.4));
   at(rel("derailleur", 0.0), () => push(rel("derailleur", 0.0), [...HUB_REAR, ...CRANKSET, ...COGS_ALL, ...SMALL_RING, ...CHAIN], [...WHEEL_FRONT, ...REAR_TIRE_RIM, ...FRAME, ...FORK, ...SADDLE, ...BARS], 0.4));
-  at(c.gcTwo - sec(0.2), () => push(c.gcTwo - sec(0.2), [...ALL.filter((p) => !BRAKES_ALL.includes(p))], [], 0.9));
+  // gears-count: the front derailleur clamps onto the seat tube, so the frame is solid again from the start of the beat
+  at(rel("gears-count", 0.0), () => push(rel("gears-count", 0.0), [...ALL.filter((p) => !BRAKES_ALL.includes(p))], [], 0.9));
   at(rel("brakes", 0.3), () =>
     push(
       rel("brakes", 0.3),
@@ -349,23 +352,28 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   );
   at(rel("payoff", 0.0), () => push(rel("payoff", 0.0), ALL, [], 0.6));
   {
-    const keep = [...HUB_REAR, ...COGS_ALL, ...CHAIN, ...CRANKSET, ...SMALL_RING, ...RD, ...CSHIFT];
+    // "why does the back wheel click when you stop pedaling?": the back wheel (tyre, rim, hub) and the pedals are the subject (solid); its spokes (a blur of lines across the hub close-up) and the rest of the bike are context
+    const keep = [...REAR_TIRE_RIM, ...HUB_REAR, ...COGS_ALL, ...CHAIN, ...CRANKSET, ...SMALL_RING, ...RD, ...CSHIFT];
     at(rel("teaser", 0.35), () => push(rel("teaser", 0.35), keep, minus(ALL, keep), 0.7));
   }
   timeline.sort((a, b) => a.frame - b.frame).forEach((t) => t.run());
 
   // ---- L2: placeholders (Ghost of parts that are not built yet) ------------------------------------------------------------
   const L2: { frame: number; states: Record<string, FocusState>; fadeS?: number }[] = [{ frame: 0, states: snapshot([], []) }];
-  // Each event edits the set of placeholders. The derailleurs' placeholders step aside while the close-ups are about other
-  // parts (they would only add white clutter near the hub), and the rear derailleur's comes back on the question "how does it jump?".
+  // Each event edits the set of placeholders. The Ghost is fluid: the whole bike is there in the hook (the series' signature), then it only
+  // appears where it says "this goes here" for the parts of the beat at hand, and vanishes when it is not useful (the wheel close-up, the
+  // giant-wheel gag, the ratio / hill beats). The rear derailleur's comes back on the question "how does it jump?".
   const phOps: { frame: number; fadeS: number; apply: (ph: PartId[]) => PartId[] }[] = [
     { frame: sec(0.15), fadeS: 0.9, apply: () => [...ALL] },
     ...drops.filter((d) => d.parts.length).map((d) => ({ frame: d.start + Math.round(d.dur * 0.55), fadeS: 0.35, apply: (ph: PartId[]) => minus(ph, d.parts) })),
+    { frame: rel("wheels", 0.2), fadeS: 0.8, apply: () => [] }, // wheel close-up: no ghost bike around the hub
+    { frame: rel("frame", 0.0), fadeS: 0.9, apply: () => uniq([...FRAME, ...FORK, ...SADDLE, ...BARS]) }, // "now connect them": where the frame goes
     { frame: rel("derailleur", 0.8), fadeS: 0.35, apply: (ph: PartId[]) => minus(ph, CSHIFT) },
     { frame: c.chainBack, fadeS: 0.35, apply: (ph: PartId[]) => minus(ph, CHAIN) },
     { frame: popStart, fadeS: 0.35, apply: (ph: PartId[]) => minus(ph, SMALL_RING) },
     { frame: rel("brakes", 0.2), fadeS: 0.35, apply: (ph: PartId[]) => minus(ph, ids("cable_brake")) },
-    { frame: rel("chain", 0.2), fadeS: 0.5, apply: (ph: PartId[]) => minus(ph, [...RD, ...FD, ...CSHIFT]) },
+    { frame: rel("chain", 0.2), fadeS: 0.5, apply: () => [...CRANKSET, ...COG11, ...CHAIN] }, // "the pedals to the middle": where the crankset, the cog and the chain go
+    { frame: rel("cassette", 0.0), fadeS: 0.5, apply: () => [...COGS_MORE, ...SMALL_RING] }, // "stack bigger cogs, add a smaller ring"
     { frame: c.shJump - sec(0.1), fadeS: 0.5, apply: (ph: PartId[]) => uniq([...ph, ...RD, ...CSHIFT]) },
   ];
   let ph: PartId[] = [];

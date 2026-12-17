@@ -22,7 +22,7 @@ export const withBackdrop = (bible: Bible, style: "flat" | "gradient"): Bible =>
   look: { ...bible.look, backdrop: { glow_center: [0.5, 0.45], glow_radius: [0.95, 0.5], vignette: 0.6, grain: 0, contact_shadow: false, ...bible.look.backdrop, style } },
 });
 
-/** Review-only overrides of look / ghost / backdrop keys (Remotion input props), e.g. `{ look: { outline_style: "ink", outline_scale: 1.8 } }`. Never used by the real render. */
+/** Review-only overrides of look / ghost / backdrop keys (Remotion input props), e.g. `{ look: { outline_style: "ink", outline_px: 3.4 } }`. Never used by the real render. */
 export interface BibleOverride {
   look?: Record<string, unknown> & { backdrop?: Record<string, unknown> };
   ghost?: Record<string, unknown>;

@@ -37,7 +37,7 @@ import {
   type P2,
 } from "./dims";
 import { CAGE_ANGLE, DEFAULT_DRIVE, GUIDE_POS, RD, TENSION_POS, getDrive, type Drive, type DriveSpec } from "./driveline";
-import { band, box, cylZ, merge, roundBox, slot, tube, type V3 } from "./geom";
+import { ball, band, box, cylZ, extrude, merge, roundBox, slot, tube, type V3 } from "./geom";
 import { PART_TAGS, type PartId } from "./parts";
 import { useGeometry } from "./hooks";
 
@@ -186,38 +186,83 @@ const cassetteSpacer = (i: number) => () => {
   if (i === 0) return cylZ(0, 0, 0, 0.01, 0.01, 4);
   const z0 = cogZ(i) + COG_THICK / 2 - 0.2;
   const z1 = cogZ(i - 1) - COG_THICK / 2 + 0.2;
+  // Next to a cog with spider arms (21T and up) the spacer is only a small carrier ring around the freehub: a full dark disc would fill the
+  // arm cut-outs and the big cogs read as filled discs. Between the small, solid cogs it stays a disc (hidden behind them anyway).
+  if (CASSETTE[i] >= 21 || CASSETTE[i - 1] >= 21) return band([0, 0, z0], [0, 0, z1], 15, 21.5, 36);
   return cylZ(0, 0, z0, z1, Math.max(18, rootRadiusMm(CASSETTE[i - 1]) - 2.5), 36);
 };
 
-// Front derailleur: clamp on the seat tube, two links, and a cage around the chain just above the big ring.
-const FD_CLAMP_T = 198;
-const FD_CAGE_X = -66;
-const FD_CAGE_Y_BOTTOM = BB[1] + 86;
-const FD_CAGE_Y_TOP = BB[1] + 117;
+// Front derailleur (a real one, drawn from the side like the photo reference): a band clamp around the seat tube with a mounting arm on the
+// drive side, a parallelogram of two short links, and a cage of two curved plates (the outer one larger, its lower edge following the big
+// chainring) that the chain runs between, hanging just above the big ring. Black body + links, silver plates (bible materials).
+// Parts: one part id (derailleur_front). The links + cage follow the chain sideways when it shifts between the rings (see `fdShift`).
+const FD_CLAMP_T0 = 140;
+const FD_CLAMP_T1 = 164;
+/** Chain plane on the big ring; the cage is built around it and shifted by the ring's Z offset while the chain changes ring. */
+const FD_Z_INNER = Z_CHAIN - 5.8; // inner plate (towards the frame): the face towards the chain
+const FD_Z_OUTER = Z_CHAIN + 5.8; // outer plate: the face towards the chain
+const FD_PLATE_T = 1.7;
+const FD_Y_TOP = BB[1] + 118;
+const FD_RING_R = tipRadiusMm(RING_BIG) + 3.4; // the outer plate's lower edge hugs the big ring at this radius (about the BB)
+/** Link ends on the clamp arm (fixed) and on the cage body (they move with the cage), mm, bike frame; y relative to the BB. */
+const FD_LINK_ARM: [P2, P2] = [
+  [-48, 150],
+  [-34, 142],
+];
+const FD_LINK_BODY: [P2, P2] = [
+  [-69, 127],
+  [-55, 119],
+];
+const FD_ARM_Z = 30;
+const FD_BODY_Z = 45;
 
-const frontDerailleurClamp = () => {
-  const c = seatPoint(FD_CLAMP_T);
-  // band clamp: a hollow ring around the seat tube (16.5 mm radius), so it reads as a clamp even when the tube is a Ghost
-  return band([c[0], c[1], 0], [seatPoint(FD_CLAMP_T + 24)[0], seatPoint(FD_CLAMP_T + 24)[1], 0], 16.2, 19.6, 28);
+/** Plate outline: x from `xf` (front) to `xr` (rear), lower edge = the ring arc of radius `r`, held up at `yFloor` so it clears the chain; top edge flat then dropping towards the rear tail. */
+const fdPlateOutline = (xf: number, xr: number, r: number, yFloor: number, rise: number): P2[] => {
+  const n = 22;
+  const xs = Array.from({ length: n + 1 }, (_, i) => xf + ((xr - xf) * i) / n);
+  const yb = (x: number) => BB[1] + Math.max(yFloor - 24, Math.min(Math.sqrt(Math.max(0, r * r - x * x)), yFloor));
+  const yt = (x: number) => Math.min(FD_Y_TOP, yb(x) + rise);
+  const bottom: P2[] = xs.map((x) => [x, yb(x)]);
+  const top: P2[] = xs.map((x): P2 => [x, yt(x)]).reverse();
+  return [...bottom, ...top];
 };
 
-const frontDerailleur = () => {
-  const c = seatPoint(FD_CLAMP_T);
-  const zo = Z_CHAIN + 5.2;
-  const zi = Z_CHAIN - 6.8;
+const fdClampBody = () => {
+  const c0 = seatPoint(FD_CLAMP_T0);
+  const c1 = seatPoint(FD_CLAMP_T1);
+  const cm: P2 = [(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2];
+  return merge([
+    // band clamp: a hollow ring around the seat tube (16.5 mm radius), so it reads as a clamp even when the tube is a Ghost
+    band([c0[0], c0[1], 0], [c1[0], c1[1], 0], 16.8, 20.2, 28),
+    // mounting arm: from the band out to the drive side, where the links hang
+    roundBox([cm[0] - 5, cm[1] - 2, 21], [24, 26, 26], 2.5, 0, 3),
+    // clamp bolt
+    tube([cm[0] + 8, cm[1] + 10, -20.5], [cm[0] + 8, cm[1] + 10, -17], 4.2, 4.2, 12),
+  ]);
+};
+
+/** The two links (black bars with pins) from the arm to the cage body: `dz` mm = how far the cage has moved sideways. */
+const fdLinks = (dz: number) => {
   const parts: THREE.BufferGeometry[] = [];
-  // arm from the clamp, outward to the cage (two links)
-  const top: V3 = [FD_CAGE_X - 4, FD_CAGE_Y_TOP + 4, zo + 0.8];
-  parts.push(tube([c[0] - 6, c[1] + 8, 14], [top[0], top[1] + 2, top[2] - 3], 5.2, 5.2, 10));
-  parts.push(tube([c[0] + 8, c[1] - 6, 14], [top[0] + 22, top[1] - 6, top[2] - 3], 5.2, 5.2, 10));
-  // cage: outer + inner plates (open at the front), canopy over the chain, joined at the rear
-  const x0 = FD_CAGE_X - 30;
-  const x1 = FD_CAGE_X + 28;
-  parts.push(box([(x0 + x1) / 2, (FD_CAGE_Y_BOTTOM + FD_CAGE_Y_TOP) / 2, zo + 0.8], [x1 - x0, FD_CAGE_Y_TOP - FD_CAGE_Y_BOTTOM, 1.6]));
-  parts.push(box([(x0 + x1) / 2, (FD_CAGE_Y_BOTTOM + FD_CAGE_Y_TOP) / 2, zi + 0.8], [x1 - x0, FD_CAGE_Y_TOP - FD_CAGE_Y_BOTTOM, 1.6]));
-  parts.push(box([(x0 + x1) / 2, FD_CAGE_Y_TOP + 0.8, (zo + zi) / 2 + 0.8], [x1 - x0, 1.6, zo - zi + 1.6]));
+  for (let k = 0; k < 2; k++) {
+    const a: V3 = [FD_LINK_ARM[k][0], BB[1] + FD_LINK_ARM[k][1], FD_ARM_Z];
+    const b: V3 = [FD_LINK_BODY[k][0], BB[1] + FD_LINK_BODY[k][1], FD_BODY_Z + dz];
+    parts.push(tube(a, b, 3, 3, 10));
+    parts.push(ball(a, 4.2, 10));
+    parts.push(ball(b, 4.2, 10));
+  }
   return merge(parts);
 };
+
+/** Cage body + the bridge that joins the two plates over the chain (black). Built around the big ring's chain plane. */
+const fdCageBody = () =>
+  merge([
+    roundBox([-62, FD_Y_TOP + 5, (FD_Z_INNER + FD_Z_OUTER) / 2], [34, 10, FD_Z_OUTER - FD_Z_INNER + 2 * FD_PLATE_T + 2], 2.5, 0, 3),
+  ]);
+
+const fdPlateOuter = () => extrude(fdPlateOutline(-34, -88, FD_RING_R, 91, 42), FD_Z_OUTER, FD_Z_OUTER + FD_PLATE_T, 0.35);
+const fdPlateInner = () => extrude(fdPlateOutline(-38, -78, FD_RING_R - 3.5, 91, 38), FD_Z_INNER - FD_PLATE_T, FD_Z_INNER, 0.35);
+const fdPlateBolts = () => merge([cylZ(-47, BB[1] + 108, FD_Z_OUTER + FD_PLATE_T, FD_Z_OUTER + FD_PLATE_T + 1.8, 3.4, 14), cylZ(-76, BB[1] + 103, FD_Z_OUTER + FD_PLATE_T, FD_Z_OUTER + FD_PLATE_T + 1.8, 2.6, 14)]);
 
 export interface DrivetrainProps {
   /** Pedal (chainring) turns completed so far; 1.0 = one full revolution. */
@@ -318,8 +363,14 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({
   const cageBoltsG = useGeometry(cageBolts);
   const hubG = useGeometry(() => jockeyHub(GUIDE_POS));
   const hubT = useGeometry(() => jockeyHub(TENSION_POS));
-  const fd = useGeometry(frontDerailleur);
-  const fdClamp = useGeometry(frontDerailleurClamp);
+  const fdClamp = useGeometry(fdClampBody);
+  const fdBody = useGeometry(fdCageBody);
+  const fdOuter = useGeometry(fdPlateOuter);
+  const fdInner = useGeometry(fdPlateInner);
+  const fdBolts = useGeometry(fdPlateBolts);
+  // the front derailleur pushes the chain sideways between the rings: the cage + links follow the chain plane (mm)
+  const fdShift = lerp(A.ringZ, B ? B.ringZ : A.ringZ, t) - Z_CHAIN;
+  const fdLinkGeo = useGeometry(() => fdLinks(fdShift), [fdShift]);
   const spacerGeos = CASSETTE.map((_, i) => useGeometry(cassetteSpacer(i), [i])); // eslint-disable-line react-hooks/rules-of-hooks -- constant length
 
   const crankEnd = (angle: number): P2 => [BB[0] + CRANK_LENGTH * Math.cos(angle), BB[1] + CRANK_LENGTH * Math.sin(angle)];
@@ -454,16 +505,22 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({
       </BikePart>
 
       <BikePart id="derailleur_front">
-        <ToonMesh geometry={fdClamp} color={materials.anodized_black} />
-        <ToonMesh geometry={fd} color={materials.polished_silver} metal={1} />
+        <ToonMesh geometry={fdClamp} color={materials.anodized_black} outline={0.016} />
+        <ToonMesh geometry={fdLinkGeo} color={materials.anodized_black} outline={0.012} />
+        <group position={[0, 0, fdShift * MM]}>
+          <ToonMesh geometry={fdBody} color={materials.anodized_black} outline={0.016} />
+          <ToonMesh geometry={fdOuter} color={materials.polished_silver} metal={1} extrusionAxis="z" outline={0.016} />
+          <ToonMesh geometry={fdInner} color={materials.polished_silver} metal={1} extrusionAxis="z" outline={0.016} />
+          <ToonMesh geometry={fdBolts} color={materials.steel_dark} metal={0.6} outline={0.01} highlightHull={false} />
+        </group>
       </BikePart>
     </>
   );
 };
 
 /**
- * Two cranks with pedals on a hub, drawn as a Ghost (the first bikes had the pedals right on the front wheel).
- * `appear` fades it in; the pedals stay level like real pedals.
+ * Two cranks with pedals on a hub (the first bikes had the pedals right on the front wheel). SOLID: the narrator is talking about them
+ * (bible ghost.focus_rule). `appear` fades it in; the pedals stay level like real pedals.
  */
 export const PennyCranks: React.FC<{ position: [number, number, number]; angle: number; appear: number }> = ({ position, angle, appear }) => {
   const { materials } = useBible();
@@ -478,7 +535,7 @@ export const PennyCranks: React.FC<{ position: [number, number, number]; angle: 
   const pl = end(angle + Math.PI);
   if (appear <= 0.001) return null;
   return (
-    <Ghost amount={1} appear={appear} opacity={0.34}>
+    <Ghost amount={0} appear={appear}>
       <group position={position}>
         <group rotation={[0, 0, angle]}>
           <ToonMesh geometry={crankR} color={materials.anodized_black} extrusionAxis="z" castShadow={false} />

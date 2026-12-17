@@ -5,7 +5,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { useBible } from "./bible";
 import { chainPoint, type ChainPath } from "./chain";
 import { CHAIN_PITCH_MM, MM } from "./gear";
-import { inkThickness, useOutlineGeometry, useToonMaterials } from "./toon";
+import { hullWidth, useHullGeometry, useToonMaterials } from "./toon";
 
 const stadium = (lengthMm: number, halfHeightMm: number): THREE.Shape => {
   // Plate spanning pin centres at x = 0 and x = lengthMm.
@@ -126,10 +126,10 @@ export const Chain: React.FC<ChainProps> = ({
   useEffect(() => () => [innerGeo, outerGeo, pinGeo].forEach((g) => g.dispose()), [innerGeo, outerGeo, pinGeo]);
 
   const { look } = useBible();
-  const hullT = look.outline_style === "ink" ? inkThickness(look, 0.012) : 0.012;
-  const innerHull = useOutlineGeometry(innerGeo, hullT, "z");
-  const outerHull = useOutlineGeometry(outerGeo, hullT, "z");
-  const pinHull = useOutlineGeometry(pinGeo, hullT, "z");
+  const hw = hullWidth(look, 0.012);
+  const innerHull = useHullGeometry(innerGeo, hw.px, hw.cap, "z");
+  const outerHull = useHullGeometry(outerGeo, hw.px, hw.cap, "z");
+  const pinHull = useHullGeometry(pinGeo, hw.px, hw.cap, "z");
 
   const cap = capacity ?? Math.max(path.links, pathB?.links ?? 0);
   const half2 = cap / 2;
