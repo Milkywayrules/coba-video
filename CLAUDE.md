@@ -1,14 +1,52 @@
 # Instructions for AI agents working in this repo
 
-- Read `README.md` first, then the bible of the series you are touching (`series/<slug>/bible/`).
+Read `README.md` first, then `docs/SYSTEM.md` (how the pipeline works), `docs/GLOSSARY.md` (names of
+on-screen elements) and the bible of the series you are touching (`series/<slug>/bible/`).
+
+## Content rules
+
 - The bible is law for its series: palette, fonts, caption style, voice settings, episode template.
   Do not invent new colors, fonts or card styles inside an episode; add them to the bible first.
 - `bible/canon.md` lists facts already stated on screen. A new episode must not contradict it;
   append new facts after an episode is approved.
-- Every technical claim in a script must be true. Prefer round, defensible numbers and say "about".
+- **Truth comes first.** Every technical claim in a script must be true. Prefer round, defensible numbers
+  and say "about". When unsure, cut the claim; never fill a gap with a plausible guess.
+- **Research gate (mandatory decision, every episode):** `episode.yaml` must contain
+  `research: { status: required | waived, reason: ..., sources: [...] }`.
+  - `required` (default for any new series or topic outside common knowledge): every claim in the script
+    is checked against at least one reliable source (manufacturer docs, textbooks, standards bodies,
+    reputable references); list them in `sources`. The script cannot be approved before this is done.
+  - `waived`: only for common-knowledge topics the human explicitly waives (e.g. road-bike ep01), with the reason.
 - Visuals are code (React Three Fiber parts). Never use stock footage, other creators' clips, brand logos
   (Shimano, SRAM, Campagnolo, etc.) or copyrighted music.
 - Narration text must spell numbers the way they should be spoken when they go to TTS
   (the `say` field), while on-screen cards use digits.
-- Only use tools/models whose code AND weights allow commercial use. Flag anything CC-BY-NC.
+- Only use tools/models/assets whose code, weights AND output licenses allow commercial use. Flag anything
+  CC-BY-NC. Sound effects: CC0 or self-generated only.
+- Sound: SFX are sparse and low (under the voice, never on every beat); no background music unless the bible says so.
+
+## Review levels (never skip a level; see docs/SYSTEM.md)
+
+1. **Script + shot list** (text) → human approves.
+2. **Stills panel** (key frames) → automatic checks + Claude review → human approves the look.
+3. **Draft video** (half resolution, full fps) → automatic checks (camera smoothness, spin aliasing,
+   contrast, safe zones, caption sync) + Claude reviews consecutive-frame strips → human approves motion.
+4. **Final** (full resolution, loudness −14 LUFS) → automatic checks → human approves to publish.
+Feedback on one beat → re-render only that beat.
+
+## Subagent policy (tokens and money are limited)
+
+| Task | Model | Effort |
+|---|---|---|
+| New 3D parts, new scene choreography, hard debugging | sonnet | high (xhigh only if high failed) |
+| Small fixes, color/size tweaks, renders, file chores | sonnet or haiku | medium/low |
+| Research / fact-check | sonnet | medium |
+| Planning, script writing, final reviews | main session | — |
+
+Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g. "stills only, no full render").
+
+## Repo hygiene
+
 - Do not commit rendered video, audio or model weights: they go in `out/` or caches.
+  Exception: voice reference clips in `series/*/bible/voices/` (`S#_<voice_name>`).
+- Delete experiments and rejected assets once a decision is made; record the decision in text.

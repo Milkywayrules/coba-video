@@ -1,0 +1,113 @@
+# Production glossary: the industry words, and what they mean for us
+
+`docs/GLOSSARY.md` names the things **on our screen** (Ghost, Spec tag, Callout...).
+This file names the **craft**: the words animation studios, motion designers and video producers use.
+Each entry says where it shows up in our pipeline, so you learn the term by using it.
+
+## What industry are we in?
+
+We sit where four fields overlap:
+
+| Field | What they do | Our overlap |
+|---|---|---|
+| **Motion design / motion graphics** | animated graphics, titles, explainers | cards, captions, the whole explainer format |
+| **3D animation (CG, computer graphics)** | models, rigs, cameras, rendering | the bike, the ghost, the camera moves |
+| **Technical / product visualization** ("techvis", "product viz") | showing how machines work, for manuals, ads, engineering | our core: accurate mechanisms, phantom views |
+| **Short-form content creation** | YouTube Shorts, TikTok, Reels | the format, hooks, retention, publishing |
+
+The specific job titles: **motion designer**, **3D generalist**, **technical animator**, **explainer video producer**.
+Our way of making it, where code builds the scenes, is **procedural animation** / **programmatic video**
+(Remotion calls it "video as code").
+
+**Is it "AI slop"?** Slop = mass-produced, low-effort, often inaccurate AI content with no point of view.
+We are the opposite on purpose: an original script, mechanically correct parts made in code, a human
+directing every approval gate, facts checked. AI is our crew, not our substitute for craft.
+
+## Our art style, by its proper names
+
+| Term | Meaning | Where we use it |
+|---|---|---|
+| **NPR (non-photorealistic rendering)** | 3D rendered to look drawn, not photographic | the whole look |
+| **Toon shading / cel shading** | shading in a few flat bands instead of smooth gradients, like anime "cels" | `look.shading: toon` |
+| **Outline / ink line (inverted hull)** | dark contour around objects, like a drawn line | `look.outlines` |
+| **Rim light / fresnel** | bright edge where a surface turns away from the camera; separates objects from the background | `look.rim_light` on dark parts |
+| **Phantom view / ghosted view** | technical-illustration term: outer parts drawn transparent so inner parts show | our **Ghost** |
+| **Cutaway** | part of an object sliced away to show the inside | future engine/jet series |
+| **Exploded view** | parts pulled apart along their assembly axes | possible "build" beats |
+
+So our style in one line: **"cel-shaded 3D technical animation with phantom views."**
+
+## Pipeline stages (how studios organize the work)
+
+| Stage | Studio term | Ours |
+|---|---|---|
+| Before making anything | **Pre-production** | topic, research, script, shot list |
+| Making it | **Production** | voice, 3D parts, scenes, render |
+| Finishing | **Post-production ("post")** | sound mix, loudness, color, export, publish kit |
+
+### Pre-production
+- **Treatment / logline**: the one-paragraph pitch of an episode. Our `title` + `thing` + hook.
+- **Script**: the words spoken. Our `say` fields.
+- **Beat**: one story moment. Same word in our pipeline.
+- **Beat sheet**: the list of beats with their job (hook, problem, payoff). Our `episode-template.md`.
+- **Shot list**: per shot: framing, camera move, what happens. *(Adding this: our weakest gate.)*
+- **Storyboard**: drawings of each shot in order (the manga panels of film). Our **stills panel**.
+- **Animatic**: storyboard frames or rough animation timed to the voice track. Our **draft video**.
+- **Style guide / bible / show bible**: the rules of a series. Same word: `bible/`.
+- **Model sheet / turnaround**: a character or prop drawn from all angles so every artist draws it the same. Our reference bike + `canon.md`.
+- **Continuity**: consistency of facts and looks between shots and episodes. `canon.md`.
+
+### Production
+- **Asset**: any reusable piece (model, texture, sound). Our bike parts, voices, fonts.
+- **Modeling**: building 3D shapes. Our code-built parts (`bike/`).
+- **Rigging**: adding joints/controls so a model can move. Our crank, derailleur, chain math.
+- **Layout**: placing camera and objects per shot, before final animation.
+- **Blocking**: first rough animation pass, key poses only. A good draft level.
+- **Keyframe / key pose**: a defined value at a moment; the software fills in between (**in-betweening / tweening**).
+- **Easing**: how motion speeds up/slows down (ease-in, ease-out). Remotion `interpolate` + easing.
+- **Spring / overshoot**: bouncy motion that goes past and settles. Our Drop-in and Slam-in.
+- **Secondary motion**: smaller motion that follows the main one (chain jiggle after a shift).
+- **Camera language**: **establishing shot** (wide, shows where we are), **close-up / macro**, **push-in / dolly in**, **pull-back / dolly out**, **orbit**, **pan / tilt**, **rack focus**. Our hook = establishing shot.
+- **Framing / composition**: what is in the frame and where. **Rule of thirds**, **headroom**, **safe zones** (title safe / action safe on TV; platform UI zone for us).
+- **Render**: computing the final frames. **Render farm** = many machines (we have one CPU).
+- **Frame rate (fps)**, **resolution**, **aspect ratio (9:16)**.
+- **Proxy**: a low-resolution stand-in used for fast review. Our draft video is a proxy render.
+
+### Post-production
+- **Compositing**: combining layers (3D render + cards + captions) into one image. Remotion does it live.
+- **Color grading**: final color mood across shots. Our gradient background is a step toward it.
+- **Vignette**: darker edges that pull the eye to the center.
+- **Motion blur**: blur on fast-moving things, as a real camera sees it.
+- **Strobing / wagon-wheel effect / temporal aliasing**: fast spins look jerky or backward because the frame rate samples them badly. The cassette bug in draft 1.
+- **Jitter**: unwanted frame-to-frame shake. The frame-beat wobble bug in draft 1.
+- **SFX (sound effects)**: clicks, whooshes, impacts. **Foley** = everyday sounds recorded or matched to action.
+- **BGM (background music)**, **score**.
+- **VO (voice-over)**: our narration. **Take**: one recording attempt. **ADR/pickup**: re-recording a line later (our `--only beat`).
+- **Sound mix / ducking**: balancing voice, SFX and music; ducking = lowering music under speech.
+- **Loudness (LUFS)**: perceived volume standard. Platforms normalize around −14 LUFS.
+- **Captions vs subtitles**: captions include all spoken words for viewers watching muted; "burned-in" (open) captions are part of the picture, like ours.
+- **Export / delivery / master**: the final file in the platform's spec.
+
+### Review and process
+- **Dailies**: daily review of yesterday's work by the director. Our review rounds.
+- **Notes**: the director's feedback. "Give notes" = give feedback.
+- **Approval gate / sign-off**: a point where work can't move on without approval.
+- **Version (v001, v002)**: every review output gets a version number.
+- **Production tracking**: software tracking each shot's **status** (WIP → pending review → approved → final). Studios use ShotGrid or ftrack. This is the "state machine" you were describing: each beat/episode moves through statuses.
+- **Turnaround time**: time from notes to the next version.
+
+### Short-form platform terms
+- **Hook**: the first 1–3 seconds that stop the scroll.
+- **Retention / audience retention graph**: percent of viewers still watching at each second.
+- **Average view duration (AVD)**, **completion rate**, **rewatch / loop**.
+- **CTR (click-through rate)**: for thumbnails/titles (more for long-form; Shorts mostly feed).
+- **Cover frame / thumbnail**: the image shown before playing.
+- **Series / playlist / "Part N"**: episodic structure that sends viewers to the next video.
+- **Disclosure / AI label**: telling viewers synthetic media was used.
+
+## The name for what we're building
+
+Studios call the whole thing the **production pipeline**: the stages, the tools, the handoffs and the approval gates.
+The status of every beat and episode moving through it is **production tracking**.
+"An ecosystem that has pipelines" is right: our *ecosystem* = shared engine + series bibles + skills;
+each episode runs through the *pipeline*; *tracking* tells us where each one is.
