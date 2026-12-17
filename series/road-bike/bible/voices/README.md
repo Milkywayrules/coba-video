@@ -5,7 +5,22 @@ consistent, the first clip becomes the **reference clip** and later lines are cl
 (`reference_wav_path`). Clips here are Opus samples for listening; the chosen narrator's reference goes in
 `narrator_ref.wav` once picked.
 
-Status: **no narrator picked yet.**
+Status: **no narrator picked yet.** Choosing from the shortlist below.
+
+## Shortlist (S1–S7)
+
+Each voice is cloned from its reference clip (`ref_S#.ogg`, the voice's first generated line) with its style
+prompt, `inference_timesteps=20`. Listening test: the "giant wheel" beat + the teaser (`shortlist_S#_*.ogg`).
+
+| # | Origin | Style prompt | Speed | Notes from review |
+|---|---|---|---|---|
+| S1 | M2 | smooth male radio host, warm baritone, energetic and charismatic | 1.0 | decent character, too slow |
+| S2 | M3 | young American man, playful and lightly sarcastic, quick comedic timing | 1.0 | decent, playful "bro" energy |
+| S3 | F2 | confident female tech reviewer, crisp, modern and energetic | 1.0 | best momentum |
+| S4 | F3 | warm female storyteller, expressive and lively, smiling while she talks | 1.0 | good momentum |
+| S5 | FX2 | female tech reviewer with playful best-friend energy, crisp and fast, teasing but warm | 1.0 | loved the character; first take glitched |
+| S6 | F3a | warm young woman storyteller, expressive and lively, smiling, faster pace with strong momentum | 1.0 | decent, a bit shrill |
+| S7 | F3c | warm expressive woman, excited like sharing a cool secret, lively and punchy | 1.2 (atempo) | loved it, wanted faster |
 
 ## Round 1–2 (picked for a second listen; none clicked yet)
 
