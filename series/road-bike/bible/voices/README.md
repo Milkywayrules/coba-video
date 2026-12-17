@@ -8,21 +8,21 @@ Generation settings: `cfg_value=2.0`, `inference_timesteps=20`.
 
 | Field | Value |
 |---|---|
-| Reference clip | `narrator_ref.wav` |
+| Reference clip | `S2_sarcastic_buddy.wav` |
 | Style prompt | young American man, playful and lightly sarcastic, quick comedic timing |
 | Speed | 1.0 |
 | Character | excited, playful "bro" energy |
 
 ## Ranked alternates (for future series, versions or a co-host)
 
-| Rank | # | Voice | Reference | Style prompt | Speed |
+| Rank | # | Voice | File | Style prompt | Speed |
 |---|---|---|---|---|---|
-| 1 | **S2** | Sarcastic buddy (m) — narrator | `narrator_ref.wav` | young American man, playful and lightly sarcastic, quick comedic timing | 1.0 |
-| 2 | **S4** | Lively storyteller (f) — female version | `ref_S4.ogg` | warm female storyteller, expressive and lively, smiling while she talks | 1.0 |
-| 3 | **S3** | Tech reviewer (f) | `ref_S3.ogg` | confident female tech reviewer, crisp, modern and energetic | 1.0 |
-| 4 | **S7** | Secret hype (f) | `ref_S7.ogg` | warm expressive woman, excited like sharing a cool secret, lively and punchy | 1.1 (1.2 sounded too fast) |
+| 1 | **S2** | Sarcastic buddy (m) — narrator | `S2_sarcastic_buddy.wav` | young American man, playful and lightly sarcastic, quick comedic timing | 1.0 |
+| 2 | **S4** | Lively storyteller (f) — female version | `S4_lively_storyteller.ogg` | warm female storyteller, expressive and lively, smiling while she talks | 1.0 |
+| 3 | **S3** | Tech reviewer (f) | `S3_tech_reviewer.ogg` | confident female tech reviewer, crisp, modern and energetic | 1.0 |
+| 4 | **S7** | Secret hype (f) | `S7_secret_hype.ogg` | warm expressive woman, excited like sharing a cool secret, lively and punchy | 1.1 (1.2 sounded too fast) |
 
-Listening samples: `shortlist_S#_*.ogg` (the "giant wheel" beat + teaser).
+File = the reference clip that defines the voice. Name pattern: `S#_<voice_name>`.
 
 ## Rejected (don't retry these directions)
 

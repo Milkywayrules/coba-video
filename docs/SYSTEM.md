@@ -71,7 +71,7 @@ flowchart LR
     end
 
     subgraph VOICE [pipeline/voice.py · Python 3.12]
-        tts[VoxCPM2<br/>clone narrator_ref.wav]
+        tts[VoxCPM2<br/>clone S2_sarcastic_buddy.wav]
         asr[faster-whisper<br/>check words + timings]
         tts --> asr
     end
