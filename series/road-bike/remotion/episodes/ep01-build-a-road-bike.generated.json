@@ -10,7 +10,7 @@
     "en": "a road bike",
     "id": "sepeda balap"
   },
-  "status": "final",
+  "status": "ready_to_publish",
   "status_log": [
     {
       "status": "script_approved",
@@ -28,7 +28,15 @@
     {
       "status": "final",
       "date": "2026-12-17",
-      "note": "final v001 rendering"
+      "note": "final v001",
+      "-14.0 LUFS": null,
+      "TP -2.6 dBTP": null,
+      "96.1 s": null
+    },
+    {
+      "status": "ready_to_publish",
+      "date": "2026-12-17",
+      "note": "final v001 + cover 0:04 approved; draft release 001-road-bike-ep01-v1; kit in publish.md"
     }
   ],
   "published": {},
