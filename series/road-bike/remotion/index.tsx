@@ -1,5 +1,6 @@
 import type { SeriesComposition } from "../../../shared/series";
 import { HERO_ID, Hero } from "./Hero";
+import { PARTS_SHEET_ID, PARTS_SHEET_SIZE, RoadBikePartsSheet } from "./PartsSheet";
 import { EP01_FPS, EP01_ID, EP01_NARRATION_DIR, Ep01, ep01Metadata } from "./ep01/Ep01";
 
 export const compositions: SeriesComposition[] = [
@@ -22,5 +23,15 @@ export const compositions: SeriesComposition[] = [
     durationInFrames: 90 * EP01_FPS,
     defaultProps: { narrationDir: EP01_NARRATION_DIR },
     calculateMetadata: ep01Metadata,
+  },
+  {
+    // Asset review: one isolated part per still (props: partId, view, mode). See scripts/parts-sheet.ts.
+    id: PARTS_SHEET_ID,
+    component: RoadBikePartsSheet,
+    width: PARTS_SHEET_SIZE,
+    height: PARTS_SHEET_SIZE,
+    fps: 30,
+    durationInFrames: 30,
+    defaultProps: { partId: "derailleur_rear", view: "three_quarter", mode: "solid" },
   },
 ];

@@ -60,11 +60,19 @@ inside a beat hang on spoken words (`cueFrame` in `shared/narration.tsx`). Witho
 npm run render:ep                                   # video -> out/road-bike/ep01-build-a-road-bike/en/ep01_en.mp4 (h264 + AAC)
 npm run render:ep -- --still=600                    # one frame -> out/ep01_stills/ep01_en_f00600.png
 npm run render:ep -- --concurrency=3 --scale=0.5    # anything else is passed on to `remotion render`
+npm run render:ep -- --draft --concurrency=3        # review draft: 540x960, 30 fps, x264 veryfast, loudnorm -14 LUFS -> ep01_en_draft.mp4
+npm run render:ep -- --draft --beats=hook,wheels    # only those beats' frames; ONE FILE PER BEAT: ep01_en_draft_beat_<id>.mp4
 npm run link:narration && npm run studio            # make the narration visible to the Studio
 ```
 
 `scripts/render-episode.ts` symlinks the narration folder into `public/narration/<series>/<episode>/<lang>` (git-ignored; the audio is
 never copied or committed) so `staticFile()` can reach it, regenerates the bible/episode JSON, then renders.
+
+Beat ranges come from the narration manifest with the same timing code as the composition (`scripts/beat-timing.ts`), so a
+beat re-render matches the same frames of the full render. `--beats` also works without `--draft` (full resolution, no loudnorm).
+
+Asset review: `npx tsx scripts/parts-sheet.ts [--only=wheels,brakes]` renders `RoadBike-PartsSheet` stills (one isolated part each)
+and lays them out as `out/review_r5/sheet_<group>.jpg` (rows = parts; columns = solid side / three-quarter / close-up, ghost, highlight).
 
 A series registers compositions by exporting `compositions` from `series/<slug>/remotion/index.tsx`;
 `src/Root.tsx` picks every series up automatically. Shared building blocks (toon material + outlines, stage,

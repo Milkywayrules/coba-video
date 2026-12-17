@@ -6,6 +6,10 @@
 //     --still=300                         render one frame to out/<episode>_stills/ instead of the video
 //     --out=path.mp4|png                  output file (default out/<series>/<episode>/<lang>/<ep01>_<lang>.mp4)
 //     --concurrency=3                     passed to remotion
+//     --draft                             review draft: scale 0.5 (540x960), full 30 fps, x264 veryfast, name suffix _draft,
+//                                         audio loudness-normalised to -14 LUFS (ffmpeg loudnorm, video stream copied)
+//     --beats=id1,id2                     render only those beats' frame ranges (timing from the narration manifest, as the
+//                                         composition computes it). One file per beat: <ep>_<lang>[_draft]_beat_<id>.mp4
 //     ...anything else is passed to `remotion render` / `remotion still` unchanged
 //
 // How the narration reaches the video: the voice pipeline writes out/<series>/<episode>/<lang>/{manifest.json,beats/*.wav}.
@@ -22,7 +26,7 @@ const opt = (name: string, fallback?: string): string | undefined => {
   const hit = args.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.slice(name.length + 3) : fallback;
 };
-const known = new Set(["id", "series", "episode", "lang", "still", "out", "link-only"]);
+const known = new Set(["id", "series", "episode", "lang", "still", "out", "link-only", "draft", "beats"]);
 const rest = args.filter((a) => {
   const m = /^--([a-z-]+)(=|$)/.exec(a);
   return !(m && known.has(m[1]));
@@ -33,6 +37,8 @@ const episode = opt("episode", "ep01-build-a-road-bike")!;
 const lang = opt("lang", "en")!;
 const id = opt("id", "RoadBike-Ep01")!;
 const still = opt("still");
+const draft = args.includes("--draft");
+const beats = opt("beats")?.split(",").filter(Boolean);
 
 const narrationSrc = path.join(root, "out", series, episode, lang);
 const narrationLink = path.join(root, "public", "narration", series, episode, lang);
@@ -64,7 +70,31 @@ if (still !== undefined) {
   fs.mkdirSync(path.dirname(path.join(root, out)), { recursive: true });
   run("npx", ["remotion", "still", "src/index.ts", id, out, `--frame=${still}`, ...rest]);
 } else {
-  const out = opt("out", path.join("out", series, episode, lang, `${epShort}_${lang}.mp4`))!;
+  const suffix = draft ? "_draft" : "";
+  const out = opt("out", path.join("out", series, episode, lang, `${epShort}_${lang}${suffix}.mp4`))!;
   fs.mkdirSync(path.dirname(path.join(root, out)), { recursive: true });
-  run("npx", ["remotion", "render", "src/index.ts", id, out, "--codec=h264", "--audio-codec=aac", ...rest]);
+  const draftArgs = draft ? ["--scale=0.5", "--x264-preset=veryfast"] : [];
+  const render = (to: string, extra: string[]): void => {
+    const target = draft ? to.replace(/\.mp4$/, ".raw.mp4") : to;
+    run("npx", ["remotion", "render", "src/index.ts", id, target, "--codec=h264", "--audio-codec=aac", ...draftArgs, ...extra, ...rest]);
+    if (draft) {
+      // loudness to -14 LUFS (single-pass loudnorm), video copied
+      run("ffmpeg", ["-y", "-loglevel", "error", "-i", target, "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k", to]);
+      fs.rmSync(path.join(root, target), { force: true });
+    }
+  };
+  if (beats) {
+    // Beat frame ranges: the same timing the composition derives from the manifest (shared/narration.tsx buildTiming).
+    const { buildTiming } = await import("./beat-timing");
+    const timing = buildTiming(path.join(narrationSrc, "manifest.json"));
+    for (const b of beats) {
+      const bt = timing.beats.find((x) => x.id === b);
+      if (!bt) throw new Error(`unknown beat "${b}"; have: ${timing.beats.map((x) => x.id).join(", ")}`);
+      const to = out.replace(/\.mp4$/, `_beat_${b}.mp4`);
+      console.log(`[render-episode] beat ${b}: frames ${bt.startFrame}-${bt.endFrame - 1}`);
+      render(to, [`--frames=${bt.startFrame}-${bt.endFrame - 1}`]);
+    }
+  } else {
+    render(out, []);
+  }
 }
