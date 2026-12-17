@@ -54,10 +54,13 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
 ## Versioning and deliverables
 
 - Code, bible and scripts: git, `main`. Rendered media never goes in git history.
-- Deliverables are versioned like a studio: `<series>_ep<NN>_<lang>_<kind>_v<NNN>.<ext>`, e.g.
-  `road-bike_ep01_en_narration_v001.zip`, `road-bike_ep01_en_final_v001.mp4`. Bump `vNNN` on any change; never overwrite.
-- Each episode has one GitHub release, tag `<series>-ep<NN>-v<N>` (e.g. `road-bike-ep01-v1`), kept as a **draft**
-  (private) until the episode is published. Assets: approved narration zip (beats + manifest.json) and the final MP4.
-  A re-cut after publishing gets a new tag (`-v2`). Release notes list each asset with its sha256.
+- Every series has a 3-digit number in the order it was started (road-bike = 001), set in its bible
+  (`series.yaml: number`). Folder names stay as the slug (`series/road-bike/`).
+- Deliverables are versioned like a studio: `<NNN>_<series>_ep<NN>_<lang>_<kind>_v<NNN>.<ext>`, e.g.
+  `001_road-bike_ep01_en_narration_v001.zip`, `001_road-bike_ep01_en_final_v001.mp4`. Bump `vNNN` on any change;
+  never overwrite.
+- Each episode has one GitHub release, tag `<NNN>-<series>-ep<NN>-v<N>` (e.g. `001-road-bike-ep01-v1`), kept as a
+  **draft** (private) until the episode is published. Assets: approved narration zip (beats + manifest.json) and the
+  final MP4. A re-cut after publishing gets a new tag (`-v2`). Release notes list each asset with its sha256.
 - Cloud sessions cannot create releases; Claude prepares the files and the human uploads them.
 
