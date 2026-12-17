@@ -50,3 +50,14 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
 - Do not commit rendered video, audio or model weights: they go in `out/` or caches.
   Exception: voice reference clips in `series/*/bible/voices/` (`S#_<voice_name>`).
 - Delete experiments and rejected assets once a decision is made; record the decision in text.
+
+## Versioning and deliverables
+
+- Code, bible and scripts: git, `main`. Rendered media never goes in git history.
+- Deliverables are versioned like a studio: `<series>_ep<NN>_<lang>_<kind>_v<NNN>.<ext>`, e.g.
+  `road-bike_ep01_en_narration_v001.zip`, `road-bike_ep01_en_final_v001.mp4`. Bump `vNNN` on any change; never overwrite.
+- Each episode has one GitHub release, tag `<series>-ep<NN>-v<N>` (e.g. `road-bike-ep01-v1`), kept as a **draft**
+  (private) until the episode is published. Assets: approved narration zip (beats + manifest.json) and the final MP4.
+  A re-cut after publishing gets a new tag (`-v2`). Release notes list each asset with its sha256.
+- Cloud sessions cannot create releases; Claude prepares the files and the human uploads them.
+
