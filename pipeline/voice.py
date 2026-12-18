@@ -139,7 +139,8 @@ def main():
             seed = zlib.crc32(f"{bid}:{t}".encode())
             torch.manual_seed(seed)
             np.random.seed(seed)
-            w = tts.generate(text=f"({style}){text}", reference_wav_path=ref,
+            # with a prompt clip the style comes from that audio; a "(style)" text prefix would be read aloud in continuation mode
+            w = tts.generate(text=text if prompt_wav else f"({style}){text}", reference_wav_path=ref,
                              prompt_wav_path=prompt_wav, prompt_text=prompt_text,
                              cfg_value=v.get("cfg_value", 2.0),
                              inference_timesteps=v.get("inference_timesteps", 10)).astype(np.float32)
