@@ -90,3 +90,18 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   `status_log`, and tell the human; don't keep a weak claim because it was approved.
 - ASR splits compounds ("free hub" for "freehub") and the WER check flagged a perfect take. `voice.py` now joins
   adjacent ASR words that form a script word before scoring.
+
+### Round 14 (Ep02 voice + new beats)
+- ASR can't hear glitches: "congratulations" came out broken with WER 0. `voice.py` now flags words the ASR is
+  unsure of (probability < 0.5) and prefers takes without them. The human still listens to every narration.
+- Voice drift: cloning from a 2.4 s seed clip gave a higher, shriller, over-excited narrator (Ep02 median 287 Hz vs
+  Ep01 247 Hz). The reference is now the 12 s casting sample, and each beat gets 4 seeded takes; the pick is the take
+  closest to the bible's voice profile (pitch, brightness, pace). Constant high excitement and big pitch swings tire
+  viewers: calm and warm beats hyped.
+- Continuation (prompt) mode with an Ep01 clip was rejected: it sounded robotic, like old TTS, and ran faster.
+- Ellipses in `say` ("goes... tick... tick...") give the TTS and the pacer real breathing room.
+- Exclamation lines (hook, payoff) still come out about 1.5 semitones above the target: give them more takes or
+  calmer punctuation before accepting a big profile distance.
+- Fact-check catches: "more pawls = faster clicks" is false for in-phase pawls (only teeth set the click rate);
+  "stiffer springs = louder" had only a magazine + a personal blog (cut). Check the claim against OUR model too,
+  not only against sources.

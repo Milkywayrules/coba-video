@@ -35,6 +35,11 @@
       "status": "script_approved",
       "date": "2026-12-18",
       "note": "r5 human idea: name the fixed-gear bike as the opposite of the freehub in problem-chain (card FIXED GEAR | NO RATCHET, NO COASTING)"
+    },
+    {
+      "status": "script_approved",
+      "date": "2026-12-18",
+      "note": "r6 human asked for 3 beats: backpedal, loud hubs, freewheel vs freehub; fact-checked (springs and shell claims cut, see research notes)"
     }
   ],
   "published": {},
@@ -71,9 +76,21 @@
       {
         "url": "https://en.wikipedia.org/wiki/Ratchet_(device)",
         "backs": "spring-loaded pawl + slanted teeth; backlash at most one tooth spacing (section weakly cited: used only with our own math)"
+      },
+      {
+        "url": "https://www.sheldonbrown.com/k7.html",
+        "backs": "beginning around 1980 the freehub largely replaced the threaded (freewheel) hub"
+      },
+      {
+        "url": "https://www.bikeradar.com/features/opinion/loud-freehubs-are-a-crime-against-good-manners",
+        "backs": "industry VP: lower-tooth-count ratchets quieter; lubricant dampens noise; a high-end brand markets its loud 'angry bee'"
+      },
+      {
+        "url": "https://help.huntbikewheels.com/support/solutions/articles/43000490666-freehub-noise",
+        "backs": "(T0, wheel maker) designs found on many high-end hubs may be noisier; regarded as a sign of good engineering"
       }
     ],
-    "notes": "Not claimed on screen: real-world tooth counts (no source opened); 24 teeth / 3 in-phase pawls is OUR hub (canon: Ep01 model). Math: 30 km/h = 8.33 m/s / 2.1 m = 3.97 turns/s x 24 = 95 clicks/s (\"nearly a hundred\"); 360 / 24 = 15 degrees (in-phase pawls). Teeth-in-shell / pawls-on-body layout: said as \"one common design\" (sources describe it for freewheels; freehubs vary).\n"
+    "notes": "Not claimed on screen: real-world tooth counts (no source opened); 24 teeth / 3 in-phase pawls is OUR hub (canon: Ep01 model). Math: 30 km/h = 8.33 m/s / 2.1 m = 3.97 turns/s x 24 = 95 clicks/s (\"nearly a hundred\"); 360 / 24 = 15 degrees (in-phase pawls). r6 (2026-12-18): backpedal / loud / freewheel beats. Cut: \"stiffer springs = louder\" (BikeRadar T2 + a personal blog only, fails the pass bar) and \"the shell and wheel carry the sound\" (one T2 page, text not verifiable by fetch). \"More pawls = faster clicks\" is false for in-phase pawls: only teeth. Grease: Sheldon Brown freewheels (oil makes the pawls quieter) + BikeRadar. Backpedal: Wikipedia Freewheel (pawls slide in the clicking direction, either part turning). Teeth-in-shell / pawls-on-body layout: said as \"one common design\" (sources describe it for freewheels; freehubs vary).\n"
   },
   "beats": [
     {
@@ -204,6 +221,22 @@
       "camera": "very slow push in on one pawl"
     },
     {
+      "id": "backpedal",
+      "say": {
+        "en": "Pedal backwards? Same thing. The pawls just slide over the teeth, so nothing drives the wheel."
+      },
+      "visual": "Wheel held still; the freehub body turns backwards; pawls ride over the teeth and snap up (same tick SFX, sparse). Wheel does not move.",
+      "cards": [
+        {
+          "type": "stat",
+          "text": {
+            "en": "BACKPEDALING | PAWLS SLIDE, WHEEL FREE"
+          }
+        }
+      ],
+      "camera": "axis view, hold"
+    },
+    {
       "id": "buzz",
       "say": {
         "en": "Our hub has twenty-four teeth: twenty-four clicks every wheel turn. At thirty kilometers an hour, that's nearly a hundred clicks a second. That's the buzz."
@@ -220,6 +253,22 @@
       "camera": "pull back to the whole rear wheel"
     },
     {
+      "id": "loud",
+      "say": {
+        "en": "So why are some hubs so loud? More teeth mean faster clicks that blur into a buzz. Less grease makes it louder too. And many high-end hubs are known for a loud, crisp buzz."
+      },
+      "visual": "Two ratchet rings side by side (24 teeth vs a denser ring, same Ghost hub); the denser one's waveform ring is tighter. A grease drop on the left ring dims its waveform.",
+      "cards": [
+        {
+          "type": "stat",
+          "text": {
+            "en": "MORE TEETH = MORE CLICKS PER SECOND"
+          }
+        }
+      ],
+      "camera": "front, both rings in frame"
+    },
+    {
       "id": "engagement",
       "say": {
         "en": "And when you pedal again, in our hub the cassette turns at most fifteen degrees before the pawls catch. More teeth, less slack."
@@ -234,6 +283,22 @@
         }
       ],
       "camera": "axis view, hold"
+    },
+    {
+      "id": "freewheel",
+      "say": {
+        "en": "Older bikes hid this ratchet inside the cluster of cogs, screwed onto the hub. That's a freewheel. Since the nineteen eighties, most road bikes moved it into the hub, so the cassette just slides on. That's a freehub."
+      },
+      "visual": "A Ghost cog cluster with the ratchet inside screws onto a plain hub; then the ratchet moves into the hub (solid) and the cassette slides onto the freehub body.",
+      "cards": [
+        {
+          "type": "stat",
+          "text": {
+            "en": "FREEWHEEL → FREEHUB | RATCHET MOVED INTO THE HUB"
+          }
+        }
+      ],
+      "camera": "side, hub axis horizontal"
     },
     {
       "id": "payoff",
