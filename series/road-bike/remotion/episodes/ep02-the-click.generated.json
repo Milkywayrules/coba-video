@@ -8,7 +8,7 @@
   "thing": {
     "en": "a freehub"
   },
-  "status": "scripting",
+  "status": "script_approved",
   "status_log": [
     {
       "status": "scripting",
@@ -20,6 +20,11 @@
       "date": "2026-12-17",
       "note": "r3 after fact-check r2 with sources; research gate closed",
       "awaiting human approval": null
+    },
+    {
+      "status": "script_approved",
+      "date": "2026-12-18",
+      "note": "human approved r3"
     }
   ],
   "published": {},

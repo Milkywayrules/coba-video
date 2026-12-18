@@ -5,10 +5,11 @@ id: ep02
 title:
   en: Why Your Back Wheel Clicks
 thing: { en: a freehub }
-status: scripting        # production status, see docs/SYSTEM.md "Episode status"
+status: script_approved  # production status, see docs/SYSTEM.md "Episode status"
 status_log:
   - { status: scripting, date: 2026-12-17, note: draft r1 by /new-episode; r2 wording from fact-check r1 }
   - { status: scripting, date: 2026-12-17, note: r3 after fact-check r2 with sources; research gate closed, awaiting human approval }
+  - { status: script_approved, date: 2026-12-18, note: human approved r3 }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 3"
 research:
