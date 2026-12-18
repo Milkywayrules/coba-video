@@ -33,7 +33,20 @@ def norm_words(s: str) -> list[str]:
     return s.split()
 
 
+def join_compounds(ref: list[str], hyp: list[str]) -> list[str]:
+    """ASR often splits compounds the script writes as one word ("free hub" for "freehub"): join adjacent hyp words
+    when the joined form is a script word and the pair is not itself in the script."""
+    refs, out, i = set(ref), [], 0
+    while i < len(hyp):
+        if i + 1 < len(hyp) and hyp[i] + hyp[i + 1] in refs and not (hyp[i] in refs and hyp[i + 1] in refs):
+            out.append(hyp[i] + hyp[i + 1]); i += 2
+        else:
+            out.append(hyp[i]); i += 1
+    return out
+
+
 def wer(ref: list[str], hyp: list[str]) -> float:
+    hyp = join_compounds(ref, hyp)
     d = list(range(len(hyp) + 1))
     for i, r in enumerate(ref, 1):
         prev, d[0] = d[0], i

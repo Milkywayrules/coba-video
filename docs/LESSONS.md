@@ -82,3 +82,11 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   starts. Until then, brief a general-purpose agent with "act as the agent defined in .claude/agents/<name>.md".
 - The research gate needs source sites on the network allowlist (en.wikipedia.org, www.sheldonbrown.com added
   2026-12-17). A fact-check without opened sources is "knowledge-only" and cannot close the gate.
+
+### Round 13 (Ep02 script + narration)
+- The human's best script idea came from everyday experience (the fixed-gear bike as the opposite of a freehub):
+  ask "what does the viewer already know that shows the opposite?" when writing problem beats.
+- A line approved by the human can still fail the fact-checker's pass bar later (one T2 source): change it, log it in
+  `status_log`, and tell the human; don't keep a weak claim because it was approved.
+- ASR splits compounds ("free hub" for "freehub") and the WER check flagged a perfect take. `voice.py` now joins
+  adjacent ASR words that form a script word before scoring.
