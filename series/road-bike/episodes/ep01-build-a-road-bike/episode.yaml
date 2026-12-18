@@ -6,13 +6,14 @@ title:
   en: Build a Road Bike From Zero
   id: Rakit Sepeda Balap dari Nol
 thing: { en: a road bike, id: sepeda balap }
-status: ready_to_publish # production status, see docs/SYSTEM.md "Episode status"
+status: published # production status, see docs/SYSTEM.md "Episode status"
 status_log:
   - { status: script_approved, date: 2026-12-17 }
   - { status: look_approved, date: 2026-12-17 }
   - { status: draft_approved, date: 2026-12-17, note: draft v005 }
   - { status: final, date: 2026-12-17, note: final v001, -14.0 LUFS, TP -2.6 dBTP, 96.1 s }
   - { status: ready_to_publish, date: 2026-12-17, note: final v001 + cover 0:04 approved; draft release 001-road-bike-ep01-v1; kit in publish.md }
+  - { status: published, date: 2026-12-18, note: human posted it; release 001-road-bike-ep01-v1 made public }
 published: {}            # platform -> url, filled after posting
 closer_cta: "FOLLOW FOR EPISODE 2"   # CTA line of the brand closer (brand.yaml closer); leave out for none
 research:

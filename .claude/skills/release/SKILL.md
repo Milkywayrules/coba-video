@@ -9,6 +9,11 @@ Cloud sessions can't call the GitHub releases API; a workflow does it (CLAUDE.md
 Releases stay **draft** (private) until the episode is published. Tag `<NNN>-<slug>-epNN-v<N>`; a re-cut after
 publishing gets `-v<N+1>`.
 
+**After the human posts the episode:** make the release public. Download its assets
+(`gh api repos/{owner}/{repo}/releases/assets/<id> -H "Accept: application/octet-stream"`), check their sha256 against
+the notes, then `scripts/stage-release.sh --push --public <tag> <title> <notes.md> <every asset>` with the notes' status
+line changed to "published <date>". Re-stage every asset: the notes and sha256 list are rebuilt from that run only.
+
 ## Assets (names: `<NNN>_<slug>_epNN_<lang>_<kind>_vNNN.<ext>`, bump vNNN on any change, never overwrite)
 
 - `final` MP4 (from /render, passed /qa).
