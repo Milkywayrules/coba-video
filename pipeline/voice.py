@@ -59,11 +59,18 @@ def wer(ref: list[str], hyp: list[str]) -> float:
 LOW_P = 0.5   # ASR word probability below this = possibly garbled word (listen)
 
 
-def voice_profile(audio16: np.ndarray) -> dict:
-    """Median pitch (Hz) and brightness (spectral centroid of voiced frames, Hz) of a 16 kHz take."""
+def voice_profile(audio16: np.ndarray, ref_f0: float | None = None) -> dict:
+    """Median pitch (Hz) and brightness (spectral centroid of voiced frames, Hz) of a 16 kHz take.
+    With ref_f0, frames more than ~7 semitones off it are folded by an octave first: on short clips the pitch tracker
+    jumps an octave (Ep02: 185 Hz read for a ~370 Hz line), while a real shrill drift is only 2-4 semitones."""
     import librosa
-    f0, vf, _ = librosa.pyin(audio16, fmin=70, fmax=400, sr=16000, frame_length=1024)
+    f0, vf, _ = librosa.pyin(audio16, fmin=70, fmax=500, sr=16000, frame_length=1024)
     f0 = f0[vf & ~np.isnan(f0)]
+    if ref_f0 and len(f0):
+        f0 = f0.copy()
+        for _ in range(2):
+            f0 = np.where(f0 > ref_f0 * 1.5, f0 / 2, f0)
+            f0 = np.where(f0 < ref_f0 / 1.5, f0 * 2, f0)
     cent = librosa.feature.spectral_centroid(y=audio16, sr=16000)[0]
     rms = librosa.feature.rms(y=audio16)[0]
     cent = cent[rms > rms.max() * 0.1]
@@ -76,8 +83,19 @@ def profile_distance(vp: dict, target: dict) -> float:
         return 9.0
     d_pitch = abs(12 * np.log2(vp["f0_hz"] / target["f0_hz"])) / target.get("tol_semitones", 2.0)
     d_bright = abs(vp["bright_hz"] / target["bright_hz"] - 1) / target.get("tol_bright", 0.12)
-    d_rate = abs(vp["words_per_s"] / target["words_per_s"] - 1) / target.get("tol_rate", 0.15) if target.get("words_per_s") else 0.0
+    # pace only on lines long enough to have one (a 6-word exclamation or "tick... tick..." has no meaningful rate)
+    d_rate = (abs(vp["words_per_s"] / target["words_per_s"] - 1) / target.get("tol_rate", 0.15)
+              if target.get("words_per_s") and vp.get("words_per_s") and vp.get("n_words", 99) >= 8 else 0.0)
     return float(max(d_pitch, d_bright, d_rate))
+
+
+def speech_rate(words: list[dict]) -> float | None:
+    """Words per second of speaking time: word durations plus gaps under 0.3 s (pauses and ellipses don't count)."""
+    if not words:
+        return None
+    t = sum(w["end"] - w["start"] for w in words)
+    t += sum(max(0.0, min(0.3, b["start"] - a["end"])) for a, b in zip(words, words[1:]))
+    return round(len(words) / max(0.1, t), 2)
 
 
 def trim(w: np.ndarray, sr: int, thr=0.01, pad_s=0.05) -> np.ndarray:
@@ -93,6 +111,7 @@ def main():
     ap.add_argument("episode_dir")
     ap.add_argument("--lang", default="en")
     ap.add_argument("--only", nargs="*", help="beat ids to (re)generate")
+    ap.add_argument("--rescore", action="store_true", help="re-score and re-pick the takes already in out/.../takes (no TTS)")
     a = ap.parse_args()
 
     ep_dir = (ROOT / a.episode_dir).resolve()
@@ -135,8 +154,11 @@ def main():
     from voxcpm import VoxCPM
     from faster_whisper import WhisperModel
 
-    tts = VoxCPM.from_pretrained(snapshot_download("openbmb/VoxCPM2"), load_denoiser=False, optimize=False, device="cpu")
-    sr = tts.tts_model.sample_rate
+    if a.rescore:
+        tts, sr = None, int(manifest.get("sample_rate") or 48000)
+    else:
+        tts = VoxCPM.from_pretrained(snapshot_download("openbmb/VoxCPM2"), load_denoiser=False, optimize=False, device="cpu")
+        sr = tts.tts_model.sample_rate
     asr = WhisperModel("small.en" if a.lang == "en" else "small", device="cpu", compute_type="int8")
 
     for beat in ep["beats"]:
@@ -155,14 +177,18 @@ def main():
             torch.manual_seed(seed)
             np.random.seed(seed)
             # with a prompt clip the style comes from that audio; a "(style)" text prefix would be read aloud in continuation mode
-            w = tts.generate(text=text if prompt_wav else f"({b_style}){text}", reference_wav_path=b_ref,
-                             prompt_wav_path=prompt_wav, prompt_text=prompt_text,
-                             cfg_value=v.get("cfg_value", 2.0),
-                             inference_timesteps=v.get("inference_timesteps", 10)).astype(np.float32)
-            w = trim(w, sr)
             path = out / "takes" / f"{bid}_t{t}.wav"
-            sf.write(path, w, sr)
-            if speed != 1.0:
+            if a.rescore:
+                if not path.exists():
+                    sys.exit(f"--rescore: {path} is missing; generate it first")
+            else:
+                w = tts.generate(text=text if prompt_wav else f"({b_style}){text}", reference_wav_path=b_ref,
+                                 prompt_wav_path=prompt_wav, prompt_text=prompt_text,
+                                 cfg_value=v.get("cfg_value", 2.0),
+                                 inference_timesteps=v.get("inference_timesteps", 10)).astype(np.float32)
+                w = trim(w, sr)
+                sf.write(path, w, sr)
+            if speed != 1.0 and not a.rescore:
                 tmp = path.with_suffix(".tmp.wav")
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-af", f"atempo={speed}", tmp], check=True)
                 tmp.replace(path)
@@ -174,9 +200,10 @@ def main():
                      for s in segs for x in (s.words or [])]
             score = wer(ref_words, norm_words(" ".join(x["word"] for x in words)))
             dur = sf.info(str(path)).duration
-            vp = voice_profile(audio16) if b_profile else None
+            vp = voice_profile(audio16, b_profile.get("f0_hz")) if b_profile else None
             if vp:
-                vp["words_per_s"] = round(len(ref_words) / max(0.1, dur), 2)
+                vp["words_per_s"] = float(speech_rate(words) or 0)
+                vp["n_words"] = len(ref_words)
             dist = profile_distance(vp, b_profile) if b_profile else 0.0
             low = [x["word"] for x in words if x["p"] < LOW_P and len(norm_words(x["word"])[0] if norm_words(x["word"]) else "") > 3]
             results.append({"take": t, "seed": seed, "wer": round(score, 3), "duration_s": round(dur, 3), "words": words,

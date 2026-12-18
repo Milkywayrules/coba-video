@@ -113,3 +113,7 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - Review files: one short file per comparison, not one long merged A/B file.
 - Release workflow bug found when Ep01 went public: `jq '.draft // true'` reads `false` as missing, so every release
   stayed a draft. Test a workflow's "other" branch (here draft=false) before relying on it.
+- Voice scoring on short lines: the pitch tracker jumps an octave (a ~370 Hz line read as 185 Hz), and words/s over
+  the whole clip punishes deliberate pauses. `voice.py` now folds octave jumps around the anchor's pitch, measures
+  pace on speaking time only (gaps under 0.3 s), skips pace on lines under 8 words, and `--rescore` re-picks from the
+  saved takes without new TTS (minutes, not an hour). Flags on Ep02 fell from 8 to 5.
