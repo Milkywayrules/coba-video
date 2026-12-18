@@ -108,7 +108,9 @@ if (still !== undefined) {
   if (beats) {
     // Beat frame ranges: the same timing the composition derives from the manifest (shared/narration.tsx buildTiming).
     const { buildTiming } = await import("./beat-timing");
-    const timing = buildTiming(path.join(narrationSrc, "manifest.json"));
+    const { loadEpisodeModule } = await import("../shared/episodeModule");
+    const mod = await loadEpisodeModule(`${series}/${episode.split("-")[0]}`);
+    const timing = buildTiming(path.join(narrationSrc, "manifest.json"), mod);
     for (const b of beats) {
       const bt = timing.beats.find((x) => x.id === b);
       if (!bt) throw new Error(`unknown beat "${b}"; have: ${timing.beats.map((x) => x.id).join(", ")}`);

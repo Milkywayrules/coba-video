@@ -17,7 +17,9 @@ const FILES: FontFile[] = [
   { family: "Montserrat", weight: "900", file: "Montserrat-900-latin.woff2" },
 ];
 
-const loading: Promise<void>[] = FILES.map((f) =>
+// Only in a browser (render, studio): Node scripts that import shared/ (choreo-report, beat-timing) have no font URL base,
+// and the failed fetch would crash them with an unhandled rejection.
+const loading: Promise<void>[] = typeof document === "undefined" ? [] : FILES.map((f) =>
   loadFont({ family: f.family, weight: f.weight, style: "normal", url: staticFile(`fonts/${f.file}`), format: "woff2" }),
 );
 

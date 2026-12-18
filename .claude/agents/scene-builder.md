@@ -24,6 +24,7 @@ Rules:
 - After a pull-back the whole subject is in frame (measure screen bounds with `projectToScreen` per frame, ≥ 6 % margins).
 - Pure function of the frame. `npx tsc --noEmit` clean.
 
-Proof (stop here unless told otherwise): `npx tsx scripts/choreo-report.ts` (adapt its imports to this episode) passes,
+Proof (stop here unless told otherwise): `npx tsx scripts/choreo-report.ts --ep=<series>/<epNN>` passes (the episode folder exports `module.ts`, contract in
+`shared/episodeModule.ts`, copy `ep01/module.ts`),
 then 6–10 key stills (`scripts/stills.ts`) that you look at yourself. Report in under 200 words: files changed,
 report numbers, still paths, open issues. Don't commit, don't render full videos.

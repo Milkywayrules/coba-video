@@ -49,8 +49,7 @@ export const EP01_FPS = FPS;
 export const EP01_ID = "RoadBike-Ep01";
 /** Narration folder inside the Remotion public dir (see scripts/render-episode.ts). */
 export const EP01_NARRATION_DIR = "narration/road-bike/ep01-build-a-road-bike/en";
-/** Seconds after the last word: 1 s of last frame + the brand end hold (slow push-in, the closer; brand.yaml `end_hold_s`). */
-const TAIL_S = 1.0 + BRAND_END_HOLD_S;
+import { TAIL_S } from "./module"; // seconds after the last word, shared with the review scripts
 
 export type Ep01Props = {
   /** Folder (inside the public dir) with manifest.json and beats/*.wav. */
