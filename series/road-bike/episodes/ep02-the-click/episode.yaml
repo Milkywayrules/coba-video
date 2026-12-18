@@ -34,7 +34,7 @@ research:
 beats:
   - id: hook
     say:
-      en: "Stop pedaling, and your back wheel goes tick tick tick. Let's build the part that clicks."
+      en: "Stop pedaling, and your back wheel goes... tick... tick... tick. Let's build the part that clicks."
     visual: The finished burgundy bike rolls along the road slab; the cranks stop, the rear wheel keeps turning. Title card slams in.
     cards: [{ type: title, text: { en: "THE CLICK | BUILD IT FROM ZERO" } }]
     camera: wide three-quarter, slow push towards the rear hub

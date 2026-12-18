@@ -88,6 +88,24 @@ So our style in one line: **"cel-shaded 3D technical animation with phantom view
 - **Captions vs subtitles**: captions include all spoken words for viewers watching muted; "burned-in" (open) captions are part of the picture, like ours.
 - **Export / delivery / master**: the final file in the platform's spec.
 
+### Voice-over (how we describe the narrator)
+- **Pitch**: how high or low the voice is (measured as F0, the fundamental frequency, in Hz). Our narrator's target is
+  about 250 Hz. Higher = younger / more excited, and above ~280 Hz ours starts to sound strained.
+- **Pitch swing / intonation / melody**: how much the pitch goes up and down inside a line (in semitones). Some swing is
+  life; too much sounds like constant shouting ("naik turun").
+- **Timbre**: the "colour" of a voice that makes it recognisable even at the same pitch and loudness (raspy, warm, nasal…).
+- **Brightness**: how much high-frequency energy the voice has (spectral centroid, Hz). Too bright = thin, shrill, "cempreng".
+  Our target is ~1810 Hz.
+- **Energy / delivery**: how excited the read is (loudness, speed and swing together). **Read** = one way of delivering a line.
+- **Pace / speaking rate**: words (or syllables) per second. Ours ≈ 3.4 words/s, before pauses.
+- **Breathing room / beats / pauses**: silence between sentences and beats so the viewer can think. Written in the script
+  with "..." (pipeline/pace.py adds the silence).
+- **Take**: one generated attempt at a line. **Seed**: the random number that makes a take reproducible.
+- **Voice clone / reference clip**: the sample the TTS copies the speaker from. Longer, clean references = steadier voice.
+- **Artifact / glitch**: a broken syllable, robot buzz or slur in a take (e.g. a mangled "congratulations").
+- **Prosody**: rhythm + stress + intonation together: what makes a read sound human rather than "robotic".
+- **WER (word error rate)**: how many words the speech-to-text check heard differently from the script (ours flags > 15 %).
+
 ### Review and process
 - **Dailies**: daily review of yesterday's work by the director. Our review rounds.
 - **Notes**: the director's feedback. "Give notes" = give feedback.

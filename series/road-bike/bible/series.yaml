@@ -18,7 +18,7 @@ format:
 voice:
   engine: voxcpm2
   narrator: S2               # see bible/voices/README.md
-  reference: bible/voices/S2_sarcastic_buddy.wav
+  reference: bible/voices/S2_sarcastic_buddy_casting.wav   # 12 s casting sample (was the 2.4 s seed clip S2_sarcastic_buddy.wav)
   persona: young American man, playful and lightly sarcastic, quick comedic timing; excited "bro" energy
   style_prompt:
     en: "young American man, playful and lightly sarcastic, quick comedic timing"
@@ -26,11 +26,10 @@ voice:
   cfg_value: 2.0
   inference_timesteps: 20
   takes_per_beat: 4          # 4 takes; keep the one closest to `profile` among those passing the word check
-  # Consistency across episodes (added for ep02 after the human heard it higher/shriller than ep01): every line continues
-  # from an approved ep01 line, and takes are picked by distance to ep01's measured voice (pipeline/voice.py voice_profile).
-  prompt_wav: bible/voices/S2_prompt_ep01_ratio.wav
-  prompt_text: "Big ring up front, tiny cog in back. Fifty teeth turning eleven: every pedal turn spins the wheel four and a half times. That's almost ten meters per turn!"
-  profile: { f0_hz: 247, bright_hz: 1825, words_per_s: 3.4, tol_semitones: 1.5, tol_bright: 0.10, tol_rate: 0.15 }   # ep01 approved narration medians
+  # Consistency (ep02, after the human heard it higher/shriller than the casting voice): clone from the 12 s casting sample
+  # the human picked (a longer reference = steadier speaker), and pick takes by distance to that sample's measured voice.
+  # Rejected: continuing from an ep01 line (prompt_wav/prompt_text): sounded robotic and rushed to the human.
+  profile: { f0_hz: 250, bright_hz: 1810, words_per_s: 3.4, tol_semitones: 1.5, tol_bright: 0.10, tol_rate: 0.15 }   # casting sample ~ ep01 medians
   pause_between_beats_ms: 120   # only used when there is NO paced manifest (the paced one bakes every pause into the beat audio, see `pacing`)
 
 pacing:                      # breathing room, added after TTS by pipeline/pace.py (no re-generation): docs/LESSONS.md "breathing room"

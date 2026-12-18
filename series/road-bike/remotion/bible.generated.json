@@ -29,7 +29,7 @@
   "voice": {
     "engine": "voxcpm2",
     "narrator": "S2",
-    "reference": "bible/voices/S2_sarcastic_buddy.wav",
+    "reference": "bible/voices/S2_sarcastic_buddy_casting.wav",
     "persona": "young American man, playful and lightly sarcastic, quick comedic timing; excited \"bro\" energy",
     "style_prompt": {
       "en": "young American man, playful and lightly sarcastic, quick comedic timing"
@@ -38,11 +38,9 @@
     "cfg_value": 2,
     "inference_timesteps": 20,
     "takes_per_beat": 4,
-    "prompt_wav": "bible/voices/S2_prompt_ep01_ratio.wav",
-    "prompt_text": "Big ring up front, tiny cog in back. Fifty teeth turning eleven: every pedal turn spins the wheel four and a half times. That's almost ten meters per turn!",
     "profile": {
-      "f0_hz": 247,
-      "bright_hz": 1825,
+      "f0_hz": 250,
+      "bright_hz": 1810,
       "words_per_s": 3.4,
       "tol_semitones": 1.5,
       "tol_bright": 0.1,
