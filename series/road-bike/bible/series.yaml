@@ -24,14 +24,16 @@ voice:
   # from these (never from an earlier episode; published episodes are only a fallback reference if something breaks).
   # A beat picks its anchor with `mood:` (default_mood when absent). Each anchor has the style prompt it was made with
   # and its own measured profile; takes are picked by distance to the anchor of their mood.
+  # 2026-12-18: the anchors no longer have their own audio. Cloning from a clip that was itself a clone (casting ->
+  # anchor -> line) made every line duller and boomier ("talking in a bottle", the human; an EQ could not fix it).
+  # Every line clones from `reference` (the casting sample, one step, like Ep01); a mood is only its style prompt
+  # and its target profile.
   default_mood: explain
   anchors:
     explain:   # most beats
-      wav: bible/voices/S2_anchor_explain.wav
       style: "young American man, playful and lightly sarcastic, clear and friendly, steady pace, like explaining to a friend"
       profile: { f0_hz: 247, bright_hz: 1797, words_per_s: 3.15 }
     hype:      # hook punchline, payoff, teaser, the odd hyped beat
-      wav: bible/voices/S2_anchor_hype.wav
       style: "young American man, playful and lightly sarcastic, excited and upbeat, big smile"
       profile: { f0_hz: 274, bright_hz: 1894, words_per_s: 3.2 }
   reference: bible/voices/S2_sarcastic_buddy_casting.wav   # original 12 s casting sample, the anchors were cloned from it
@@ -45,7 +47,7 @@ voice:
   # Consistency (ep02, after the human heard it higher/shriller than the casting voice): clone from the 12 s casting sample
   # the human picked (a longer reference = steadier speaker), and pick takes by distance to that sample's measured voice.
   # Rejected: continuing from an ep01 line (prompt_wav/prompt_text): sounded robotic and rushed to the human.
-  profile_tolerance: { tol_semitones: 1.5, tol_bright: 0.10, tol_rate: 0.15 }   # applied to each anchor's profile
+  profile_tolerance: { tol_semitones: 1.5, tol_bright: 0.10, tol_rate: 0.15, tol_clarity_db: 2.5 }   # clarity: dB of presence lost vs the reference clip   # applied to each anchor's profile
   pause_between_beats_ms: 120   # only used when there is NO paced manifest (the paced one bakes every pause into the beat audio, see `pacing`)
 
 pacing:                      # breathing room, added after TTS by pipeline/pace.py (no re-generation): docs/LESSONS.md "breathing room"

@@ -71,10 +71,19 @@ def voice_profile(audio16: np.ndarray, ref_f0: float | None = None) -> dict:
         for _ in range(2):
             f0 = np.where(f0 > ref_f0 * 1.5, f0 / 2, f0)
             f0 = np.where(f0 < ref_f0 / 1.5, f0 * 2, f0)
+    # clarity: presence (1.5-6 kHz) over body (80-800 Hz), dB. A clone of a clone loses presence and gains boom
+    # ("talking in a bottle"): Ep02 anchor lines were 3.5-8.5 dB under the casting sample, Ep01 and direct clones within ±2.
+    S = np.abs(librosa.stft(audio16, n_fft=1024)) ** 2
+    e = S.sum(0)
+    S = S[:, e > e.max() * 0.05]
+    fr = librosa.fft_frequencies(sr=16000, n_fft=1024)
+    spec = S.mean(1)
+    clarity = 10 * np.log10(spec[(fr >= 1500) & (fr < 6000)].sum() / max(1e-12, spec[(fr >= 80) & (fr < 800)].sum()))
     cent = librosa.feature.spectral_centroid(y=audio16, sr=16000)[0]
     rms = librosa.feature.rms(y=audio16)[0]
     cent = cent[rms > rms.max() * 0.1]
-    return {"f0_hz": round(float(np.median(f0)), 1) if len(f0) else None, "bright_hz": round(float(np.median(cent)))}
+    return {"f0_hz": round(float(np.median(f0)), 1) if len(f0) else None, "bright_hz": round(float(np.median(cent))),
+            "clarity_db": round(float(clarity), 2)}
 
 
 def profile_distance(vp: dict, target: dict) -> float:
@@ -86,7 +95,10 @@ def profile_distance(vp: dict, target: dict) -> float:
     # pace only on lines long enough to have one (a 6-word exclamation or "tick... tick..." has no meaningful rate)
     d_rate = (abs(vp["words_per_s"] / target["words_per_s"] - 1) / target.get("tol_rate", 0.15)
               if target.get("words_per_s") and vp.get("words_per_s") and vp.get("n_words", 99) >= 8 else 0.0)
-    return float(max(d_pitch, d_bright, d_rate))
+    # only a clarity deficit counts (too bright/shrill is caught by pitch and brightness)
+    d_clar = (max(0.0, target["clarity_db"] - vp["clarity_db"]) / target.get("tol_clarity_db", 2.5)
+              if "clarity_db" in target and vp.get("clarity_db") is not None else 0.0)
+    return float(max(d_pitch, d_bright, d_rate, d_clar))
 
 
 def speech_rate(words: list[dict]) -> float | None:
@@ -111,6 +123,7 @@ def main():
     ap.add_argument("episode_dir")
     ap.add_argument("--lang", default="en")
     ap.add_argument("--only", nargs="*", help="beat ids to (re)generate")
+    ap.add_argument("--out", help="output folder (default out/<series>/<episode>/<lang>), e.g. for a side-by-side test")
     ap.add_argument("--rescore", action="store_true", help="re-score and re-pick the takes already in out/.../takes (no TTS)")
     a = ap.parse_args()
 
@@ -131,6 +144,16 @@ def main():
     anchors = v.get("anchors") or {}
     tol = v.get("profile_tolerance") or {}
 
+    _clar: dict = {}
+
+    def ref_clarity(wav: Path) -> float:
+        """Clarity of the clip a line is cloned from: the target every take must stay near."""
+        if wav not in _clar:
+            import librosa
+            y, _ = librosa.load(str(wav), sr=16000)
+            _clar[wav] = voice_profile(y)["clarity_db"]
+        return _clar[wav]
+
     def voice_for(beat):
         """(reference wav, style prompt, target profile) for a beat: its mood's anchor from the casting pack, else the
         old single reference (series without a casting pack, or re-generating an older episode)."""
@@ -139,10 +162,12 @@ def main():
             if mood not in anchors:
                 sys.exit(f"beat {beat['id']}: mood {mood!r} is not in the bible voice.anchors {list(anchors)}")
             an = anchors[mood]
-            return str(series_dir / an["wav"]), an["style"], {**an["profile"], **tol}, mood
+            # an anchor without its own wav is a mood preset: style prompt + target profile, cloned from `reference`
+            wav = an.get("wav") or v["reference"]
+            return str(series_dir / wav), an["style"], {**an["profile"], **tol, "clarity_db": ref_clarity(series_dir / wav)}, mood
         return ref, style, profile, None
 
-    out = ROOT / "out" / series_dir.name / ep_dir.name / a.lang
+    out = (ROOT / a.out) if a.out else ROOT / "out" / series_dir.name / ep_dir.name / a.lang
     (out / "beats").mkdir(parents=True, exist_ok=True)
     (out / "takes").mkdir(parents=True, exist_ok=True)
     man_path = out / "manifest.json"
