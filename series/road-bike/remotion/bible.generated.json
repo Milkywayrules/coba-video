@@ -37,7 +37,15 @@
     "speed": 1,
     "cfg_value": 2,
     "inference_timesteps": 20,
-    "takes_per_beat": 2,
+    "takes_per_beat": 4,
+    "prompt_wav": "bible/voices/S2_prompt_ep01_ratio.wav",
+    "prompt_text": "Big ring up front, tiny cog in back. Fifty teeth turning eleven: every pedal turn spins the wheel four and a half times. That's almost ten meters per turn!",
+    "profile": {
+      "f0_hz": 247,
+      "bright_hz": 1825,
+      "tol_semitones": 1.5,
+      "tol_bright": 0.1
+    },
     "pause_between_beats_ms": 120
   },
   "pacing": {

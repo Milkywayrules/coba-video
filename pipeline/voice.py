@@ -56,6 +56,29 @@ def wer(ref: list[str], hyp: list[str]) -> float:
     return d[len(hyp)] / max(1, len(ref))
 
 
+LOW_P = 0.5   # ASR word probability below this = possibly garbled word (listen)
+
+
+def voice_profile(audio16: np.ndarray) -> dict:
+    """Median pitch (Hz) and brightness (spectral centroid of voiced frames, Hz) of a 16 kHz take."""
+    import librosa
+    f0, vf, _ = librosa.pyin(audio16, fmin=70, fmax=400, sr=16000, frame_length=1024)
+    f0 = f0[vf & ~np.isnan(f0)]
+    cent = librosa.feature.spectral_centroid(y=audio16, sr=16000)[0]
+    rms = librosa.feature.rms(y=audio16)[0]
+    cent = cent[rms > rms.max() * 0.1]
+    return {"f0_hz": round(float(np.median(f0)), 1) if len(f0) else None, "bright_hz": round(float(np.median(cent)))}
+
+
+def profile_distance(vp: dict, target: dict) -> float:
+    """0 = on target; 1 = at the edge of the tolerance (pitch in semitones, brightness in %)."""
+    if not vp or vp["f0_hz"] is None:
+        return 9.0
+    d_pitch = abs(12 * np.log2(vp["f0_hz"] / target["f0_hz"])) / target.get("tol_semitones", 2.0)
+    d_bright = abs(vp["bright_hz"] / target["bright_hz"] - 1) / target.get("tol_bright", 0.12)
+    return float(max(d_pitch, d_bright))
+
+
 def trim(w: np.ndarray, sr: int, thr=0.01, pad_s=0.05) -> np.ndarray:
     idx = np.where(np.abs(w) > thr)[0]
     if not len(idx):
@@ -80,6 +103,11 @@ def main():
     style = v["style_prompt"][a.lang]
     speed = float(v.get("speed", 1.0))
     takes = int(v.get("takes_per_beat", 2))
+    # Consistency across episodes: continue from an approved line of an earlier episode (prompt_wav + prompt_text), and
+    # pick, among takes that pass the word check, the one closest to the approved voice profile (median pitch, brightness).
+    prompt_wav = str(series_dir / v["prompt_wav"]) if v.get("prompt_wav") else None
+    prompt_text = v.get("prompt_text")
+    profile = v.get("profile")
 
     out = ROOT / "out" / series_dir.name / ep_dir.name / a.lang
     (out / "beats").mkdir(parents=True, exist_ok=True)
@@ -112,6 +140,7 @@ def main():
             torch.manual_seed(seed)
             np.random.seed(seed)
             w = tts.generate(text=f"({style}){text}", reference_wav_path=ref,
+                             prompt_wav_path=prompt_wav, prompt_text=prompt_text,
                              cfg_value=v.get("cfg_value", 2.0),
                              inference_timesteps=v.get("inference_timesteps", 10)).astype(np.float32)
             w = trim(w, sr)
@@ -125,20 +154,26 @@ def main():
                                  check=True, capture_output=True).stdout
             audio16 = np.frombuffer(pcm, dtype=np.float32)
             segs, _ = asr.transcribe(audio16, language=a.lang, word_timestamps=True, beam_size=5)
-            words = [{"word": x.word.strip(), "start": round(x.start, 3), "end": round(x.end, 3)}
+            words = [{"word": x.word.strip(), "start": round(x.start, 3), "end": round(x.end, 3), "p": round(x.probability, 3)}
                      for s in segs for x in (s.words or [])]
             score = wer(ref_words, norm_words(" ".join(x["word"] for x in words)))
             dur = sf.info(str(path)).duration
-            results.append({"take": t, "seed": seed, "wer": round(score, 3), "duration_s": round(dur, 3), "words": words})
-            print(f"{bid} take {t}: wer={score:.3f} dur={dur:.2f}s gen={time.time()-t0:.0f}s", flush=True)
-        best = min(results, key=lambda r: r["wer"])
+            vp = voice_profile(audio16) if profile else None
+            dist = profile_distance(vp, profile) if profile else 0.0
+            low = [x["word"] for x in words if x["p"] < LOW_P]
+            results.append({"take": t, "seed": seed, "wer": round(score, 3), "duration_s": round(dur, 3), "words": words,
+                            "profile": vp, "profile_dist": round(dist, 2), "low_conf": low})
+            print(f"{bid} take {t}: wer={score:.3f} dur={dur:.2f}s profile={vp} dist={dist:.2f} low={low} gen={time.time()-t0:.0f}s", flush=True)
+        ok = [r for r in results if r["wer"] <= 0.15 and not r["low_conf"]] or [r for r in results if r["wer"] <= 0.15] or results
+        best = min(ok, key=lambda r: (r["profile_dist"], r["wer"]))
         src = out / "takes" / f"{bid}_t{best['take']}.wav"
         dst = out / "beats" / f"{bid}.wav"
         dst.write_bytes(src.read_bytes())
         manifest["beats"][bid] = {
             "file": f"beats/{bid}.wav", "chosen_take": best["take"], "seed": best["seed"], "duration_s": best["duration_s"],
             "wer": best["wer"], "takes_wer": [r["wer"] for r in results], "words": best["words"],
-            "flag": best["wer"] > 0.15,
+            "profile": best["profile"], "profile_dist": best["profile_dist"], "low_conf": best["low_conf"],
+            "flag": best["wer"] > 0.15 or bool(best["low_conf"]) or (profile is not None and best["profile_dist"] > 1.0),
         }
         man_path.write_text(json.dumps(manifest, indent=2))
 
