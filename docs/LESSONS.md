@@ -117,3 +117,9 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   the whole clip punishes deliberate pauses. `voice.py` now folds octave jumps around the anchor's pitch, measures
   pace on speaking time only (gaps under 0.3 s), skips pace on lines under 8 words, and `--rescore` re-picks from the
   saved takes without new TTS (minutes, not an hour). Flags on Ep02 fell from 8 to 5.
+- Never clone from a clone. Mood anchor clips (cloned from the casting sample, then used as the reference for lines)
+  made every Ep02 line muffled, "talking in a bottle" (the human): 3.5-8.5 dB less presence than the casting sample.
+  An EQ could not restore it. Lines now clone straight from the casting sample; moods are style prompts + profiles.
+  The new clarity score in voice.py (presence 1.5-6 kHz vs body 80-800 Hz, compared with the reference) catches it.
+  Lesson for checks: our numbers (pitch, brightness, pace) all looked fine while the voice was plainly wrong to the
+  ear. When the human hears a problem the checks miss, build a measure for it and calibrate it on the bad example.

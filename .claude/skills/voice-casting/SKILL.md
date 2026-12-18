@@ -15,6 +15,10 @@ Start there: a ranked voice may already fit. Don't retry rejected directions.
    number and a question in it) so the human compares voices, not lines.
 3. **Clone:** the winner's best take becomes the reference clip (`series/<slug>/bible/voices/S#_<voice_name>.wav`);
    every later line uses `reference_wav_path` so the speaker never drifts. Check with faster-whisper (WER ≤ 15 %).
+   **Never clone from a clone:** every line clones from that human-approved reference in one step, never from a
+   generated clip (a mood sample, an earlier episode's line). Each extra step loses presence and adds boom (Ep02:
+   "talking in a bottle"). Moods are style prompts + target profiles in the bible, not audio clips. Prefer a reference
+   of 10 s or more (a 2.4 s clip drifted in pitch).
 4. **Speed:** post-TTS atempo 1.0–1.2 only; above 1.1 voices start sounding wrong (S7 at 1.2).
 
 ## Rounds

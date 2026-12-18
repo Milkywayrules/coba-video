@@ -26,6 +26,9 @@ If a venv already exists somewhere (e.g. the session scratchpad `tts/venv`), reu
    with `--only`. Listen-check is the human's job; report flagged beats and WER numbers.
 3. Pacing (no TTS): `python3 pipeline/pace.py series/<slug>/episodes/<ep> --lang en` → `paced/*.wav` +
    `paced_manifest.json` (bible `pacing:` + per-beat `pause_after_ms` / `reveal`). `render-episode.ts` also runs it.
+   Take picking (voice.py): word check, unsure words, then distance to the mood's profile: pitch, brightness, pace and
+   clarity (presence vs body, compared with the reference clip; a deficit over 2.5 dB means muffled). Tweak scoring
+   and re-pick without new TTS with `--rescore`; try changes on a few beats with `--out <folder>` first.
 4. Make `out/<slug>/<ep>/en/narration_preview.wav` (concat of paced beats, loudnorm -14) for the human to listen to.
    Review files: one short file per question (one per beat pair or comparison, e.g. `hook_old-new.wav`), not one long
    merged file; the human found long merged A/B files hard to review. Say in the caption what plays in which order.

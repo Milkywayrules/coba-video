@@ -13,20 +13,17 @@ Generation settings: `cfg_value=2.0`, `inference_timesteps=20`.
 | Speed | 1.0 |
 | Character | excited, playful "bro" energy |
 
-### S2 casting pack (what episodes clone from, since Ep02)
+### S2 moods (since Ep02)
 
-Same speaker, different moods: every clip is cloned from the 12 s casting sample `S2_sarcastic_buddy_casting.wav`
-(the one the human picked), with a mood added to the style prompt. A mood changes the delivery (energy, pace, pitch
-range), not the person. The human approved these by ear; style prompts and measured profiles are in `series.yaml`
-`voice.anchors`. Episodes never clone from earlier episodes; a published episode is only a fallback reference.
+Every line clones straight from the 12 s casting sample `S2_sarcastic_buddy_casting.wav` (the one the human picked):
+**one step from a human-approved clip, never a copy of a copy.** A mood is only a style prompt plus a target profile
+(`series.yaml` `voice.anchors`): explain (default, almost every beat) and hype (hook punchline, payoff, teaser).
+A mood changes the delivery (energy, pace, pitch range), not the person.
 
-| Mood | File | Use | Measured (pitch / brightness / pace) |
-|---|---|---|---|
-| explain (default) | `S2_anchor_explain.wav` | almost every beat | 247 Hz / 1797 Hz / 3.15 words/s |
-| hype | `S2_anchor_hype.wav` | hook punchline, payoff, teaser, an odd hyped beat | 274 Hz / 1894 Hz / 3.2 words/s |
-
-Tried and not kept: a "calm" mood (shaky start, the human ranked it last). `S2_sarcastic_buddy.wav` is the 2.4 s
-seed clip used for Ep01; too short to hold the voice steady.
+Rejected (2026-12-18): mood anchor clips (`S2_anchor_explain/hype.wav`, cloned from the casting sample, then used as
+the reference for lines). Lines came out muffled, "talking in a bottle" (the human): 3.5-8.5 dB less presence than the
+casting sample. A clarity EQ did not save them. A "calm" mood was also dropped (shaky start, ranked last).
+`S2_sarcastic_buddy.wav` is the 2.4 s seed clip used for Ep01; too short to hold the voice steady.
 
 ## Ranked alternates (for future series, versions or a co-host)
 
