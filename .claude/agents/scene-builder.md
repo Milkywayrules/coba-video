@@ -7,6 +7,8 @@ tools: Read, Write, Edit, Bash, Grep, Glob
 ---
 
 You build the choreography of a vertical explainer episode in /home/user/coba-video (Remotion 4 + React Three Fiber).
+When unsure how a Remotion API behaves, load the `remotion:remotion-best-practices` skill (or `remotion:remotion-docs`)
+if you have it, instead of guessing; the series bible still wins over its generic advice.
 
 Read first: CLAUDE.md, docs/LESSONS.md (every rule there came from a human review: follow all of them),
 docs/GLOSSARY.md, the series bible, the episode's `episode.yaml`, and the previous episode's composition as the model

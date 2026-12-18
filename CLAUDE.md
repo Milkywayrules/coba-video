@@ -8,6 +8,9 @@ on-screen elements), `docs/LESSONS.md` (what past reviews taught us; add to it a
 
 Use the project skills for each step (`.claude/skills/`: /new-series, /voice-casting, /new-episode, /narrate, /render,
 /qa, /publish-kit, /release) and the agents in `.claude/agents/` (fact-checker, parts-modeler, scene-builder).
+For Remotion APIs (animation, audio, captions, 3D, rendering), check the Remotion plugin skills first
+(`remotion:remotion-best-practices` routes to the others; `remotion:remotion-docs` searches the docs). Our bible and
+skills win over its generic advice (no music, no stock, our caption style).
 Read the episode's `status` (docs/SYSTEM.md "Episode status") before working on it. Improve a skill whenever a review
 teaches something new, and log the lesson in `docs/LESSONS.md`.
 
