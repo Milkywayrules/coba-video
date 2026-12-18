@@ -20,7 +20,8 @@ jobs:
           set -euo pipefail
           tag=$(jq -r .tag release.json)
           title=$(jq -r .title release.json)
-          draft=$(jq -r '.draft // true' release.json)
+          # not `.draft // true`: jq's // treats false like a missing value, so a release could never go public
+          draft=$(jq -r 'if .draft == false then "false" else "true" end' release.json)
           jq -r .notes release.json > notes.md
           (cd assets && sha256sum *) > sums.txt
           printf '\n\n### sha256\n```\n%s\n```\n' "$(cat sums.txt)" >> notes.md
