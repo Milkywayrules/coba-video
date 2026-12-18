@@ -108,6 +108,6 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - Casting pack: one narrator = a few approved clips of the same cloned speaker in different moods (explain, hype).
   Episodes clone from the pack, never from each other. Beats carry `mood`, so each episode has an energy arc
   (Ep01 had one flat excited level). The hook goes low and curious, then lifts on the punchline.
-- Length: soft limit 120 s, hard cap 150 s (human). Content past the soft limit becomes a new episode or moves to one
-  where it fits; never cram it in.
+- Length: soft limit 120 s, hard cap 150 s (human). Past the soft limit the human decides case by case: keep it
+  (e.g. 134 s) or move the extra to another episode.
 - Review files: one short file per comparison, not one long merged A/B file.

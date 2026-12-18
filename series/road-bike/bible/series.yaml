@@ -12,8 +12,8 @@ format:
   aspect: "9:16"
   resolution: [1080, 1920]
   fps: 30
-  target_length_s: 120       # soft limit. Over it after research: split the extra into a new (unplanned) episode, or merge it
-                             # into an episode where it fits; never force it. Update roadmap.md when that happens.
+  target_length_s: 120       # soft limit. Over it: the human decides case by case: keep it in this episode (up to the
+                             # hard cap), or split the extra into a new/other episode (update roadmap.md). Never decide alone.
   max_length_s: 150          # hard cap (human, 2026-12-18). ep01 final: 96 s.
   structure: build-from-zero # see episode-template.md
 

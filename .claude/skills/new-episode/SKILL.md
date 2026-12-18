@@ -30,8 +30,8 @@ same run: the human approves the script first (CLAUDE.md "Review levels").
    - `say` spells numbers as spoken; cards use digits. Round, defensible numbers with "about"/"~".
    - Spec tags must teach something the narration doesn't already say (LESSONS: no restating the caption).
    - Up to 120 s total (bible `target_length_s`, soft; `max_length_s` 150 is the hard cap). If the research needs more than
-     120 s, propose splitting the extra into a new episode (or merging it into one where it fits) and updating the roadmap;
-     never force it into this one. Give every beat a `mood` from the bible `voice.anchors` (default explain; hype for the
+     120 s, ask the human (case by case): keep it in this episode (up to 150 s), or split the extra into a new episode
+     (or one where it fits) and update the roadmap. Give the estimate for both options; don't decide alone. Give every beat a `mood` from the bible `voice.anchors` (default explain; hype for the
      hook punchline, payoff and teaser) so the episode has an energy arc, not one flat level.
    - Length is estimated at the narrator's pace (~2.6 words/s for S2 before pacing; pacing adds ~15 %).
    - `closer_cta` names the next episode ("FOLLOW FOR EPISODE N+1").

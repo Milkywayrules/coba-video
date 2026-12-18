@@ -16,4 +16,5 @@ Languages: English only for episodes 01 and 02 (human decision, 2026-12-17). Ind
 ep02 onward are EN-only, and an `id:` field can be added per beat later.
 
 Length (human, 2026-12-18): soft limit 120 s, hard cap 150 s. When the research for an episode needs more than 120 s,
-the extra becomes a new, unplanned episode (or moves into a planned one where it fits): add or edit the row above.
+ask the human, case by case: keep it in this episode (fine up to 150 s, e.g. 134 s), or move the extra into a new,
+unplanned episode (or a planned one where it fits) and add or edit the row above.
