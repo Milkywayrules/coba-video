@@ -5,7 +5,7 @@ out/
 *.mp3
 *.mp4
 !**/fixtures/*.wav
-.venv/
+.venv*/
 __pycache__/
 .DS_Store
 .env

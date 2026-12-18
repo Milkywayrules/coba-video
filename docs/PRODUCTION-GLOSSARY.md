@@ -50,7 +50,7 @@ So our style in one line: **"cel-shaded 3D technical animation with phantom view
 - **Script**: the words spoken. Our `say` fields.
 - **Beat**: one story moment. Same word in our pipeline.
 - **Beat sheet**: the list of beats with their job (hook, problem, payoff). Our `episode-template.md`.
-- **Shot list**: per shot: framing, camera move, what happens. *(Adding this: our weakest gate.)*
+- **Shot list**: per shot: framing, camera move, what happens. Ours: the `visual` + `camera` lines of each beat in `episode.yaml`, approved with the script.
 - **Storyboard**: drawings of each shot in order (the manga panels of film). Our **stills panel**.
 - **Animatic**: storyboard frames or rough animation timed to the voice track. Our **draft video**.
 - **Style guide / bible / show bible**: the rules of a series. Same word: `bible/`.
@@ -81,9 +81,9 @@ So our style in one line: **"cel-shaded 3D technical animation with phantom view
 - **Strobing / wagon-wheel effect / temporal aliasing**: fast spins look jerky or backward because the frame rate samples them badly. The cassette bug in draft 1.
 - **Jitter**: unwanted frame-to-frame shake. The frame-beat wobble bug in draft 1.
 - **SFX (sound effects)**: clicks, whooshes, impacts. **Foley** = everyday sounds recorded or matched to action.
-- **BGM (background music)**, **score**.
+- **BGM (background music)**, **score**. (We use none: voice + sparse SFX only.)
 - **VO (voice-over)**: our narration. **Take**: one recording attempt. **ADR/pickup**: re-recording a line later (our `--only beat`).
-- **Sound mix / ducking**: balancing voice, SFX and music; ducking = lowering music under speech.
+- **Sound mix / ducking**: balancing voice, SFX and music; ducking = lowering music under speech (no music here, so SFX just sit ~13 dB under the voice).
 - **Loudness (LUFS)**: perceived volume standard. Platforms normalize around −14 LUFS.
 - **Captions vs subtitles**: captions include all spoken words for viewers watching muted; "burned-in" (open) captions are part of the picture, like ours.
 - **Export / delivery / master**: the final file in the platform's spec.
@@ -93,7 +93,7 @@ So our style in one line: **"cel-shaded 3D technical animation with phantom view
 - **Notes**: the director's feedback. "Give notes" = give feedback.
 - **Approval gate / sign-off**: a point where work can't move on without approval.
 - **Version (v001, v002)**: every review output gets a version number.
-- **Production tracking**: software tracking each shot's **status** (WIP → pending review → approved → final). Studios use ShotGrid or ftrack. This is the "state machine" you were describing: each beat/episode moves through statuses.
+- **Production tracking**: software tracking each shot's **status** (WIP → pending review → approved → final). Studios use ShotGrid or ftrack. Ours: `status` + `status_log` in each episode.yaml (docs/SYSTEM.md "Episode status").
 - **Turnaround time**: time from notes to the next version.
 
 ### Short-form platform terms
@@ -103,7 +103,7 @@ So our style in one line: **"cel-shaded 3D technical animation with phantom view
 - **CTR (click-through rate)**: for thumbnails/titles (more for long-form; Shorts mostly feed).
 - **Cover frame / thumbnail**: the image shown before playing.
 - **Series / playlist / "Part N"**: episodic structure that sends viewers to the next video.
-- **Disclosure / AI label**: telling viewers synthetic media was used.
+- **Disclosure / AI label**: telling viewers synthetic media was used. (Human decision 2026-12-17: we don't add one; revisit if a platform requires it.)
 
 ## The name for what we're building
 

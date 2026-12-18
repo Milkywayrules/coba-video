@@ -4,7 +4,7 @@
 
 ```bash
 uv venv --python 3.12 .venv-tts
-uv pip install --python .venv-tts/bin/python voxcpm faster-whisper soundfile pyyaml num2words
+uv pip install --python .venv-tts/bin/python voxcpm faster-whisper soundfile pyyaml num2words numpy
 ```
 
 Model weights download from Hugging Face on first run (VoxCPM2 ≈ 5 GB, needs ~11 GB RAM; whisper small ≈ 0.5 GB).

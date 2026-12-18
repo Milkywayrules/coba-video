@@ -86,7 +86,7 @@ flowchart LR
         ep[(episodes/epNN/<br/>episode.yaml)]
         skills[(.claude/skills/<br/>.claude/agents/)]
         shared[shared/<br/>Ghost + focus, toon look,<br/>cards, captions, camera]
-        parts[series/road-bike/remotion/bike/<br/>36 code-built parts]
+        parts[series/road-bike/remotion/bike/<br/>54 code-built part ids + the high-wheeler]
     end
 
     subgraph VOICE [pipeline/voice.py · Python 3.12]
@@ -125,7 +125,7 @@ Each `episode.yaml` has `status` (where the episode is now), `status_log` (each 
 | idea | listed on the roadmap only | roadmap written |
 | scripting | script + shot list in progress | work starts |
 | script_approved | review level 1 passed | human approves script |
-| look_approved | review level 2 (stills / parts sheet) passed | human approves look |
+| look_approved | review level 2 (2a parts sheet + 2b stills) passed | human approves look |
 | draft_approved | review level 3 (half-res draft) passed | human approves motion |
 | final | full-res final rendered, checks running | final render done |
 | ready_to_publish | final approved, publish kit written, draft release has final assets | human approves final |

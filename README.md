@@ -1,6 +1,6 @@
 # coba-video
 
-AI-made short-form explainer videos (YouTube Shorts, TikTok, Reels), 1–3 minutes, vertical 9:16.
+AI-made short-form explainer videos (YouTube Shorts, TikTok, Reels), about 80–110 s (hard cap 180 s), vertical 9:16.
 A human picks the topics and approves the work. AI does the rest: script, voice, 3D animation, captions, assembly.
 
 ## Layout
@@ -12,8 +12,14 @@ coba-video/
 │       ├── bible/           series identity: style, voice, canon, episode template
 │       ├── episodes/        one folder per episode (episode.yaml = script + beats)
 │       └── remotion/        series-specific 3D parts and scenes
-├── shared/                  Remotion components reused by every series (captions, cards, camera, toon look)
-└── pipeline/                Python tools: TTS → timing → captions → render → publish kit
+├── shared/                  Remotion components reused by every series (captions, cards, camera, toon look, brand layer)
+├── pipeline/                Python: voice.py (TTS + ASR check → manifest), pace.py (breathing room, no re-TTS)
+├── scripts/                 render, stills, parts sheets, QA checks, release staging, bible → JSON
+├── docs/                    SYSTEM (how it works), GLOSSARY, LESSONS, STORY-PATTERNS, PRODUCTION-GLOSSARY
+├── src/                     Remotion entry: Root auto-registers every series/<slug>/remotion/index.tsx
+├── public/                  fonts (OFL) and self-generated SFX
+├── brand.yaml               brand layer for ALL series: watermarks, brand closer, tagline
+└── .claude/                 project skills (/new-episode, /narrate, /render, /qa, ...) and agents
 ```
 
 A new series = a new folder under `series/` with its own `bible/`. Nothing in one series' bible applies to another.
@@ -21,20 +27,21 @@ A new series = a new folder under `series/` with its own `bible/`. Nothing in on
 ## Pipeline (per episode, per language)
 
 1. `episode.yaml` holds the beats: narration per language, what is on screen, on-screen cards.
-2. TTS each beat → audio clips + exact beat durations (the timing manifest).
-3. Forced alignment of the known script → word timestamps → captions.
-4. Remotion renders the same visuals for every language; each beat stretches to its narration.
-5. ffmpeg muxes voice + music; the publish kit (title, description, hashtags, AI disclosure) is written next to the video.
+2. TTS each beat (cloned narrator voice) → audio clips + beat durations (the timing manifest).
+3. ASR (faster-whisper) on each take → word timestamps for the captions + a word-error check against the script.
+4. Pacing adds breathing room (no re-TTS). Remotion renders the visuals; each beat stretches to its narration.
+5. Remotion encodes video + voice + sparse SFX (no music); loudness → -14 LUFS. The publish kit (one caption,
+   YouTube title, hashtags, cover) is written next to the episode (`publish.md`). No AI-disclosure line (human decision).
 
 ## Stack (all free / open source, commercial use allowed)
 
 | Part | Tool |
 |---|---|
 | Visuals | Remotion 4.x + React Three Fiber (toon-shaded 3D, code-built parts) |
-| Voice | VoxCPM2 (EN + ID), fallback Kokoro (EN) |
-| Captions | WhisperX forced alignment |
-| Music | ACE-Step (optional) |
-| Assembly | ffmpeg |
+| Voice | VoxCPM2 (Apache-2.0), cloned from a reference clip in the series bible |
+| Captions / ASR check | faster-whisper word timestamps |
+| SFX | self-generated (`scripts/make-sfx.py`), no samples |
+| Assembly / loudness | Remotion encoder + ffmpeg (loudnorm, checks) |
 
 Rendered videos are not committed (`out/` is gitignored).
 

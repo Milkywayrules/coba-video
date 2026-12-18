@@ -32,6 +32,9 @@ code (component names match) and feedback. Applies to every series; a series bib
 | 6 | **Callout** | A label tag + leader line pointing at a part, e.g. `COG` | `Callout` |
 | 7 | **Spec tag** | The card at the top. Three kinds: **Title tag** (episode name, outro), **Stat tag** (a number that makes it click, big line + **Subline**), **Alert tag** (orange, a problem: `TOO HEAVY`) | `SpecTagCard` |
 | 8 | **Captions** | Spoken words, 1–3 at a time, with **Live highlight** (current word in gold) | `Captions` |
+| 9 | **X-ray cutaway** | Everything except the subject turns Ghost so we can see inside a part (Ep01 teaser: the ratchet ring inside the hub). Ghost parts near the lens are hidden, never a pale slab | per-episode choreography |
+| 10 | **Watermarks** | `@dioilham`, small and quiet: top-right and bottom-left, outside the important zones, on every frame of every series (`brand.yaml`) | `Watermarks` |
+| 11 | **Brand closer** | The last ~3 s (`end_hold_s`): soft **Scrim**, then a stacked text **Tagline** → **CTA** ("FOLLOW FOR EPISODE N") → **Handle**, each landing with one quiet tock. No boxes or pills | `BrandCloser` |
 
 ### Focus rule (Ghost vs Solid)
 

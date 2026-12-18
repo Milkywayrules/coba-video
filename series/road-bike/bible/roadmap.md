@@ -12,5 +12,5 @@
 Status values (same as `episode.yaml: status`): idea → scripting → script_approved → look_approved →
 draft_approved → final → ready_to_publish → published.
 
-Languages: English only for episodes 01 and 02 (human decision, 2026-12-17). Indonesian may come later; the
-episode files keep their `id` text so it can be added without rewriting scripts.
+Languages: English only for episodes 01 and 02 (human decision, 2026-12-17). Indonesian may come later: ep01 keeps its `id` text;
+ep02 onward are EN-only, and an `id:` field can be added per beat later.

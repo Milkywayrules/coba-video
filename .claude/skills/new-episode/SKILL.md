@@ -25,11 +25,11 @@ same run: the human approves the script first (CLAUDE.md "Review levels").
    - Delegate the fact-check to the `fact-checker` agent (sonnet, medium) with the list of claims. Every claim in `say`
      and every card must end up either sourced or cut. Put the sources in `sources:` with a note on what each one backs.
 3. **Script** (English only unless the bible says otherwise; keep the `id:` keys if the series has them):
-   - Follow the series story pattern and the episode template: hook ≤ 12 words with the promise, one idea per beat,
+   - Follow the series story pattern and the episode template: hook ≤ 16 words / ≤ 6 s with the promise, one idea per beat,
      "But…" problems with breathing room, one history card at most, payoff, teaser pointing to a real roadmap episode.
    - `say` spells numbers as spoken; cards use digits. Round, defensible numbers with "about"/"~".
    - Spec tags must teach something the narration doesn't already say (LESSONS: no restating the caption).
-   - Target 80–120 s of narration at the narrator's pace (~2.6 words/s for S2 before pacing; pacing adds ~15 %).
+   - Target 80–110 s total (bible `target_length_s`; hard cap 180) at the narrator's pace (~2.6 words/s for S2 before pacing; pacing adds ~15 %).
    - `closer_cta` names the next episode ("FOLLOW FOR EPISODE N+1").
    - Per beat: `visual`, `camera`, `parts_added`, `cards`, `callouts`, optional `pause_after_ms` / `reveal` (see the
      previous episode for the exact shape).

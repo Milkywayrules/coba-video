@@ -5,7 +5,7 @@ The viewer should always be one question ahead of the narration.
 
 | Beat | Job | Length |
 |---|---|---|
-| 1. Hook | Title card + the bare starting part on the road slab. Promise: "let's build X from zero". | ≤ 3 s, ≤ 12 words |
+| 1. Hook | Title card + the bare starting part on the road slab. Promise: "let's build X from zero". | ≤ 6 s, ≤ 16 words |
 | 2..n-2. Problem → part | "But …" (problem, often an alert card) → "So add …" (part drops in, callout tag) → one stat card when a number makes it click. | 4–10 s each |
 | n-1. Payoff | Camera pulls back to the whole assembly working. | 3–5 s |
 | n. Outro | Signature line ("Congratulations! You built …") + teaser for next episode. | ≤ 5 s |
@@ -20,16 +20,28 @@ Rules:
 ## episode.yaml shape
 
 ```yaml
-id: ep01
-title: { en: ..., id: ... }
-thing: { en: a road bike, id: sepeda balap }
+id: ep02
+title: { en: ... }                       # add `id:` (Indonesian) per field later if the series goes bilingual
+thing: { en: a freehub }
+status: scripting                        # docs/SYSTEM.md "Episode status"
+status_log:
+  - { status: scripting, date: YYYY-MM-DD, note: ... }
+published: {}                            # platform -> URL, after posting
+closer_cta: "FOLLOW FOR EPISODE 3"       # CTA line of the brand closer
+research:                                # mandatory decision (CLAUDE.md research gate)
+  status: required                       # or waived, with the human's reason
+  reason: ...
+  sources:
+    - { url: "https://...", backs: "which claim this source supports" }
 beats:
   - id: hook
-    say: { en: "...", id: "..." }        # exactly what the TTS speaks
-    caption: { en: "...", id: "..." }    # optional, if on-screen text differs from say (digits etc.)
+    say: { en: "..." }                   # exactly what the TTS speaks (numbers spelled out)
+    caption: { en: "..." }               # optional, if on-screen text differs from say
     visual: "plain-language description of what happens on screen"
     parts_added: [wheel_front, wheel_rear]
-    cards: [{ type: title, text: { en: ..., id: ... } }]
-    callouts: [{ part: hub, text: { en: HUB, id: HUB } }]
+    cards: [{ type: title, text: { en: "LINE 1 | LINE 2" } }]   # types: title, stat, alert
+    callouts: [{ part: hub, text: { en: HUB } }]
     camera: "slow orbit left, start wide"
+    pause_after_ms: 1000                 # optional: silence after this beat (overrides pacing.beat_pause_ms)
+    reveal: true                         # optional: after_reveal pause (a number or finished build to take in)
 ```

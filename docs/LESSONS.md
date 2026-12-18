@@ -1,7 +1,8 @@
 # Lessons learned
 
 A running retrospective. Add an entry whenever a review round teaches something that should change how we work.
-Newest first. Each lesson says what happened and the rule we now follow (and where that rule lives).
+Topic sections hold the standing rules; "Review rounds" logs each round, oldest first (newest at the bottom).
+Each lesson says what happened and the rule we now follow (and where that rule lives).
 
 ## Series 001 road-bike, episode 01 (2026-12)
 
@@ -17,20 +18,6 @@ Newest first. Each lesson says what happened and the rule we now follow (and whe
   sine in-out); bible `cards.min_read` (max(1.5 s, 0.3 s/word + 0.5)). A move written for the old timing is usually far too fast: the limits stretch it, so
   start long moves in the pause BEFORE the word they land on, and never follow a fast-growing subject frame by frame (frame its final size, or smooth the follow).
 - Story spine documented in `docs/STORY-PATTERNS.md`; choose one per series.
-
-### Round 9 (v003 review)
-- A callout must never point at a part that is out of frame: the camera moved on while the "50 TEETH" / "11 TEETH" tags were still up. **Rule:** a callout is drawn only while its anchor projects inside the stage zone (`shared/calloutLayout.ts`, fades out otherwise), and `scripts/choreo-report.ts` lists every frame where an anchor is off-screen or two tags overlap. Plan the camera hold around the callouts, then move.
-- The "first pedal bikes" gag put pedals and a giant wheel on the modern frame: physically incoherent. **Rule:** a historical object is its own asset (`bike/HighWheeler.tsx`) and the current build steps back as Ghost; never deform the modern bike into it.
-- A drivetrain shown without its chain looks wrong: show the chain as Ghost (context) when it is not the subject.
-- A teaser that opens on a wide all-ghost bike with a tiny marker is weak. Continue from the payoff's solid bike and dive smoothly to the target. A floating marker was rejected too ("floating is not an AHA"): the teaser is a reveal instead, an x-ray cutaway (hub + cassette turn Ghost, the hidden ratchet and pawls appear inside, teeth light teal with a self-generated tick each). Ghost the spokes there: coasting spokes smear into streaks in a close-up.
-### Round 10 (v004 review)
-- A swap of two objects in the same spot (high-wheeler over a Ghost bike) reads as confusion. **Rule:** hide the first object completely, let the new one ROLL IN along the road (wheel spin follows the distance), stand alone, then roll out as the first returns. No drops from the air.
-- A cutaway must read at a glance: pawls INSIDE a clean round ratchet ring (never sticking out like spikes), unlit teeth dark teal, lit teeth bright teal. The reveal should fill the frame (give the camera a taller stage rect via `top` / `bottom`), but the dive speed limit decides how close it can get in time.
-- A deep dive to a point (shot option `panLead`) must lead with the pan: with the default weighting the destination swings out of frame first and returns only at the end. The same option keeps the bike in frame during the ratio pull-back.
-- The closer is the headline: tagline ~80 px, CTA in the caption font (Montserrat 900) ~112 px on two lines, handle 48 px; the layout measures the line count (`measureText`) so the stack stays centred.
-- SFX levels are measured, not guessed: ffmpeg `astats` on the final mix (voice peak about -3 dBFS); ticks and tocks sit 12-15 dB below it.
-
-- Ghost is a tool, not a pattern: any parts, any sequence (A->B->A, A->B->C->D...), only when it serves the explanation (GLOSSARY, bible `ghost.focus_rule`).
 
 ### Look
 - Light (rim-colored) outlines looked soft and "statement-less"; dark ink lines look bolder. Line width must be constant
@@ -58,6 +45,22 @@ Newest first. Each lesson says what happened and the rule we now follow (and whe
   take so narration can be regenerated.
 - Media never goes in git history; deliverables go to GitHub releases via the staging-branch workflow (CLAUDE.md).
 - Review files in `out/` (panels, audit tables) are temporary; anything worth keeping is copied here or into the bible.
+
+## Review rounds (oldest first)
+
+### Round 9 (v003 review)
+- A callout must never point at a part that is out of frame: the camera moved on while the "50 TEETH" / "11 TEETH" tags were still up. **Rule:** a callout is drawn only while its anchor projects inside the stage zone (`shared/calloutLayout.ts`, fades out otherwise), and `scripts/choreo-report.ts` lists every frame where an anchor is off-screen or two tags overlap. Plan the camera hold around the callouts, then move.
+- The "first pedal bikes" gag put pedals and a giant wheel on the modern frame: physically incoherent. **Rule:** a historical object is its own asset (`bike/HighWheeler.tsx`) and the current build steps back as Ghost; never deform the modern bike into it.
+- A drivetrain shown without its chain looks wrong: show the chain as Ghost (context) when it is not the subject.
+- A teaser that opens on a wide all-ghost bike with a tiny marker is weak. Continue from the payoff's solid bike and dive smoothly to the target. A floating marker was rejected too ("floating is not an AHA"): the teaser is a reveal instead, an x-ray cutaway (hub + cassette turn Ghost, the hidden ratchet and pawls appear inside, teeth light teal with a self-generated tick each). Ghost the spokes there: coasting spokes smear into streaks in a close-up.
+### Round 10 (v004 review)
+- A swap of two objects in the same spot (high-wheeler over a Ghost bike) reads as confusion. **Rule:** hide the first object completely, let the new one ROLL IN along the road (wheel spin follows the distance), stand alone, then roll out as the first returns. No drops from the air.
+- A cutaway must read at a glance: pawls INSIDE a clean round ratchet ring (never sticking out like spikes), unlit teeth dark teal, lit teeth bright teal. The reveal should fill the frame (give the camera a taller stage rect via `top` / `bottom`), but the dive speed limit decides how close it can get in time.
+- A deep dive to a point (shot option `panLead`) must lead with the pan: with the default weighting the destination swings out of frame first and returns only at the end. The same option keeps the bike in frame during the ratio pull-back.
+- The closer is the headline: tagline ~80 px, CTA in the caption font (Montserrat 900) ~112 px on two lines, handle 48 px; the layout measures the line count (`measureText`) so the stack stays centred.
+- SFX levels are measured, not guessed: ffmpeg `astats` on the final mix (voice peak about -3 dBFS); ticks and tocks sit 12-15 dB below it.
+
+- Ghost is a tool, not a pattern: any parts, any sequence (A->B->A, A->B->C->D...), only when it serves the explanation (GLOSSARY, bible `ghost.focus_rule`).
 
 ### Round 11 (Ep01 final)
 - A pull-back towards a target that sits ahead of the subject (the ruler in front of the bike) pushes the subject out

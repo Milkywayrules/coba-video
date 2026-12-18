@@ -2,9 +2,9 @@
 """Measure silhouette edge contrast of dark parts against the backdrop (bible look.min_edge_contrast).
 
   npx tsx scripts/part-ids.ts --json > ids.json
-  npm run still -- RoadBike-GhostDemo out/ghost_f30.png --frame=30
-  npm run still -- RoadBike-GhostDemo out/ghost_id_f30.png --frame=30 --props='{"idPass":true}'
-  python3 scripts/edge-contrast.py out/ghost_f30.png out/ghost_id_f30.png ids.json [part ...]
+  npm run still -- RoadBike-Hero out/hero.png --frame=0
+  npm run still -- RoadBike-Hero out/hero_id.png --frame=0 --props='{"idPass":true}'
+  python3 scripts/edge-contrast.py out/hero.png out/hero_id.png ids.json [part ...]
 
 The id pass (flat color per part, no outlines) gives each part's exact silhouette. For every silhouette pixel that touches the
 backdrop (not another part) we take the brightest pixel of the final render within 4 px outward (the rim/outline line the

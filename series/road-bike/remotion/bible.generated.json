@@ -21,8 +21,8 @@
     ],
     "fps": 30,
     "target_length_s": [
-      60,
-      90
+      80,
+      110
     ],
     "structure": "build-from-zero"
   },

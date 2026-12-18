@@ -18,7 +18,7 @@ export interface EpisodeData {
   id: string;
   folder: string;
   title: Loc;
-  /** Text of the CTA chip under the brand closer pill (absent = no chip). */
+  /** CTA line of the brand closer stack (tagline -> CTA -> handle); absent = no CTA line. */
   closer_cta?: string;
   beats: EpisodeBeat[];
 }

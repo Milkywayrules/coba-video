@@ -32,7 +32,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 DEFAULTS = {
-    "sentence_pause_ms": 300,
+    "sentence_pause_ms": 350,
     "ellipsis_pause_ms": 500,
     "beat_pause_ms": 500,
     "before_problem_pause_ms": 800,

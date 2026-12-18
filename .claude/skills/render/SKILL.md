@@ -1,6 +1,6 @@
 ---
 name: render
-description: Render coba-video review material and videos - parts sheets (level 1.5), stills panels (level 2), half-resolution drafts (level 3), single beats after feedback, and the full-resolution final (level 4). Use for "render the draft", "re-render beat X", "make the final", "show me stills".
+description: Render coba-video review material and videos - parts sheets (level 2a), stills panels (level 2b), half-resolution drafts (level 3), single beats after feedback, and the full-resolution final (level 4). Use for "render the draft", "re-render beat X", "make the final", "show me stills".
 ---
 
 # /render `<what>`
@@ -10,8 +10,8 @@ Times on this machine: a draft ~10–15 min, the final ~15–25 min, one beat ~1
 
 | Level | Command | Output |
 |---|---|---|
-| 1.5 parts sheet | `npx tsx scripts/parts-sheet.ts --only=<group> --out=out/review_rNN` | `sheet_<group>.jpg`: each new part solid / ghost / highlight, 3 views |
-| 2 stills | `npx tsx scripts/stills.ts --frames=a,b,c --out=out/review_rNN [--id=<Comp>]` or `scripts/review-stills.ts jobs.json` | key frames |
+| 2a parts sheet | `npx tsx scripts/parts-sheet.ts --only=<group> --out=out/review_rNN` | `sheet_<group>.jpg`: each new part solid / ghost / highlight, 3 views |
+| 2b stills | `npx tsx scripts/stills.ts --frames=a,b,c --out=out/review_rNN [--id=<Comp>]` or `scripts/review-stills.ts jobs.json` | key frames |
 | 3 draft | `npm run render:ep -- --id=<Comp> --episode=<ep> --draft --concurrency=3` | `<ep>_en_draft.mp4` (540x960, -14 LUFS) |
 | feedback on beats | `npm run render:ep -- --id=<Comp> --episode=<ep> --draft --beats=id1,id2 --no-pace` | `_beat_<id>.mp4` |
 | 4 final | see below | `<NNN>_<slug>_epNN_en_final_vNNN.mp4` |

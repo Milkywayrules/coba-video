@@ -2,7 +2,7 @@
 
 Read `README.md` first, then `docs/SYSTEM.md` (how the pipeline works), `docs/GLOSSARY.md` (names of
 on-screen elements), `docs/LESSONS.md` (what past reviews taught us; add to it after each review round),
-`docs/STORY-PATTERNS.md` (story spines) and the bible of the series you are touching (`series/<slug>/bible/`).
+`docs/STORY-PATTERNS.md` (story spines), optionally `docs/PRODUCTION-GLOSSARY.md` (industry terms) and the bible of the series you are touching (`series/<slug>/bible/`).
 
 ## Skills and agents
 
@@ -36,7 +36,8 @@ teaches something new, and log the lesson in `docs/LESSONS.md`.
 ## Review levels (never skip a level; see docs/SYSTEM.md)
 
 1. **Script + shot list** (text) → human approves.
-2. **Stills panel** (key frames) → automatic checks + Claude review → human approves the look.
+2. **Look**: 2a parts sheet (each new part solid / ghost / highlight), then 2b stills panel (key frames) →
+   automatic checks + Claude review → human approves the look.
 3. **Draft video** (half resolution, full fps) → automatic checks (camera smoothness, spin aliasing,
    contrast, safe zones, caption sync) + Claude reviews consecutive-frame strips → human approves motion.
 4. **Final** (full resolution, loudness −14 LUFS) → automatic checks → human approves to publish.

@@ -922,7 +922,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     fill?: number;
     /** Fraction of the frame height the subject box starts at (the stage zone's top is 0.24); default: the bible stage zone. */
     top?: number;
-    /** Fraction of the frame height the subject box ends at (default: the bible stage zone's bottom, 0.66): a smaller value keeps the subject clear of the brand closer pill. */
+    /** Fraction of the frame height the subject box ends at (default: the bible stage zone's bottom, 0.66): a smaller value keeps the subject clear of the brand closer stack. */
     bottom?: number;
     /** A deep dive to a point: the look-at point follows the distance travelled (the destination never drifts out of frame on the way). */
     panLead?: boolean;
@@ -967,7 +967,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     const right = br + 1.2 + 0.4 * Math.max(0, stallRight - br) * w;
     return [...b, [left, 0, -2], [left, 0, 2], [right, 0, 0]];
   };
-  /** The teaser's end framing: the hub (radius 4.5 cm): the ratchet ring inside it fills the frame above the closer; the CTA + pill sit below. */
+  /** The teaser's end framing: the hub (radius 4.5 cm): the ratchet ring inside it fills the frame above the closer; the closer stack (tagline, CTA, handle) sits below. */
   const HUB_END: Vec3[] = [...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 40, 0), ...ring(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1], 40, 40)];
   // Every shot is the AT (arrival) of a move that starts earlier: the move takes at least `move` seconds, and at least what the bible
   // look.camera limits need (see movePlan); it is written against the spoken words, and the pauses of the paced narration are where the

@@ -1,6 +1,6 @@
 """Per-second consecutive-frame difference check (docs/LESSONS.md): flag seconds whose mean frame-to-frame difference is > 2.5x both neighbours,
 and single-frame pops (one frame pair far above the frames around it). Writes contact strips around every flag.
-  python3 scripts/spike-check.py out/.../ep01_en_draft_v003.mp4 [--out out/review_r8] [--contact]
+  python3 scripts/spike-check.py out/.../ep01_en_draft_v003.mp4 [--out out/review] [--contact]
 """
 import argparse, subprocess, sys
 from pathlib import Path
@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 
 ap = argparse.ArgumentParser()
 ap.add_argument("video")
-ap.add_argument("--out", default="out/review_r8")
+ap.add_argument("--out", default="out/review")
 ap.add_argument("--contact", action="store_true", help="also write contact.jpg: one frame per second")
 a = ap.parse_args()
 out = Path(a.out); out.mkdir(parents=True, exist_ok=True)

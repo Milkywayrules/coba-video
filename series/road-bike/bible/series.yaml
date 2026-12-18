@@ -12,7 +12,7 @@ format:
   aspect: "9:16"
   resolution: [1080, 1920]
   fps: 30
-  target_length_s: [60, 90]  # hard cap 180
+  target_length_s: [80, 110] # hard cap 180 (ep01 final: 96 s; human: ~90-120 s is fine if every beat is interesting)
   structure: build-from-zero # see episode-template.md
 
 voice:

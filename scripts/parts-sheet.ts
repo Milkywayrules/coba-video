@@ -1,5 +1,5 @@
 // Asset review sheets: every part of the road bike isolated, one image per group.
-//   npx tsx scripts/parts-sheet.ts [--only=wheels,brakes] [--out=out/review_r5] [--size=800] [--rerender]
+//   npx tsx scripts/parts-sheet.ts [--only=wheels,brakes] [--out=out/review] [--size=800] [--rerender]
 // Renders RoadBike-PartsSheet stills (800x800, ONE bundle, ONE browser; tiles are cached in <out>/tiles and reused unless --rerender),
 // then scripts/parts-sheet-compose.py lays them out: rows = parts, columns = solid side / solid three-quarter / solid close-up /
 // ghost three-quarter / highlight three-quarter -> <out>/sheet_<group>.jpg (at most ~2400 px wide).
@@ -14,7 +14,7 @@ import { openBrowser, renderStill, selectComposition } from "@remotion/renderer"
 const root = path.resolve(import.meta.dirname, "..");
 const args = process.argv.slice(2);
 const opt = (n: string, d: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
-const outDir = path.join(root, opt("out", "out/review_r5"));
+const outDir = path.join(root, opt("out", "out/review"));
 const only = opt("only", "").split(",").filter(Boolean);
 const rerender = args.includes("--rerender");
 
