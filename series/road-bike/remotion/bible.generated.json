@@ -43,8 +43,10 @@
     "profile": {
       "f0_hz": 247,
       "bright_hz": 1825,
+      "words_per_s": 3.4,
       "tol_semitones": 1.5,
-      "tol_bright": 0.1
+      "tol_bright": 0.1,
+      "tol_rate": 0.15
     },
     "pause_between_beats_ms": 120
   },

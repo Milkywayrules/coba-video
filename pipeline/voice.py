@@ -71,12 +71,13 @@ def voice_profile(audio16: np.ndarray) -> dict:
 
 
 def profile_distance(vp: dict, target: dict) -> float:
-    """0 = on target; 1 = at the edge of the tolerance (pitch in semitones, brightness in %)."""
+    """0 = on target; 1 = at the edge of the tolerance (pitch in semitones, brightness and speaking rate in %)."""
     if not vp or vp["f0_hz"] is None:
         return 9.0
     d_pitch = abs(12 * np.log2(vp["f0_hz"] / target["f0_hz"])) / target.get("tol_semitones", 2.0)
     d_bright = abs(vp["bright_hz"] / target["bright_hz"] - 1) / target.get("tol_bright", 0.12)
-    return float(max(d_pitch, d_bright))
+    d_rate = abs(vp["words_per_s"] / target["words_per_s"] - 1) / target.get("tol_rate", 0.15) if target.get("words_per_s") else 0.0
+    return float(max(d_pitch, d_bright, d_rate))
 
 
 def trim(w: np.ndarray, sr: int, thr=0.01, pad_s=0.05) -> np.ndarray:
@@ -160,8 +161,10 @@ def main():
             score = wer(ref_words, norm_words(" ".join(x["word"] for x in words)))
             dur = sf.info(str(path)).duration
             vp = voice_profile(audio16) if profile else None
+            if vp:
+                vp["words_per_s"] = round(len(ref_words) / max(0.1, dur), 2)
             dist = profile_distance(vp, profile) if profile else 0.0
-            low = [x["word"] for x in words if x["p"] < LOW_P]
+            low = [x["word"] for x in words if x["p"] < LOW_P and len(norm_words(x["word"])[0] if norm_words(x["word"]) else "") > 3]
             results.append({"take": t, "seed": seed, "wer": round(score, 3), "duration_s": round(dur, 3), "words": words,
                             "profile": vp, "profile_dist": round(dist, 2), "low_conf": low})
             print(f"{bid} take {t}: wer={score:.3f} dur={dur:.2f}s profile={vp} dist={dist:.2f} low={low} gen={time.time()-t0:.0f}s", flush=True)

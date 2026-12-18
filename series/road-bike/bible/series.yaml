@@ -30,7 +30,7 @@ voice:
   # from an approved ep01 line, and takes are picked by distance to ep01's measured voice (pipeline/voice.py voice_profile).
   prompt_wav: bible/voices/S2_prompt_ep01_ratio.wav
   prompt_text: "Big ring up front, tiny cog in back. Fifty teeth turning eleven: every pedal turn spins the wheel four and a half times. That's almost ten meters per turn!"
-  profile: { f0_hz: 247, bright_hz: 1825, tol_semitones: 1.5, tol_bright: 0.10 }   # ep01 approved narration medians
+  profile: { f0_hz: 247, bright_hz: 1825, words_per_s: 3.4, tol_semitones: 1.5, tol_bright: 0.10, tol_rate: 0.15 }   # ep01 approved narration medians
   pause_between_beats_ms: 120   # only used when there is NO paced manifest (the paced one bakes every pause into the beat audio, see `pacing`)
 
 pacing:                      # breathing room, added after TTS by pipeline/pace.py (no re-generation): docs/LESSONS.md "breathing room"
