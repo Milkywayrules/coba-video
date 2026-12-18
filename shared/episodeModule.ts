@@ -3,8 +3,11 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { BeatScript } from "./narration";
-// The choreography contract is Ep01's today; move these types into shared/ when a second choreo.ts copies them.
+// The build options are Ep01's today (Ep02 reuses them); each episode has its own `Choreo` (frame state differs), the review scripts only need `ReviewChoreo`.
 import type { BuildOptions, Choreo } from "../series/road-bike/remotion/ep01/choreo";
+
+/** The part of an episode's choreography the review scripts (choreo-report, render-episode --beats) use. */
+export type ReviewChoreo = Pick<Choreo, "cards" | "callouts" | "cameraPlan" | "cameraOrbit" | "calloutAnchor">;
 
 export interface EpisodeModuleBeat {
   id: string;
@@ -21,7 +24,7 @@ export interface EpisodeModule {
   episode: { beats: EpisodeModuleBeat[] };
   beatScript: (lang: "en") => BeatScript[];
   cardText: (s: string) => string;
-  buildChoreo: (o: BuildOptions) => Choreo;
+  buildChoreo: (o: BuildOptions) => ReviewChoreo;
 }
 
 const root = path.resolve(import.meta.dirname, "..");

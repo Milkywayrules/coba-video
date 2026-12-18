@@ -30,7 +30,6 @@
     "default_mood": "explain",
     "anchors": {
       "explain": {
-        "wav": "bible/voices/S2_anchor_explain.wav",
         "style": "young American man, playful and lightly sarcastic, clear and friendly, steady pace, like explaining to a friend",
         "profile": {
           "f0_hz": 247,
@@ -39,7 +38,6 @@
         }
       },
       "hype": {
-        "wav": "bible/voices/S2_anchor_hype.wav",
         "style": "young American man, playful and lightly sarcastic, excited and upbeat, big smile",
         "profile": {
           "f0_hz": 274,
@@ -60,7 +58,8 @@
     "profile_tolerance": {
       "tol_semitones": 1.5,
       "tol_bright": 0.1,
-      "tol_rate": 0.15
+      "tol_rate": 0.15,
+      "tol_clarity_db": 2.5
     },
     "pause_between_beats_ms": 120
   },

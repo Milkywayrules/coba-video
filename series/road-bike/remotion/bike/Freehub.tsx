@@ -25,6 +25,8 @@ export interface FreehubSpec {
   toothGlow?: number[];
   /** Per spring 0..1 (or one number): a flash of the diagram orange (bible pair_a) over the spring. Default 0. */
   springFlash?: number | number[];
+  /** Ep02 `pawls` beat: slide the freehub body (with its pawls and springs) along the axle, mm towards the drive side (+Z). 0 = seated in the ring (default). */
+  slide?: number;
 }
 
 // --- geometry (mm in, world units out) ---------------------------------------------------------------------------
@@ -246,6 +248,7 @@ export const RearFreehub: React.FC<RearFreehubProps> = ({ spec, bodyRel }) => {
   const glow = spec.toothGlow ?? [];
   const frames = useMemo(() => Array.from({ length: HUB_PAWLS }, (_, j) => hingeFrame(j)), []);
   const bodyRot: [number, number, number] = [0, 0, bodyRel];
+  const bodyPos: [number, number, number] = [0, 0, (spec.slide ?? 0) * MM];
 
   return (
     <>
@@ -259,13 +262,13 @@ export const RearFreehub: React.FC<RearFreehubProps> = ({ spec, bodyRel }) => {
       </BikePart>
 
       <BikePart id="freehub_body" motion={false}>
-        <group rotation={bodyRot}>
+        <group position={bodyPos} rotation={bodyRot}>
           <ToonMesh geometry={body} color={materials.steel_dark} metal={0.8} extrusionAxis="z" outline={0.016} />
         </group>
       </BikePart>
 
       <BikePart id="pawls" motion={false}>
-        <group rotation={bodyRot}>
+        <group position={bodyPos} rotation={bodyRot}>
           {frames.map((f, j) => (
             <group key={j} position={f.position} rotation={f.rotation}>
               <group rotation={[0, 0, pawlAlpha(pose[j])]}>
@@ -277,7 +280,7 @@ export const RearFreehub: React.FC<RearFreehubProps> = ({ spec, bodyRel }) => {
       </BikePart>
 
       <BikePart id="pawl_springs" motion={false}>
-        <group rotation={bodyRot}>
+        <group position={bodyPos} rotation={bodyRot}>
           {frames.map((f, j) => {
             const e = springEnds(clamp01(pose[j]));
             return (
