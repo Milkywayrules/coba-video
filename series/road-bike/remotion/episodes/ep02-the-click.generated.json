@@ -25,6 +25,16 @@
       "status": "script_approved",
       "date": "2026-12-18",
       "note": "human approved r3"
+    },
+    {
+      "status": "script_approved",
+      "date": "2026-12-18",
+      "note": "r4 one-line change after approval: penny-farthing 'riders took their feet off' had a single T2 source (fails the fact-checker pass bar); now 'your feet just go along for the ride' (follows from the sourced direct drive); human told"
+    },
+    {
+      "status": "script_approved",
+      "date": "2026-12-18",
+      "note": "r5 human idea: name the fixed-gear bike as the opposite of the freehub in problem-chain (card FIXED GEAR | NO RATCHET, NO COASTING)"
     }
   ],
   "published": {},
@@ -48,7 +58,7 @@
       },
       {
         "url": "https://en.wikipedia.org/wiki/Penny-farthing",
-        "backs": "cranks and pedals fixed directly to the front hub; downhill riders took their feet off the pedals"
+        "backs": "cranks and pedals fixed directly to the front hub (direct drive): the pedals turn whenever the wheel turns"
       },
       {
         "url": "https://www.sheldonbrown.com/fixed.html",
@@ -56,7 +66,7 @@
       },
       {
         "url": "https://en.wikipedia.org/wiki/Fixed-gear_bicycle",
-        "backs": "cog threaded or bolted directly to the hub"
+        "backs": "fixed gear: cog threaded or bolted directly to the hub, no freewheel mechanism; used on track bikes and fixed-gear road bikes today"
       },
       {
         "url": "https://en.wikipedia.org/wiki/Ratchet_(device)",
@@ -85,10 +95,10 @@
     {
       "id": "problem-fixed",
       "say": {
-        "en": "Remember the penny-farthing? The pedals were fixed to the wheel. Wheel turns, pedals turn. Downhill, riders just took their feet off."
+        "en": "Remember the penny-farthing? The pedals were fixed to the wheel. Wheel turns, pedals turn. Downhill, your feet just go along for the ride."
       },
       "pause_after_ms": 900,
-      "visual": "The penny-farthing (Ep01 model) rolls downhill; its pedals whirl with the wheel, the rider's feet lift off them (no rider shown, the pedals whirl alone). Our bike's pedals as Ghost beside it.",
+      "visual": "The penny-farthing (Ep01 model) rolls downhill; its pedals whirl with the wheel (no rider shown). Our bike's pedals as Ghost beside it.",
       "cards": [
         {
           "type": "stat",
@@ -102,14 +112,14 @@
     {
       "id": "problem-chain",
       "say": {
-        "en": "A chain alone doesn't fix it. Bolt the cog straight to the hub, and the pedals still turn whenever the wheel does. No coasting. So we need a one-way link."
+        "en": "A chain alone doesn't fix it. Fixed-gear bikes still work this way today: the cog is fixed straight to the hub, so the pedals turn whenever the wheel does. No coasting. To coast, we need a one-way link."
       },
-      "visual": "X-ray of our rear hub (Ghost hub shell); the cog is shown bolted solid to the hub; wheel and cranks turn together. \"ONE WAY?\" alert.",
+      "visual": "X-ray of our rear hub (Ghost hub shell); the single cog is shown fixed solid to the hub (fixed gear); wheel and cranks turn together, pedals keep circling as the bike rolls.",
       "cards": [
         {
-          "type": "alert",
+          "type": "stat",
           "text": {
-            "en": "ONE WAY?"
+            "en": "FIXED GEAR | NO RATCHET, NO COASTING"
           }
         }
       ],
