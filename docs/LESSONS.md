@@ -111,3 +111,5 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - Length: soft limit 120 s, hard cap 150 s (human). Past the soft limit the human decides case by case: keep it
   (e.g. 134 s) or move the extra to another episode.
 - Review files: one short file per comparison, not one long merged A/B file.
+- Release workflow bug found when Ep01 went public: `jq '.draft // true'` reads `false` as missing, so every release
+  stayed a draft. Test a workflow's "other" branch (here draft=false) before relying on it.
