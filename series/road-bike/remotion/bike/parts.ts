@@ -51,6 +51,13 @@ export const PART_TAGS = {
   cog_30: ["cassette", "drivetrain"],
   derailleur_rear: ["drivetrain"],
   derailleur_front: ["drivetrain"],
+  // freehub internals (Ep02 "The click", bike/Freehub.tsx): drawn only when Bike gets the `freehub` prop; hub_rear stays the whole-bike hub
+  hub_shell_rear: ["wheel_rear", "wheels"],
+  ratchet_ring: ["freehub"],
+  freehub_body: ["freehub"],
+  pawls: ["freehub"],
+  pawl_springs: ["freehub"],
+  cog_fixed: ["drivetrain"],
   // brakes
   brake_front: ["brakes"],
   brake_rear: ["brakes"],
@@ -61,7 +68,7 @@ export const PART_TAGS = {
 export type PartId = keyof typeof PART_TAGS;
 export const PART_IDS = Object.keys(PART_TAGS) as PartId[];
 /** Groups usable as state / highlight keys. */
-export const GROUPS = ["wheels", "wheel_front", "wheel_rear", "frameset", "frame", "cockpit", "seating", "drivetrain", "crankset", "cassette", "brakes", "cables"] as const;
+export const GROUPS = ["wheels", "wheel_front", "wheel_rear", "frameset", "frame", "cockpit", "seating", "drivetrain", "crankset", "cassette", "freehub", "brakes", "cables"] as const;
 export type GroupId = (typeof GROUPS)[number];
 
 // The high-wheeler (penny-farthing) of the "first pedal bikes" gag (bike/HighWheeler.tsx): its own part ids, never part of the reference road bike.

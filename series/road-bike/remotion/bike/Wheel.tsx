@@ -6,6 +6,7 @@ import { Alpha, ContactShadow, ToonMesh, useBible, usePartVisual } from "../../.
 import { BikePart, useWheelMotion } from "./BikePart";
 import { BEAD_R, FRONT_AXLE, FRONT_AXLE_HALF, MM, REAR_AXLE, REAR_AXLE_HALF, RIM_DEPTH, TIRE_R, TIRE_SECTION, Z_CHAIN } from "./dims";
 import { ball, cylZ, lathe, merge, tube, world, type V3 } from "./geom";
+import { RearFreehub, type FreehubSpec } from "./Freehub";
 import { useGeometry } from "./hooks";
 
 export type WheelSide = "front" | "rear";
@@ -133,9 +134,13 @@ export interface WheelProps {
   angle: number;
   /** Angle (rad) the wheel turns during one frame. Above ~0.1 the spokes are drawn as a smear (motion blur): otherwise a fast wheel strobes. */
   blur?: number;
+  /** Rear wheel only: also draw the freehub internals (hub_shell_rear, ratchet_ring, freehub_body, pawls, pawl_springs, cog_fixed; see Freehub.tsx). Their Focus states decide what is seen. */
+  freehub?: FreehubSpec;
+  /** Absolute angle (rad) of the freehub body / cassette (default: turns with the wheel). Only used with `freehub`. */
+  bodyAngle?: number;
 }
 
-export const Wheel: React.FC<WheelProps> = ({ side, angle, blur = 0 }) => {
+export const Wheel: React.FC<WheelProps> = ({ side, angle, blur = 0, freehub, bodyAngle }) => {
   const { materials, look } = useBible();
   const spec = SPEC[side];
   const axle = side === "front" ? FRONT_AXLE : REAR_AXLE;
@@ -144,7 +149,7 @@ export const Wheel: React.FC<WheelProps> = ({ side, angle, blur = 0 }) => {
   const track = useGeometry(brakeTrackGeometry);
   const spokes = useGeometry(() => spokeGeometry(spec), [side]);
   const hub = useGeometry(() => hubGeometry(spec, side), [side]);
-  const freehub = useGeometry(freehubGeometry);
+  const freehubBody = useGeometry(freehubGeometry);
   const id = <T extends string>(base: string) => `${base}_${side}` as T;
   const mo = useWheelMotion(side);
 
@@ -172,8 +177,9 @@ export const Wheel: React.FC<WheelProps> = ({ side, angle, blur = 0 }) => {
         </BikePart>
         <BikePart id={id("hub")} motion={false}>
           <ToonMesh geometry={hub} color={materials.alloy_silver} metal={1} outline={0.016} />
-          {side === "rear" ? <ToonMesh geometry={freehub} color={materials.steel_dark} metal={0.8} outline={0.016} /> : null}
+          {side === "rear" ? <ToonMesh geometry={freehubBody} color={materials.steel_dark} metal={0.8} outline={0.016} /> : null}
         </BikePart>
+        {side === "rear" && freehub ? <RearFreehub spec={freehub} bodyRel={(bodyAngle ?? angle) - angle} /> : null}
       </group>
     </group>
   );

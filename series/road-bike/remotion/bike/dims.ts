@@ -62,6 +62,9 @@ export const RING_BIG = 50;
 export const RING_SMALL = 34;
 export const CASSETTE = [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30] as const;
 export const COG_PITCH = 4.4;
+/** Our reference hub (canon.md, Ep01 teaser): 24 ratchet teeth, 3 pawls 120 degrees apart, all in phase (they engage the same tooth spacing at once). */
+export const HUB_TEETH = 24;
+export const HUB_PAWLS = 3;
 /** Z of cassette cog i (0 = 11T, outermost). */
 export const cogZ = (i: number): number => Z_CHAIN - i * COG_PITCH;
 export const CRANK_LENGTH = 172.5;

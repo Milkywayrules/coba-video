@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useBible, usePalette } from "../../../../shared";
+import { HUB_PAWLS, HUB_TEETH } from "../bike/dims";
 
 const useMat = (color: string, opacity = 1) => {
   const m = useMemo(() => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, toneMapped: false, depthWrite: opacity >= 1 }), [color, opacity]);
@@ -76,11 +77,11 @@ export const Sparks: React.FC<SparksProps> = ({ t, position }) => {
   );
 };
 
-export const RATCHET_TEETH = 24;
+export const RATCHET_TEETH = HUB_TEETH; // = 24, canon (the new Ep02 hub parts in bike/Freehub.tsx use the same number)
 /** Pitch of the ratchet teeth (rad). */
 export const RATCHET_STEP = (Math.PI * 2) / RATCHET_TEETH;
 /** Number of spring pawls riding the ratchet ring. */
-export const PAWLS = 3;
+export const PAWLS = HUB_PAWLS; // = 3
 /**
  * The ratchet (a simplified freehub cutaway), world units (1 = 100 mm): a clean ROUND ring with fine saw teeth on its INSIDE, and the three short spring-loaded pawls sit INSIDE it
  * (on a small carrier hub between the axle and the ring), each tilted so its tip leans on the teeth. Nothing sticks out of the ring: it fits in the freehub body (radius 0.165).

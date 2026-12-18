@@ -19,7 +19,7 @@ const only = opt("only", "").split(",").filter(Boolean);
 const rerender = args.includes("--rerender");
 
 /** Row label -> ids drawn in that row. */
-export const GROUPS: Record<string, [string, string][]> = {
+export const GROUPS: Record<string, [string, string, Record<string, unknown>?][]> = {
   wheels: ["tire_front", "rim_front", "spokes_front", "hub_front", "tire_rear", "rim_rear", "spokes_rear", "hub_rear"].map((p) => [p, p]),
   frameset: ["top_tube", "down_tube", "seat_tube", "head_tube", "seat_stays", "chain_stays", "bb_shell", "fork"].map((p) => [p, p]),
   cockpit: ["headset", "stem", "handlebar", "brake_lever_left", "brake_lever_right"].map((p) => [p, p]),
@@ -38,6 +38,19 @@ export const GROUPS: Record<string, [string, string][]> = {
   highwheeler: [
     ["highwheeler (all)", "hw_wheel_front,hw_wheel_rear,hw_backbone,hw_fork,hw_saddle,hw_handlebar,hw_cranks"],
     ...["hw_wheel_front", "hw_wheel_rear", "hw_backbone", "hw_fork", "hw_saddle", "hw_handlebar", "hw_cranks"].map((p): [string, string] => [p, p]),
+  ],
+  // Ep02 "The click": the freehub taken apart (bike/Freehub.tsx). Pawl pose 1 = up and engaged, 0 = pushed down flat (props.pawlPose).
+  freehub: [
+    ["hub_shell_rear", "hub_shell_rear"],
+    ["ratchet_ring", "ratchet_ring"],
+    ["freehub_body", "freehub_body"],
+    ["pawls (pose 1)", "pawls"],
+    ["pawls (pose 0)", "pawls", { pawlPose: 0 }],
+    ["pawl_springs", "pawl_springs"],
+    ["cog_fixed", "cog_fixed"],
+    ["engagement (ring, pawls, springs)", "ratchet_ring,pawls,pawl_springs"],
+    ["engagement, pawls down", "ratchet_ring,pawls,pawl_springs", { pawlPose: 0 }],
+    ["internals (ring, body, pawls, springs)", "ratchet_ring,freehub_body,pawls,pawl_springs"],
   ],
   brakes: ["brake_front", "brake_rear", "cable_brake", "cable_shift"].map((p) => [p, p]),
 };
@@ -58,11 +71,11 @@ const t0 = Date.now();
 let n = 0;
 for (const [group, rows] of Object.entries(GROUPS)) {
   if (only.length && !only.includes(group)) continue;
-  for (const [label, ids] of rows) {
+  for (const [label, ids, extra] of rows) {
     for (const [col, view, mode] of COLS) {
       const file = path.join(tiles, `${group}__${label.replace(/[^a-z0-9_]+/gi, "_")}__${col}.png`);
       if (!rerender && fs.existsSync(file)) continue;
-      const inputProps = { partId: ids, view, mode };
+      const inputProps = { partId: ids, view, mode, ...extra };
       const composition = await selectComposition({ serveUrl, id: "RoadBike-PartsSheet", inputProps, puppeteerInstance: browser });
       await renderStill({ composition, serveUrl, output: file, frame: 0, inputProps, puppeteerInstance: browser, imageFormat: "png", chromiumOptions: { gl: "angle" } });
       n++;

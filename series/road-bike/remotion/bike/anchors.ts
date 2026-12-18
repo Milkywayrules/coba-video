@@ -46,6 +46,13 @@ export const PART_ANCHORS: Partial<Record<PartId | GroupId | "jockey_wheels", Pa
   hub_front: { at: w(FRONT_AXLE[0], FRONT_AXLE[1], 0), radius: 0.34 },
   /** A point on the rear wheel's spokes, up and ahead of the hub. */
   spokes_rear: { at: w(REAR_AXLE[0] + 150 * Math.cos(0.7), REAR_AXLE[1] + 150 * Math.sin(0.7), 0), radius: 0.3 },
+  // Ep02 freehub parts: the hub's centre line (the parts turn, so scenes aim callouts at the hub and let the leader line do the rest)
+  hub_shell_rear: { at: w(REAR_AXLE[0], REAR_AXLE[1], -34), radius: 0.3 },
+  ratchet_ring: { at: w(REAR_AXLE[0], REAR_AXLE[1], -3.5), radius: 0.24 },
+  freehub_body: { at: w(REAR_AXLE[0], REAR_AXLE[1], 20), radius: 0.17 },
+  pawls: { at: w(REAR_AXLE[0], REAR_AXLE[1], -4.4), radius: 0.2 },
+  pawl_springs: { at: w(REAR_AXLE[0], REAR_AXLE[1], -4.4), radius: 0.2 },
+  cog_fixed: { at: w(REAR_AXLE[0], REAR_AXLE[1], 47), radius: 0.36 },
   cog_11: { at: w(REAR_AXLE[0], REAR_AXLE[1], cogZ(0) + 1), radius: 0.3 },
   cog_30: { at: w(REAR_AXLE[0], REAR_AXLE[1], cogZ(10) + 1), radius: 0.7 },
   jockey_wheels: { at: w(GUIDE_POS[0], GUIDE_POS[1], Z_CHAIN + 8), radius: 0.3 },
@@ -85,6 +92,12 @@ export const REAR_WHEEL_POINTS: Vec3[] = [
 export const REAR_HUB_POINTS: Vec3[] = [
   ...circle(REAR_AXLE[0], REAR_AXLE[1], 120, 0, 16),
   ...circle(REAR_AXLE[0], REAR_AXLE[1], 120, Z_CHAIN + 10, 16),
+];
+
+/** The rear hub's insides (ring, pawls, body): the cutaway close-up of Ep02. */
+export const FREEHUB_POINTS: Vec3[] = [
+  ...circle(REAR_AXLE[0], REAR_AXLE[1], 26, -14, 16),
+  ...circle(REAR_AXLE[0], REAR_AXLE[1], 26, 2, 16),
 ];
 
 /** Cassette + rear derailleur cage (the derailleur close-up). */

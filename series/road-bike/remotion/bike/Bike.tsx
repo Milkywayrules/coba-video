@@ -22,6 +22,7 @@ import { Cockpit, Seating } from "./Cockpit";
 import { Drivetrain, drivetrainAngles } from "./Drivetrain";
 import type { DriveSpec } from "./driveline";
 import { Frameset } from "./Frameset";
+import type { FreehubSpec } from "./Freehub";
 import { Wheel } from "./Wheel";
 
 export interface BikeProps extends Omit<FocusProviderProps, "children"> {
@@ -51,6 +52,8 @@ export interface BikeProps extends Omit<FocusProviderProps, "children"> {
   squeeze?: number;
   /** 0..1: brake levers pulled. */
   lever?: number;
+  /** Ep02: draw the freehub internals in the rear wheel (hub_shell_rear, ratchet_ring, freehub_body, pawls, pawl_springs, cog_fixed). Omit for the normal bike (nothing extra is drawn). */
+  freehub?: FreehubSpec;
 }
 
 interface BodyProps {
@@ -67,12 +70,13 @@ interface BodyProps {
   lever?: number;
   blur?: number;
   frontBlur?: number;
+  freehub?: FreehubSpec;
 }
 
-const Body: React.FC<BodyProps> = ({ pedalTurns, roll, frontRoll, cogAngle, ringAngle, drive, driveTo, blend, chainReveal, squeeze, lever, blur, frontBlur }) => (
+const Body: React.FC<BodyProps> = ({ pedalTurns, roll, frontRoll, cogAngle, ringAngle, drive, driveTo, blend, chainReveal, squeeze, lever, blur, frontBlur, freehub }) => (
   <>
     <Wheel side="front" angle={frontRoll} blur={frontBlur} />
-    <Wheel side="rear" angle={roll} blur={blur} />
+    <Wheel side="rear" angle={roll} blur={blur} freehub={freehub} bodyAngle={cogAngle} />
     <Frameset />
     <Cockpit lever={lever} />
     <Seating />
@@ -99,13 +103,14 @@ export const Bike: React.FC<BikeProps> = ({
   placeholders,
   squeeze,
   lever,
+  freehub,
   ...focus
 }) => {
   const a = drivetrainAngles(pedalTurns, blend !== undefined && blend > 0.5 && driveTo ? driveTo : drive);
   const roll = rollAngle ?? (wheelsRoll ? a.cog : 0);
   const frontRoll = frontRollAngle ?? roll;
   const m = motion ?? {};
-    const body: BodyProps = { pedalTurns, roll, frontRoll, cogAngle: cogAngle ?? rollAngle, ringAngle, drive, driveTo, blend, chainReveal, squeeze, lever, blur: wheelBlur, frontBlur: frontWheelBlur ?? wheelBlur };
+    const body: BodyProps = { pedalTurns, roll, frontRoll, cogAngle: cogAngle ?? rollAngle, ringAngle, drive, driveTo, blend, chainReveal, squeeze, lever, blur: wheelBlur, frontBlur: frontWheelBlur ?? wheelBlur, freehub };
   return (
     <>
       <BikeMotionProvider value={m}>
@@ -116,7 +121,7 @@ export const Bike: React.FC<BikeProps> = ({
       {placeholders ? (
         <BikeMotionProvider value={{}}>
           <FocusProvider timeline={placeholders} idPass={focus.idPass} ghostOpacity={focus.ghostOpacity}>
-            <Body {...body} />
+            <Body {...body} freehub={undefined} />
           </FocusProvider>
         </BikeMotionProvider>
       ) : null}
