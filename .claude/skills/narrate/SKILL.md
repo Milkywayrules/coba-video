@@ -27,6 +27,8 @@ If a venv already exists somewhere (e.g. the session scratchpad `tts/venv`), reu
 3. Pacing (no TTS): `python3 pipeline/pace.py series/<slug>/episodes/<ep> --lang en` → `paced/*.wav` +
    `paced_manifest.json` (bible `pacing:` + per-beat `pause_after_ms` / `reveal`). `render-episode.ts` also runs it.
 4. Make `out/<slug>/<ep>/en/narration_preview.wav` (concat of paced beats, loudnorm -14) for the human to listen to.
+   Review files: one short file per question (one per beat pair or comparison, e.g. `hook_old-new.wav`), not one long
+   merged file; the human found long merged A/B files hard to review. Say in the caption what plays in which order.
 5. Report: total length, per-beat durations, flagged beats. Narration zip for the release is made at /release time.
 
 ## Don't

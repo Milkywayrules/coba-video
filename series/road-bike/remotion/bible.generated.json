@@ -20,15 +20,34 @@
       1920
     ],
     "fps": 30,
-    "target_length_s": [
-      80,
-      110
-    ],
+    "target_length_s": 120,
+    "max_length_s": 150,
     "structure": "build-from-zero"
   },
   "voice": {
     "engine": "voxcpm2",
     "narrator": "S2",
+    "default_mood": "explain",
+    "anchors": {
+      "explain": {
+        "wav": "bible/voices/S2_anchor_explain.wav",
+        "style": "young American man, playful and lightly sarcastic, clear and friendly, steady pace, like explaining to a friend",
+        "profile": {
+          "f0_hz": 247,
+          "bright_hz": 1797,
+          "words_per_s": 3.15
+        }
+      },
+      "hype": {
+        "wav": "bible/voices/S2_anchor_hype.wav",
+        "style": "young American man, playful and lightly sarcastic, excited and upbeat, big smile",
+        "profile": {
+          "f0_hz": 274,
+          "bright_hz": 1894,
+          "words_per_s": 3.2
+        }
+      }
+    },
     "reference": "bible/voices/S2_sarcastic_buddy_casting.wav",
     "persona": "young American man, playful and lightly sarcastic, quick comedic timing; excited \"bro\" energy",
     "style_prompt": {
@@ -38,10 +57,7 @@
     "cfg_value": 2,
     "inference_timesteps": 20,
     "takes_per_beat": 4,
-    "profile": {
-      "f0_hz": 250,
-      "bright_hz": 1810,
-      "words_per_s": 3.4,
+    "profile_tolerance": {
       "tol_semitones": 1.5,
       "tol_bright": 0.1,
       "tol_rate": 0.15

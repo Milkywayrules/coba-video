@@ -23,7 +23,7 @@ if (( final )); then want="1080x1920"; else want="540x960"; fi
 [[ "$fps" == "30/1" ]] && ok fps "$fps" || bad fps "$fps (want 30/1)"
 [[ "$pix" == "yuv420p" ]] && ok pix_fmt "$pix" || bad pix_fmt "$pix (want yuv420p, phones need it)"
 [[ "$acodec" == "aac" ]] && ok audio "$acodec" || bad audio "${acodec:-none} (want aac)"
-awk -v d="$dur" 'BEGIN{exit !(d>=15 && d<=180)}' && ok duration "${dur}s" || bad duration "${dur}s (Shorts: 15-180 s)"
+awk -v d="$dur" 'BEGIN{exit !(d>=15 && d<=150)}' && ok duration "${dur}s" || bad duration "${dur}s (house hard cap 150 s)"
 if (( final )); then
   (( size_mb < 100 )) && ok file "${size_mb} MiB" || bad file "${size_mb} MiB (git push to the release staging branch refuses ≥ 100 MiB: raise crf)"
 fi

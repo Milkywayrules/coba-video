@@ -13,6 +13,7 @@ status_log:
   - { status: script_approved, date: 2026-12-18, note: "r4 one-line change after approval: penny-farthing 'riders took their feet off' had a single T2 source (fails the fact-checker pass bar); now 'your feet just go along for the ride' (follows from the sourced direct drive); human told" }
   - { status: script_approved, date: 2026-12-18, note: "r5 human idea: name the fixed-gear bike as the opposite of the freehub in problem-chain (card FIXED GEAR | NO RATCHET, NO COASTING)" }
   - { status: script_approved, date: 2026-12-18, note: "r6 human asked for 3 beats: backpedal, loud hubs, freewheel vs freehub; fact-checked (springs and shell claims cut, see research notes)" }
+  - { status: script_approved, date: 2026-12-18, note: "r7 voice moods (casting pack): hook split into hook (explain) + hook-title (hype) for a low-to-excited arc; payoff and teaser hype; same words" }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 3"
 research:
@@ -41,10 +42,20 @@ research:
 beats:
   - id: hook
     say:
-      en: "Stop pedaling, and your back wheel goes... tick... tick... tick. Let's build the part that clicks."
-    visual: The finished burgundy bike rolls along the road slab; the cranks stop, the rear wheel keeps turning. Title card slams in.
-    cards: [{ type: title, text: { en: "THE CLICK | BUILD IT FROM ZERO" } }]
+      en: "Stop pedaling, and your back wheel goes... tick... tick... tick."
+    mood: explain              # starts low and curious; the energy lifts on hook-title (hype)
+    ellipsis_pause_ms: 300     # spoken ticks: short, playful gaps (the real hub sound underneath stays true to the speed)
+    visual: The finished burgundy bike rolls along the road slab; the cranks stop, the rear wheel keeps turning.
     camera: wide three-quarter, slow push towards the rear hub
+
+  - id: hook-title
+    say:
+      en: "Let's build the part that clicks!"
+    mood: hype
+    pause_after_ms: 500
+    visual: Title card slams in over the rear hub.
+    cards: [{ type: title, text: { en: "THE CLICK | BUILD IT FROM ZERO" } }]
+    camera: continue the push towards the rear hub
 
   - id: problem-fixed
     say:
@@ -130,6 +141,7 @@ beats:
   - id: payoff
     say:
       en: "Congratulations! You built a freehub."
+    mood: hype
     reveal: true
     visual: Pull back through the Ghost hub to the whole solid bike rolling, rear wheel clicking.
     cards: [{ type: title, text: { en: "CONGRATULATIONS! | YOU BUILT A FREEHUB" } }]
@@ -138,6 +150,7 @@ beats:
   - id: teaser
     say:
       en: "In the next episode: how does a derailleur actually move the chain?"
+    mood: hype
     visual: Dive to the rear derailleur; its parallelogram glows as Ghost.
     cards: [{ type: stat, text: { en: "NEXT EPISODE | THE SHIFT" } }]
     camera: push in on the rear derailleur

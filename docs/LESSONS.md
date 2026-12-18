@@ -105,3 +105,9 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - Fact-check catches: "more pawls = faster clicks" is false for in-phase pawls (only teeth set the click rate);
   "stiffer springs = louder" had only a magazine + a personal blog (cut). Check the claim against OUR model too,
   not only against sources.
+- Casting pack: one narrator = a few approved clips of the same cloned speaker in different moods (explain, hype).
+  Episodes clone from the pack, never from each other. Beats carry `mood`, so each episode has an energy arc
+  (Ep01 had one flat excited level). The hook goes low and curious, then lifts on the punchline.
+- Length: soft limit 120 s, hard cap 150 s (human). Content past the soft limit becomes a new episode or moves to one
+  where it fits; never cram it in.
+- Review files: one short file per comparison, not one long merged A/B file.

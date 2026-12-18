@@ -10,7 +10,7 @@ Writes out/<series>/<episode>/<lang>/
 
 Needs: voxcpm, faster-whisper, soundfile, numpy, pyyaml, ffmpeg on PATH. See pipeline/README.md.
 """
-import argparse, json, os, re, subprocess, time, zlib
+import argparse, json, os, re, subprocess, sys, time, zlib
 from pathlib import Path
 
 import numpy as np
@@ -109,6 +109,19 @@ def main():
     prompt_wav = str(series_dir / v["prompt_wav"]) if v.get("prompt_wav") else None
     prompt_text = v.get("prompt_text")
     profile = v.get("profile")
+    anchors = v.get("anchors") or {}
+    tol = v.get("profile_tolerance") or {}
+
+    def voice_for(beat):
+        """(reference wav, style prompt, target profile) for a beat: its mood's anchor from the casting pack, else the
+        old single reference (series without a casting pack, or re-generating an older episode)."""
+        mood = beat.get("mood", v.get("default_mood"))
+        if anchors:
+            if mood not in anchors:
+                sys.exit(f"beat {beat['id']}: mood {mood!r} is not in the bible voice.anchors {list(anchors)}")
+            an = anchors[mood]
+            return str(series_dir / an["wav"]), an["style"], {**an["profile"], **tol}, mood
+        return ref, style, profile, None
 
     out = ROOT / "out" / series_dir.name / ep_dir.name / a.lang
     (out / "beats").mkdir(parents=True, exist_ok=True)
@@ -131,6 +144,7 @@ def main():
         if a.only and bid not in a.only:
             continue
         text = beat["say"][a.lang]
+        b_ref, b_style, b_profile, mood = voice_for(beat)
         ref_words = norm_words(text)
         results = []
         for t in range(1, takes + 1):
@@ -141,7 +155,7 @@ def main():
             torch.manual_seed(seed)
             np.random.seed(seed)
             # with a prompt clip the style comes from that audio; a "(style)" text prefix would be read aloud in continuation mode
-            w = tts.generate(text=text if prompt_wav else f"({style}){text}", reference_wav_path=ref,
+            w = tts.generate(text=text if prompt_wav else f"({b_style}){text}", reference_wav_path=b_ref,
                              prompt_wav_path=prompt_wav, prompt_text=prompt_text,
                              cfg_value=v.get("cfg_value", 2.0),
                              inference_timesteps=v.get("inference_timesteps", 10)).astype(np.float32)
@@ -160,10 +174,10 @@ def main():
                      for s in segs for x in (s.words or [])]
             score = wer(ref_words, norm_words(" ".join(x["word"] for x in words)))
             dur = sf.info(str(path)).duration
-            vp = voice_profile(audio16) if profile else None
+            vp = voice_profile(audio16) if b_profile else None
             if vp:
                 vp["words_per_s"] = round(len(ref_words) / max(0.1, dur), 2)
-            dist = profile_distance(vp, profile) if profile else 0.0
+            dist = profile_distance(vp, b_profile) if b_profile else 0.0
             low = [x["word"] for x in words if x["p"] < LOW_P and len(norm_words(x["word"])[0] if norm_words(x["word"]) else "") > 3]
             results.append({"take": t, "seed": seed, "wer": round(score, 3), "duration_s": round(dur, 3), "words": words,
                             "profile": vp, "profile_dist": round(dist, 2), "low_conf": low})
@@ -174,10 +188,10 @@ def main():
         dst = out / "beats" / f"{bid}.wav"
         dst.write_bytes(src.read_bytes())
         manifest["beats"][bid] = {
-            "file": f"beats/{bid}.wav", "chosen_take": best["take"], "seed": best["seed"], "duration_s": best["duration_s"],
+            "file": f"beats/{bid}.wav", "mood": mood, "chosen_take": best["take"], "seed": best["seed"], "duration_s": best["duration_s"],
             "wer": best["wer"], "takes_wer": [r["wer"] for r in results], "words": best["words"],
             "profile": best["profile"], "profile_dist": best["profile_dist"], "low_conf": best["low_conf"],
-            "flag": best["wer"] > 0.15 or bool(best["low_conf"]) or (profile is not None and best["profile_dist"] > 1.0),
+            "flag": best["wer"] > 0.15 or bool(best["low_conf"]) or (b_profile is not None and best["profile_dist"] > 1.0),
         }
         man_path.write_text(json.dumps(manifest, indent=2))
 

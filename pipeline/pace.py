@@ -17,7 +17,8 @@ Rules (bible `pacing:`, per-beat overrides in episode.yaml):
   beat_pause_ms             silence after every beat
   before_problem_pause_ms   silence in front of beats whose id starts with "problem-" and in front of "payoff" (the "But..." beats)
   after_reveal_pause_ms     silence after beats flagged `reveal: true` in episode.yaml
-  episode.yaml `pause_after_ms` on a beat overrides all of the above for the silence after that beat.
+  episode.yaml `pause_after_ms` on a beat overrides all of the above for the silence after that beat;
+  `ellipsis_pause_ms` / `sentence_pause_ms` on a beat override those two inside it.
 Sentence ends are found from the beat's `say` text (episode.yaml), matched to the ASR word list by a token alignment (numbers are
 spelled out for the match), because the ASR punctuation is not reliable.
 
@@ -185,7 +186,8 @@ def main() -> None:
             hi = min(words[w + 1]["start"] + 0.05, len(pcm) / sr)
             q0, q1 = quiet_run(pcm, sr, lo, max(lo + 0.02, hi))
             natural = max(0.0, q1 - q0)
-            target = cfg["ellipsis_pause_ms" if kind == "ellipsis" else "sentence_pause_ms"] / 1000
+            key = "ellipsis_pause_ms" if kind == "ellipsis" else "sentence_pause_ms"
+            target = beat.get(key, cfg[key]) / 1000   # a beat may override either (e.g. short, playful "tick... tick...")
             add = max(0.0, target - natural)
             if add > 0.001:
                 cuts.append((round((q0 + q1) / 2, 3), round(add, 3), kind, round(natural, 3), words[w]["word"]))

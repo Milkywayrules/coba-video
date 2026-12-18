@@ -136,7 +136,10 @@ export const BibleSchema = z
         aspect: z.string(),
         resolution: z.tuple([z.number(), z.number()]),
         fps: z.number(),
-        target_length_s: z.tuple([z.number(), z.number()]).optional(),
+        /** soft limit in seconds; past it, split the extra into another episode */
+        target_length_s: z.number().positive().optional(),
+        /** hard cap in seconds (scripts/qa-video.sh) */
+        max_length_s: z.number().positive().optional(),
         structure: z.string().optional(),
       })
       .loose(),

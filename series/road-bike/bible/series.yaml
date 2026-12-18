@@ -12,13 +12,29 @@ format:
   aspect: "9:16"
   resolution: [1080, 1920]
   fps: 30
-  target_length_s: [80, 110] # hard cap 180 (ep01 final: 96 s; human: ~90-120 s is fine if every beat is interesting)
+  target_length_s: 120       # soft limit. Over it after research: split the extra into a new (unplanned) episode, or merge it
+                             # into an episode where it fits; never force it. Update roadmap.md when that happens.
+  max_length_s: 150          # hard cap (human, 2026-12-18). ep01 final: 96 s.
   structure: build-from-zero # see episode-template.md
 
 voice:
   engine: voxcpm2
   narrator: S2               # see bible/voices/README.md
-  reference: bible/voices/S2_sarcastic_buddy_casting.wav   # 12 s casting sample (was the 2.4 s seed clip S2_sarcastic_buddy.wav)
+  # Casting pack: fixed, human-approved clips of the SAME cloned speaker in different moods. Every episode clones
+  # from these (never from an earlier episode; published episodes are only a fallback reference if something breaks).
+  # A beat picks its anchor with `mood:` (default_mood when absent). Each anchor has the style prompt it was made with
+  # and its own measured profile; takes are picked by distance to the anchor of their mood.
+  default_mood: explain
+  anchors:
+    explain:   # most beats
+      wav: bible/voices/S2_anchor_explain.wav
+      style: "young American man, playful and lightly sarcastic, clear and friendly, steady pace, like explaining to a friend"
+      profile: { f0_hz: 247, bright_hz: 1797, words_per_s: 3.15 }
+    hype:      # hook punchline, payoff, teaser, the odd hyped beat
+      wav: bible/voices/S2_anchor_hype.wav
+      style: "young American man, playful and lightly sarcastic, excited and upbeat, big smile"
+      profile: { f0_hz: 274, bright_hz: 1894, words_per_s: 3.2 }
+  reference: bible/voices/S2_sarcastic_buddy_casting.wav   # original 12 s casting sample, the anchors were cloned from it
   persona: young American man, playful and lightly sarcastic, quick comedic timing; excited "bro" energy
   style_prompt:
     en: "young American man, playful and lightly sarcastic, quick comedic timing"
@@ -29,7 +45,7 @@ voice:
   # Consistency (ep02, after the human heard it higher/shriller than the casting voice): clone from the 12 s casting sample
   # the human picked (a longer reference = steadier speaker), and pick takes by distance to that sample's measured voice.
   # Rejected: continuing from an ep01 line (prompt_wav/prompt_text): sounded robotic and rushed to the human.
-  profile: { f0_hz: 250, bright_hz: 1810, words_per_s: 3.4, tol_semitones: 1.5, tol_bright: 0.10, tol_rate: 0.15 }   # casting sample ~ ep01 medians
+  profile_tolerance: { tol_semitones: 1.5, tol_bright: 0.10, tol_rate: 0.15 }   # applied to each anchor's profile
   pause_between_beats_ms: 120   # only used when there is NO paced manifest (the paced one bakes every pause into the beat audio, see `pacing`)
 
 pacing:                      # breathing room, added after TTS by pipeline/pace.py (no re-generation): docs/LESSONS.md "breathing room"

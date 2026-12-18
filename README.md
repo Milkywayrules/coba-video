@@ -1,6 +1,6 @@
 # coba-video
 
-AI-made short-form explainer videos (YouTube Shorts, TikTok, Reels), about 80–110 s (hard cap 180 s), vertical 9:16.
+AI-made short-form explainer videos (YouTube Shorts, TikTok, Reels), up to about 120 s (soft limit; hard cap 150 s), vertical 9:16.
 A human picks the topics and approves the work. AI does the rest: script, voice, 3D animation, captions, assembly.
 
 ## Layout

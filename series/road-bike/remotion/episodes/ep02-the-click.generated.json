@@ -40,6 +40,11 @@
       "status": "script_approved",
       "date": "2026-12-18",
       "note": "r6 human asked for 3 beats: backpedal, loud hubs, freewheel vs freehub; fact-checked (springs and shell claims cut, see research notes)"
+    },
+    {
+      "status": "script_approved",
+      "date": "2026-12-18",
+      "note": "r7 voice moods (casting pack): hook split into hook (explain) + hook-title (hype) for a low-to-excited arc; payoff and teaser hype; same words"
     }
   ],
   "published": {},
@@ -96,9 +101,21 @@
     {
       "id": "hook",
       "say": {
-        "en": "Stop pedaling, and your back wheel goes... tick... tick... tick. Let's build the part that clicks."
+        "en": "Stop pedaling, and your back wheel goes... tick... tick... tick."
       },
-      "visual": "The finished burgundy bike rolls along the road slab; the cranks stop, the rear wheel keeps turning. Title card slams in.",
+      "mood": "explain",
+      "ellipsis_pause_ms": 300,
+      "visual": "The finished burgundy bike rolls along the road slab; the cranks stop, the rear wheel keeps turning.",
+      "camera": "wide three-quarter, slow push towards the rear hub"
+    },
+    {
+      "id": "hook-title",
+      "say": {
+        "en": "Let's build the part that clicks!"
+      },
+      "mood": "hype",
+      "pause_after_ms": 500,
+      "visual": "Title card slams in over the rear hub.",
       "cards": [
         {
           "type": "title",
@@ -107,7 +124,7 @@
           }
         }
       ],
-      "camera": "wide three-quarter, slow push towards the rear hub"
+      "camera": "continue the push towards the rear hub"
     },
     {
       "id": "problem-fixed",
@@ -305,6 +322,7 @@
       "say": {
         "en": "Congratulations! You built a freehub."
       },
+      "mood": "hype",
       "reveal": true,
       "visual": "Pull back through the Ghost hub to the whole solid bike rolling, rear wheel clicking.",
       "cards": [
@@ -322,6 +340,7 @@
       "say": {
         "en": "In the next episode: how does a derailleur actually move the chain?"
       },
+      "mood": "hype",
       "visual": "Dive to the rear derailleur; its parallelogram glows as Ghost.",
       "cards": [
         {

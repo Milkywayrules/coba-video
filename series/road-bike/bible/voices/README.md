@@ -13,6 +13,21 @@ Generation settings: `cfg_value=2.0`, `inference_timesteps=20`.
 | Speed | 1.0 |
 | Character | excited, playful "bro" energy |
 
+### S2 casting pack (what episodes clone from, since Ep02)
+
+Same speaker, different moods: every clip is cloned from the 12 s casting sample `S2_sarcastic_buddy_casting.wav`
+(the one the human picked), with a mood added to the style prompt. A mood changes the delivery (energy, pace, pitch
+range), not the person. The human approved these by ear; style prompts and measured profiles are in `series.yaml`
+`voice.anchors`. Episodes never clone from earlier episodes; a published episode is only a fallback reference.
+
+| Mood | File | Use | Measured (pitch / brightness / pace) |
+|---|---|---|---|
+| explain (default) | `S2_anchor_explain.wav` | almost every beat | 247 Hz / 1797 Hz / 3.15 words/s |
+| hype | `S2_anchor_hype.wav` | hook punchline, payoff, teaser, an odd hyped beat | 274 Hz / 1894 Hz / 3.2 words/s |
+
+Tried and not kept: a "calm" mood (shaky start, the human ranked it last). `S2_sarcastic_buddy.wav` is the 2.4 s
+seed clip used for Ep01; too short to hold the voice steady.
+
 ## Ranked alternates (for future series, versions or a co-host)
 
 | Rank | # | Voice | File | Style prompt | Speed |
@@ -36,5 +51,5 @@ Audio of rejected voices was deleted; this list stays so those directions are no
 ## Lessons
 
 - VoxCPM2 invents a new speaker on every un-cloned run: quality is a lottery. Always clone from a vetted reference.
-- Make 2–3 takes per line and keep the cleanest (glitches happen per take).
+- Make 4 seeded takes per line; keep the one closest to its mood anchor that passes the word and confidence checks.
 - Change speed after generation with ffmpeg `atempo` (keeps pitch); prompt words like "fast" are unreliable.
