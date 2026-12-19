@@ -30,13 +30,6 @@ export const getToonGradient = (): THREE.DataTexture => {
   return gradientMap;
 };
 
-export type ToonMaterialProps = Omit<React.ComponentProps<"meshToonMaterial">, "gradientMap">;
-
-/** MeshToonMaterial with the shared 3-step gradient map. Pass `color` as a #RRGGBB bible value. */
-export const ToonMaterial: React.FC<ToonMaterialProps> = (props) => (
-  <meshToonMaterial gradientMap={getToonGradient()} {...props} />
-);
-
 export type Axis = "x" | "y" | "z";
 
 /** World units the planar hull caps are pulled inward along the extrusion axis. */

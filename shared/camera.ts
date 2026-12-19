@@ -149,16 +149,3 @@ export const lerpOrbit = (a: OrbitParams, b: OrbitParams, t: number): OrbitParam
   distance: a.distance + (b.distance - a.distance) * t,
   fov: (a.fov ?? 30) + ((b.fov ?? 30) - (a.fov ?? 30)) * t,
 });
-
-/** Screen-space bounding box (px) of world points: use it to assert a subject stays inside the safe zones. */
-export const projectedBounds = (points: Vec3[], pose: CameraPose, width: number, height: number): PixelRect => {
-  const r: PixelRect = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-  for (const p of points) {
-    const [x, y] = projectToScreen(p, pose, width, height);
-    r.x0 = Math.min(r.x0, x);
-    r.x1 = Math.max(r.x1, x);
-    r.y0 = Math.min(r.y0, y);
-    r.y1 = Math.max(r.y1, y);
-  }
-  return r;
-};

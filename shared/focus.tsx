@@ -139,15 +139,6 @@ export const highlightAt = (
   return { amount: best, color };
 };
 
-/** Highlight amount of one part at `frame` (0..1, ramps in/out over `rampFrames`). */
-export const highlightAmountAt = (
-  spans: HighlightSpan[],
-  frame: number,
-  id: string,
-  tags: readonly string[] = [],
-  rampFrames = 6,
-): number => highlightAt(spans, frame, id, tags, rampFrames).amount;
-
 const hashColor = (id: string, salt = 0): THREE.Color => {
   let h = (2166136261 ^ Math.imul(salt, 2654435761)) >>> 0;
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;

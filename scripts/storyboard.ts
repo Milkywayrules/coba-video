@@ -1,5 +1,7 @@
-// Storyboard: many key frames of one composition in one bundle / browser:  npx tsx scripts/storyboard.ts --frames=100,2078 --out=out/x [--id=RoadBike-Ep01] [--scale=1] [--prefix=f] [--props='{"partId":"stem","view":"closeup","mode":"solid"}']
-// (narration is linked first like `npm run render:ep`, so the timing is the real one.)
+// Storyboard: many key frames of one composition in one bundle / browser:  npx tsx scripts/storyboard.ts --frames=100,2078 --out=out/x [--id=RoadBike-Ep01] [--scale=1] [--prefix=f] [--props='{"partId":"stem","view":"closeup","mode":"solid"}'] [--prep]
+// Writes ONLY the PNGs by default. `--prep` first runs the pacing + narration link (render-episode --link-only, Ep01 defaults: re-writes out/**/paced*
+// and re-creates the public/narration symlink) and `npm run bible`; use it only when the narration or an episode.yaml changed since the last render.
+// Compare: scripts/review-storyboard.ts renders a JSON job list (per-job output path + props); this one renders a frame list of one composition.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -16,8 +18,10 @@ const scale = Number(opt("scale", "1"));
 const prefix = opt("prefix", "f");
 const inputProps = JSON.parse(opt("props", "{}"));
 fs.mkdirSync(outDir, { recursive: true });
-spawnSync("npx", ["tsx", "scripts/render-episode.ts", "--link-only"], { cwd: root, stdio: "inherit" });
-spawnSync("npx", ["tsx", "scripts/bible.ts"], { cwd: root, stdio: "ignore" });
+if (args.includes("--prep")) {
+  spawnSync("npx", ["tsx", "scripts/render-episode.ts", "--link-only"], { cwd: root, stdio: "inherit" });
+  spawnSync("npx", ["tsx", "scripts/bible.ts"], { cwd: root, stdio: "ignore" });
+}
 const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
 const browser = await openBrowser("chrome", { chromiumOptions: { gl: "angle" }, browserExecutable: fs.existsSync("/opt/pw-browsers/chromium_headless_shell") ? "/opt/pw-browsers/chromium_headless_shell" : null });
 const composition = await selectComposition({ serveUrl, id, inputProps, puppeteerInstance: browser });

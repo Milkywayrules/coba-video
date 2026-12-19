@@ -1,4 +1,4 @@
-// Render many storyboard frames of one composition with ONE bundle and ONE browser.
+// Job-list variant of scripts/storyboard.ts (different job, kept separate): each job has its own output path, frame and inputProps override, one bundle/browser.
 //   npx tsx scripts/review-storyboard.ts jobs.json [--id=RoadBike-Ep01]
 // jobs.json: [{ "out": "out/review_r3/a.png", "frame": 120, "props": { ...inputProps overrides } }, ...]
 // (`npm run bible` is run first, like scripts/render-episode.ts.) Narration must be linked: `npm run link:narration`.

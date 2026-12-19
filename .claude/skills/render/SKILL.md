@@ -11,7 +11,7 @@ Times on this machine: a rough cut ~10–15 min, the final ~15–25 min, one bea
 | Level | Command | Output |
 |---|---|---|
 | 2a model sheet | `npx tsx scripts/model-sheet.ts --only=<group> --out=out/model-sheet_rNN` | `sheet_<group>.jpg`: each new part solid / ghost / highlight, 3 views |
-| 2b storyboard (real key frames) | `npx tsx scripts/storyboard.ts --frames=a,b,c --out=out/storyboard_rNN [--id=<Comp>]` or `scripts/review-storyboard.ts jobs.json` | key frames from the 3D scene (`f<frame>.png`) |
+| 2b storyboard (real key frames) | `npx tsx scripts/storyboard.ts --frames=a,b,c --out=out/storyboard_rNN [--id=<Comp>]` or `scripts/review-storyboard.ts jobs.json` | key frames from the 3D scene (`f<frame>.png`); add `--prep` after narration or episode.yaml changes |
 | 3 rough cut | `npm run render:ep -- --id=<Comp> --episode=<ep> --rough-cut --concurrency=3` | `<ep>_en_roughcut.mp4` (540x960, -14 LUFS) |
 | feedback on beats | `npm run render:ep -- --id=<Comp> --episode=<ep> --rough-cut --beats=id1,id2 --no-pace` | `_beat_<id>.mp4` |
 | 4 final cut | see below | `<NNN>_<slug>_epNN_en_final_vNNN.mp4` |

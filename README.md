@@ -88,7 +88,7 @@ beat re-render matches the same frames of the full render. `--beats` also works 
 Model sheet (review level 2a): `npx tsx scripts/model-sheet.ts [--only=wheels,brakes] [--out=out/model-sheet]` renders `RoadBike-ModelSheet` stills (one isolated part each)
 and lays them out as `<out>/sheet_<group>.jpg` (rows = parts; columns = solid side / three-quarter / close-up, ghost, highlight).
 
-Storyboard (review level 2b; real key frames from the 3D scene, made by `scripts/storyboard.ts --frames=a,b,c --out=out/storyboard_rNN [--id=<Comp>]` or `scripts/review-storyboard.ts jobs.json`).
+Storyboard (review level 2b; real key frames from the 3D scene, made by `scripts/storyboard.ts --frames=a,b,c --out=out/storyboard_rNN [--id=<Comp>]` or `scripts/review-storyboard.ts jobs.json`). It writes only PNGs; add `--prep` after a narration or episode.yaml change to re-link narration and re-run bible first.
 
 A series registers compositions by exporting `compositions` from `series/<slug>/remotion/index.tsx`;
 `src/Root.tsx` picks every series up automatically. Shared building blocks (toon material + outlines, stage,
