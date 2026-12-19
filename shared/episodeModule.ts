@@ -6,12 +6,18 @@ import type { BeatScript } from "./narration";
 // The build options are Ep01's today (Ep02 reuses them); each episode has its own `Choreo` (frame state differs), the review scripts only need `ReviewChoreo`.
 import type { BuildOptions, Choreo } from "../series/road-bike/remotion/ep01/choreo";
 
+/** The build options the review scripts pass: Ep01's, with the card types widened (Ep02 has recap cards). */
+export type ReviewBuildOptions = Omit<BuildOptions, "cards"> & { cards: Record<string, { type: "title" | "stat" | "alert" | "recap"; text: string }[]> };
+
 /** The part of an episode's choreography the review scripts (choreo-report, render-episode --beats) use. */
-export type ReviewChoreo = Pick<Choreo, "cards" | "callouts" | "cameraPlan" | "cameraOrbit" | "calloutAnchor">;
+export type ReviewChoreo = Pick<Choreo, "callouts" | "cameraPlan" | "cameraOrbit" | "calloutAnchor"> & {
+  /** Spec tags and recap cards (`variant` is the card type; a recap card has its items in `text`, split on "|"). */
+  cards: { variant: string; text: string; start: number; end: number }[];
+};
 
 export interface EpisodeModuleBeat {
   id: string;
-  cards?: { type: "title" | "stat" | "alert"; text: { en: string } }[];
+  cards?: { type: "title" | "stat" | "alert" | "recap"; text: { en: string } }[];
   callouts?: { part: string; text: { en: string } }[];
 }
 
@@ -24,7 +30,7 @@ export interface EpisodeModule {
   episode: { beats: EpisodeModuleBeat[] };
   beatScript: (lang: "en") => BeatScript[];
   cardText: (s: string) => string;
-  buildChoreo: (o: BuildOptions) => ReviewChoreo;
+  buildChoreo(o: ReviewBuildOptions): ReviewChoreo; // method syntax: bivariant, so Ep01 (narrower card types) and Ep02 (recap cards) both fit
 }
 
 const root = path.resolve(import.meta.dirname, "..");

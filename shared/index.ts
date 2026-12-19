@@ -9,6 +9,7 @@ export { Chain, type ChainProps, type ChainSlope } from "./Chain";
 export { Stage, FloorGrid, BackdropGrain, ContactShadow } from "./Stage";
 export { Scene3D } from "./Scene3D";
 export { SpecTagCard, type CardVariant, type SpecTagCardProps } from "./SpecTagCard";
+export { RecapCard, type RecapCardProps } from "./RecapCard";
 export { Callout, type CalloutProps } from "./Callout";
 export * from "./calloutLayout";
 export { Captions, chunkWords, type CaptionWord, type CaptionsProps } from "./Captions";

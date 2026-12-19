@@ -36,12 +36,17 @@ import { PART_ANCHORS } from "../bike";
 import { HUB_PITCH, HUB_TEETH, PAWL, PAWL_ALPHA_UP, coastPawlPose, pawlHingeAngle, pawlTipPolar } from "../bike/freehubDims";
 import type { FreehubSpec } from "../bike/Freehub";
 import { HW_R_GIANT, HW_R_REAR, highWheelerPoints } from "../bike/HighWheeler";
-import { GUIDE_POS, TENSION_POS } from "../bike/driveline";
+import { GUIDE_POS, RD as RDG, TENSION_POS } from "../bike/driveline";
 import type { BuildOptions, CalloutSpec, CameraMove, CardSpec } from "../ep01/choreo";
 import { clamp01, ease, lerp, prog, smooth, track, type Key } from "../ep01/tracks";
 
-/** A spec tag of Ep02: `countUp` makes the numbers count up when the card lands (the final text stays exactly the episode text). */
-export type Ep02CardSpec = CardSpec & { countUp?: boolean | number[] };
+/**
+ * A card of Ep02: a spec tag (`countUp` makes the numbers count up when the card lands, the final text stays exactly the episode text) or the `recap` checklist
+ * (`items` = the card text split on "|", `landFrames` = the frame each item lands, on the spoken word that names it; `text` is the whole card text).
+ */
+export type Ep02CardSpec = Omit<CardSpec, "variant"> & { variant: CardSpec["variant"] | "recap"; countUp?: boolean | number[]; items?: string[]; landFrames?: number[] };
+/** Ep01's build options with the card types widened (Ep02 has a recap card). */
+export type Ep02BuildOptions = Omit<BuildOptions, "cards"> & { cards: Record<string, { type: "title" | "stat" | "alert" | "recap"; text: string }[]> };
 
 export const FPS = 30;
 const sec = (s: number) => Math.round(s * FPS);
@@ -61,9 +66,13 @@ const minus = <T,>(a: T[], b: T[]): T[] => a.filter((x) => !b.includes(x));
 const ALL = [...PART_IDS];
 /** The freehub parts of Bike's `freehub` prop (hub_shell_rear, ratchet_ring, freehub_body, pawls, pawl_springs, cog_fixed). */
 const FH_EXTRA: PartId[] = ["hub_shell_rear", "ratchet_ring", "freehub_body", "pawls", "pawl_springs", "cog_fixed"];
+/** The freehub itself (recap): shell, ring, body, pawls, springs (no fixed-gear cog). */
+const FH_HUB: PartId[] = ["hub_shell_rear", "ratchet_ring", "freehub_body", "pawls", "pawl_springs"];
 /** The whole reference bike with its own hub (hub_rear): the hook, the payoff, the teaser. */
 const WHOLE = minus(ALL, FH_EXTRA);
 const HUB_REAR = ids("hub_rear");
+/** Ghost context kept while the freehub parts first come on. */
+const RECAP_CTX: PartId[] = minus(WHOLE, HUB_REAR); // the Ghost bike around the hub: it stays while the camera dives in, then steps out (tried: only tyre/rim/spokes: spokes came up as big pale slabs near the lens)
 const COGS = ids("cassette");
 /** freewheel: the three big cogs next to the ratchet are Ghost (a cut-away): the teal ring inside the cluster shows through; the rest of the cluster is solid silver. */
 const COGS_BIG: PartId[] = ["cog_30", "cog_27", "cog_24"];
@@ -74,6 +83,8 @@ const RD = ids("derailleur_rear");
 const FRAME = ids("frame");
 const TIRE_RIM_REAR = ids("tire_rear", "rim_rear");
 const REAR_WHEEL = ids("wheel_rear");
+/** The teaser's Ghost context: the whole bike without the derailleur and the cassette and the rear wheel (stacked Ghost cogs and a Ghost rim are pale slabs near the lens). */
+const TZ_CTX: PartId[] = minus<PartId>(minus<PartId>(minus<PartId>(WHOLE, RD), COGS), [...REAR_WHEEL, ...TIRE_RIM_REAR]);
 /** The fixed-gear bike of `problem-chain`: one chainring, one cog bolted to the hub (cog_fixed), no derailleurs, no cassette, no freehub. */
 const FIXED_BIKE = minus(WHOLE, [...HUB_REAR, ...COGS, ...RD, ...ids("cable_shift", "derailleur_front", "chainring_small")]);
 
@@ -151,13 +162,15 @@ export interface Ep02Choreo {
   cameraOrbit: (f: number, width: number, height: number) => OrbitParams;
   cameraPlan: (width: number, height: number) => CameraMove[];
   calloutAnchor: (key: string, f: number, width: number, height: number) => { screen: [number, number]; radius: number };
+  /** recap: where the freehub assembly is lifted to (it flies out of the bike towards the camera and stays in front of it); undefined = in the hub. Needs the camera, hence the frame size. */
+  recapLift: (f: number, width: number, height: number) => FreehubSpec["lift"] | undefined;
   /** Bike frame -> world. */
   toWorld: (p: Vec3, f?: number) => Vec3;
 }
 
 const polar = (a: number, r: number): [number, number] => [r * Math.cos(a), r * Math.sin(a)];
 
-export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutData, endHoldS = 0 }: BuildOptions): Ep02Choreo => {
+export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutData, endHoldS = 0 }: Ep02BuildOptions): Ep02Choreo => {
   const total = timing.totalFrames;
   const B = (id: string) => timing.byId[id];
   /** Frame `s` seconds into the RAW narration of the beat, moved to the same spot in the paced beat (see ep01/choreo.ts). */
@@ -237,6 +250,11 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     fwSlides: cue("freewheel", /^slides$/i, 0.8),
     fwFreehub: cue("freewheel", /^free$/i, 0.9, 1),
     poCongrats: cue("payoff", /^congratulations$/i, 0.15),
+    // recap: one item lands per phrase it names (card checklist + the part that turns solid)
+    reRing: cue("recap", /^ring$/i, 0.0),
+    reCatch: cue("recap", /^catch$/i, 0.0),
+    reSlide: cue("recap", /^slide$/i, 0.0),
+    reTrick: cue("recap", /^trick$/i, 0.0),
     tzNext: cue("teaser", /^next$/i, 0.07),
     tzDerailleur: cue("teaser", /^derailleur$/i, 0.48),
   };
@@ -274,6 +292,29 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const engT0 = c.enTurns + sec(0.1);
   const engT1 = Math.max(engT0 + sec(2.0), c.enCatch + sec(0.15));
   const payoffStart = B("payoff").startFrame;
+  const recapStart = B("recap").startFrame;
+  const teaserStart = B("teaser").startFrame;
+  /** recap: the ring and the freehub body turn locked (driving) until the body stops at "slide": then the ring coasts on and its teeth pass the pawls. */
+  const V_RECAP = 0.22;
+  const recapStop = c.reSlide;
+  // recap: the freehub assembly lifts out of the bike and flies towards the camera (it then stays in front of the lens, `recapLift`), where it is exploded in place:
+  // the ring out of the shell, the body further out (mm along the axle); at "catch" the body slides back into the ring (pawls in the teeth); then the assembly steps back
+  // from the lens (so all of it fits), both go home into the shell before "trick", and the whole freehub flies back into the bike. All of it is a function of the frame.
+  const EX_RING = 20;
+  const EX_BODY = 56;
+  const flyT0 = recapStart - sec(0.45);
+  const flyT1 = c.reRing - sec(0.25);
+  const backT0 = c.reTrick + sec(0.45);
+  const backT1 = c.tzDerailleur - sec(0.95);
+  const retT0 = c.reCatch + sec(1.1);
+  const retT1 = retT0 + sec(1.4);
+  const exOut = (f: number) => ease("inout", prog(f, flyT1 - sec(0.7), c.reRing + sec(0.1)));
+  const bodyIn = (f: number) => ease("inout", prog(f, c.reCatch - sec(0.2), c.reCatch + sec(0.9)));
+  const exHome = (f: number) => ease("inout", prog(f, c.reTrick - sec(1.05), c.reTrick + sec(0.15)));
+  const recapRingZ = (f: number) => EX_RING * exOut(f) * (1 - exHome(f));
+  const recapBodyZ = (f: number) => (EX_BODY + (EX_RING - EX_BODY) * bodyIn(f)) * exOut(f) * (1 - exHome(f));
+  /** the moment the pawls are seated in the teeth (item 2, "catch"): the load glow and the lock flash */
+  const recapSeated = c.reCatch + sec(0.75);
   const fwStart = B("freewheel").startFrame;
   /** freewheel: screwing the cluster onto the hub: the cluster and the hub turn together (locked) for this long. */
   const screwT0 = c.fwScrewed;
@@ -313,8 +354,12 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     if (f < screwT0) return 0.22 * smooth(prog(f, engT1, engT1 + sec(0.8))) * (1 - smooth(prog(f, fwStart - sec(0.6), fwStart + sec(0.8))));
     if (f < screwT1) return (SCREW_TURNS * Math.PI * 0.5 * Math.sin(Math.PI * prog(f, screwT0, screwT1))) / ((screwT1 - screwT0) / FPS); // freewheel: the cluster screws onto the hub (cluster and hub turn together)
     if (f < payoffStart) return 0;
-    return 1.6 * smooth(prog(f, payoffStart + sec(0.3), payoffStart + sec(2.2))); // payoff: the finished bike rolls (coasting)
+    if (f < recapStart) return 1.6 * smooth(prog(f, payoffStart + sec(0.3), payoffStart + sec(2.2))); // payoff: the finished bike rolls (coasting)
+    if (f < teaserStart) return recapLock(f) * (f < recapStop ? 1 : Math.exp(-(f - recapStop) / (3.2 * FPS)) * (1 - smooth(prog(f, c.reTrick - sec(0.4), c.reTrick + sec(0.6))))); // recap: slows to the hub speed, locked, then the ring coasts on and stops
+    return 1.6 * smooth(prog(f, teaserStart + sec(0.2), teaserStart + sec(2.0))); // teaser: the bike rolls again
   };
+  /** recap: the wheel speed while the ring and the body are locked: the payoff roll slows down to the hub speed as the camera dives to the hub. */
+  const recapLock = (f: number): number => V_RECAP + (1.6 - V_RECAP) * (1 - smooth(prog(f, recapStart, recapStart + sec(1.2))));
   // body speed: follows the wheel (locked) or stands still (coast) or runs backwards (backpedal) or turns forward from a stop (engagement)
   const bodyV = (f: number): number => {
     if (f < hookStopAt) return V0;
@@ -331,6 +376,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       const du = 1 / Math.max(1, engT1 - engT0);
       return ENG_PSI * 6 * u * (1 - u) * du * FPS;
     }
+    if (f >= recapStart && f < teaserStart) return f < recapStop ? recapLock(f) : recapLock(f) * (1 - smooth(prog(f, recapStop, recapStop + sec(0.4)))); // recap: the body turns with the ring, then stops at "slide"
     return wheelV(f); // locked again from the catch
   };
   w[0] = 0;
@@ -363,10 +409,12 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const passes: Pass[] = [];
   /** The teeth stop being counted / heard a little after the counted turn (the ring is then crossfaded into the blur ring). */
   const clickEnd = buzzF1 + sec(0.5);
+  /** Frames where a tooth passing a pawl is drawn as a click (glow + spring snap; a tick sound only before `clickEnd`): the coast to `clickEnd`, and the recap's "slide". */
+  const showsClick = (f: number): boolean => (f >= B("coast").startFrame && f < clickEnd) || (f >= recapStop - sec(0.05) && f < teaserStart);
   let lastTick = -99;
   for (let f = 0; f < N; f++) {
     const psi = psiT(f) * Math.PI * 2;
-    rawPose[f] = psi <= 1e-6 ? 1 : coastPawlPose(psi);
+    rawPose[f] = psi <= 1e-6 || (f >= recapStart && f < recapStop) ? 1 : coastPawlPose(psi); // (recap: locked = driving, the pawls dig in)
     if (f >= landT0 && f < engT1 && psi > 1e-6) {
       // engagement worst case: the stopped pawl rests on a tooth crest (one pitch from the catch), it never drops off the steep face before the sweep
       const x = psiT(f) * HUB_TEETH;
@@ -383,7 +431,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     const m1 = Math.floor(psiT(f) * HUB_TEETH + 1e-9);
     const m0 = Math.floor(psiT(f - 1) * HUB_TEETH + 1e-9);
     const clicking = f >= coastStop && f < clickEnd; // only while the teeth are meant to be heard: coast, backpedal and the counted buzz turn (SFX: freehub_tick, sparse)
-    if (m1 > m0 && f >= B("coast").startFrame && f < clickEnd) {
+    if (m1 > m0 && showsClick(f)) {
       passes.push({ frame: f, m: m1 });
       if (clicking && f - lastTick >= 3) {
         ticks.push(f);
@@ -401,7 +449,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   }
   const glowEvents: GlowEv[] = [];
   for (const p of passes) {
-    if (p.frame < B("coast").startFrame || p.frame >= clickEnd) continue;
+    if (!showsClick(p.frame)) continue;
     glowEvents.push({ frame: p.frame, teeth: [0, 1, 2].map((j) => (((HUB_TEETH / 3) * j + p.m - 1) % HUB_TEETH + HUB_TEETH) % HUB_TEETH), strength: 1 });
   }
   // ratchet beat: the teeth glow once around the ring (a wave, one tooth at a time)
@@ -413,7 +461,9 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     const g: number[] = Array.from({ length: HUB_TEETH }, () => 0);
     // while driving, the three teeth the pawls push against glow steadily (the load): teeth 23, 7, 15 (each pawl hooks the steep face of the tooth before its valley)
     const load = smooth(prog(f, c.drDig, c.drDig + sec(0.25))) * (1 - smooth(prog(f, coastStop - sec(0.1), coastStop + sec(0.3)))) + smooth(prog(f, engT1, engT1 + sec(0.2))) * (1 - smooth(prog(f, engT1 + sec(1.6), engT1 + sec(2.2))));
-    for (let j = 0; j < 3; j++) g[((HUB_TEETH / 3) * j - 1 + HUB_TEETH) % HUB_TEETH] = 0.85 * load;
+    // recap, item 2: the pawls sit in the teeth, driving (the same three teeth glow until the body stops at "slide")
+    const recapLoad = smooth(prog(f, recapSeated, recapSeated + sec(0.25))) * (1 - smooth(prog(f, recapStop - sec(0.1), recapStop + sec(0.3))));
+    for (let j = 0; j < 3; j++) g[((HUB_TEETH / 3) * j - 1 + HUB_TEETH) % HUB_TEETH] = 0.85 * Math.max(load, recapLoad);
     for (const e of glowEvents) {
       if (e.frame > f) break;
       const age = f - e.frame;
@@ -448,11 +498,11 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     let snap = 0;
     for (const p of passes) {
       if (p.frame > f) break;
-      if (p.frame < B("coast").startFrame || p.frame >= clickEnd) continue;
+      if (!showsClick(p.frame)) continue;
       const age = f - p.frame;
       if (age < 5) snap = Math.max(snap, 1 - age / 5);
     }
-    const catchFlash = pulse(engT1 - sec(0.1));
+    const catchFlash = Math.max(pulse(engT1 - sec(0.1)), pulse(recapSeated - sec(0.05)));
     return fl.map((v) => Math.max(v, lockFlash, snap * 0.8, catchFlash));
   };
 
@@ -560,12 +610,24 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   // payoff: the whole solid bike (the Ghost hub dissolves while the camera pulls back through it)
   when(B("payoff").startFrame, () => push(B("payoff").startFrame, WHOLE, [], 1.6));
   when(B("payoff").startFrame + sec(1.8), () => push(B("payoff").startFrame + sec(1.8), WHOLE, [], 0.8));
-  // teaser: isolate the rear derailleur (solid, Highlight), everything else is context (Ghost)
-  when(c.tzDerailleur - sec(0.8), () => push(c.tzDerailleur - sec(0.8), RD, minus(WHOLE, RD), 1.2));
+  /** The teaser's dive to the derailleur starts here (the shot below arrives TZ_MOVE_S later, at 5.3 s into the beat). */
+  const TZ_MOVE_S = 4.4;
+  const TZ_MOVE0 = teaserStart + sec(5.3 - TZ_MOVE_S);
+  // recap: the freehub assembly lifts out of the bike and flies to the lens (`recapLift`) while the bike behind it steps back as Ghost and is gone before "ring"; the parts go
+  // solid as the items land, like a checked list: ring (item 1), + pawls and springs (items 2 and 3), then the whole freehub (item 4); the Ghost bike returns as the freehub flies home.
+  // (the parts that have not landed yet stay out instead of Ghost: a Ghost shell/body that is pulled towards the lens reads as a big pale slab)
+  when(flyT0, () => push(flyT0, FH_HUB, RECAP_CTX, 0.6));
+  when(flyT0 + sec(0.5), () => push(flyT0 + sec(0.5), FH_HUB, [], 0.8));
+  when(c.reRing - sec(0.95), () => push(c.reRing - sec(0.95), ["ratchet_ring"], [], 0.6));
+  when(c.reCatch - sec(0.45), () => push(c.reCatch - sec(0.45), ["ratchet_ring", "pawls", "pawl_springs", "freehub_body"], [], 0.5));
+  when(c.reTrick - sec(0.3), () => push(c.reTrick - sec(0.3), FH_HUB, [], 0.6));
+  when(backT0 - sec(0.1), () => push(backT0 - sec(0.1), FH_HUB, RECAP_CTX, 0.9));
+  // teaser: isolate the rear derailleur (solid, Highlight), everything else is context (Ghost; the cassette stays out: stacked Ghost cogs are pale slabs near the lens)
+  when(c.tzDerailleur - sec(0.8), () => push(c.tzDerailleur - sec(0.8), RD, TZ_CTX, 1.2));
   events.sort((a, z) => a.frame - z.frame).forEach((e) => e.run());
   const focus: FocusKeyframe[] = L1.map((e) => ({ frame: e.frame, states: e.states, fadeS: e.fadeS }));
   const noNearFadeFrom = B("problem-chain").startFrame;
-  const noNearFadeTo = payoffStart + sec(1.8);
+  const noNearFadeTo = B("recap").endFrame; // through the recap: the exploded freehub is mostly Ghost close to the lens (the whole Ghost bike is only on for the dive in)
 
   // ---- Highlights (orange rim on the part being named) -----------------------------------------------------------------------------
   const hl = (idList: string | string[], from: number, to?: number): HighlightSpan => ({ ids: idList, from, to });
@@ -578,7 +640,9 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     hl("pawl_springs", c.coSpring, c.coClick + sec(0.8)),
     hl("pawls", c.bpPawls - sec(0.1), c.bpNothing - sec(0.2)),
     hl("pawls", c.enPawls - sec(0.1), c.enPawls + sec(1.5)),
-    hl("derailleur_rear", c.tzDerailleur - sec(0.1)),
+    hl("ratchet_ring", c.reRing - sec(0.05), c.reCatch - sec(0.35)),
+    hl("pawls", c.reCatch - sec(0.1), c.reTrick - sec(0.35)),
+    hl("derailleur_rear", TZ_MOVE0 + sec(1.3)), // (the rim only once the derailleur has finished fading in: a halo around a half-transparent part is a flat orange blob)
   ];
 
   // ---- Spec tags and callouts (text from episode.yaml) -------------------------------------------------------------------------------
@@ -599,7 +663,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     engagement: c.enFifteen - sec(0.1),
     freewheel: c.fwFree - sec(0.15),
     payoff: rel("payoff", 0.05),
-    teaser: rel("teaser", 0.05),
+    recap: rel("recap", 0.2),
+    teaser: rel("teaser", 0.3), // after the recap card has left (it exits just before the teaser starts), on "episode"
   };
   /** How long a card stays beyond its read time (the camera must not move while it is up, so cards do not linger). */
   const CARD_EXTRA = sec(0.2);
@@ -611,11 +676,14 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     if (!cs || cs.length === 0 || cardStart[bt.id] === undefined) continue;
     const start = cardStart[bt.id];
     const read = readFrames(cs[0].text);
-    const last = bt.id === "teaser" ? bt.endFrame - sec(endHoldS) : bt.id === "payoff" ? bt.endFrame - sec(0.1) : bt.endFrame - sec(0.22);
+    const last = bt.id === "teaser" ? bt.endFrame - sec(endHoldS) : bt.id === "payoff" ? bt.endFrame - sec(0.1) : bt.id === "recap" ? bt.endFrame - sec(0.12) : bt.endFrame - sec(0.22);
     // the camera holds while a card is up (comfort): cards leave soon after their read time, except in the beats where the camera holds anyway
-    const holdsWholeBeat = ["hook-title", "drive", "backpedal", "payoff", "teaser"].includes(bt.id);
+    const holdsWholeBeat = ["hook-title", "drive", "backpedal", "payoff", "recap", "teaser"].includes(bt.id);
     const stop = holdsWholeBeat ? last : start + read + CARD_EXTRA;
-    cards.push({ variant: cs[0].type, text: cs[0].text, start, end: Math.max(stop, start + read), countUp: COUNT_UP[bt.id] });
+    const recapItems = cs[0].type === "recap" ? cs[0].text.split("|").map((x) => x.trim()).filter(Boolean) : undefined;
+    // recap: the checklist; item k lands on the spoken word that names it (ring, catch, slide, trick)
+    const recapLand = recapItems ? [c.reRing, c.reCatch, c.reSlide, c.reTrick].slice(0, recapItems.length) : undefined;
+    cards.push({ variant: cs[0].type, text: cs[0].text, start, end: Math.max(stop, start + read), countUp: COUNT_UP[bt.id], items: recapItems, landFrames: recapLand });
   }
 
   const calloutPlan: Record<string, { part: string; anchor: string; start: number; end?: number; offset: [number, number] }[]> = {
@@ -765,9 +833,12 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       wheelBlur: dRoll,
       drive: f >= B("problem-chain").startFrame - sec(0.6) && f < B("ratchet").startFrame ? S_FIXED : S_WHOLE,
       motion,
-      freehub: { pawlPose: pawlPoseAt(f), toothGlow: glowAt(f), springFlash: springFlashAt(f), slide: slide + DZ_MM * fwRatchet, ringSlide: DZ_MM * fwRatchet },
+      freehub: { pawlPose: pawlPoseAt(f), toothGlow: glowAt(f), springFlash: springFlashAt(f), slide: slide + DZ_MM * fwRatchet + recapBodyZ(f), ringSlide: DZ_MM * fwRatchet + recapRingZ(f) },
       bikeX: bikeXAt(f),
-      roadDrop: ease("inout", prog(f, rel("loud", 1.0), rel("loud", 2.2))) * (1 - ease("inout", prog(f, B("payoff").startFrame, B("payoff").startFrame + sec(1.2)))),
+      roadDrop:
+        ease("inout", prog(f, rel("loud", 1.0), rel("loud", 2.2))) * (1 - ease("inout", prog(f, B("payoff").startFrame, B("payoff").startFrame + sec(1.2)))) +
+        // recap: the road sinks away for good (the hub in front of the lens and, later, the derailleur float in the frame: no grey slab with a lane stripe behind them)
+        ease("inout", prog(f, flyT0, flyT0 + sec(1.0))),
       scroll: scroll[i],
       fx: fxAt(f),
       hw,
@@ -811,8 +882,15 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const TWO_RINGS: Vec3[] = [...BUZZ_VIEW, ...ring(AX + DENSE_DX, AY, 30, -14, 18), ...ring(AX + DENSE_DX, AY, 30, 2, 18)];
   /** The freewheel -> freehub view: the hub from the side, axle horizontal: shell, ring, body and the cassette on it. */
   const AXIS_SIDE: Vec3[] = [mm(AX - 62, AY - 62, -40), mm(AX + 62, AY + 62, -40), mm(AX - 62, AY - 62, DZ_MM + 62), mm(AX + 62, AY + 62, DZ_MM + 62)];
-  /** The rear derailleur and a little of the cassette: the teaser's dive. */
-  const RD_ZONE: Vec3[] = [mm(TENSION_POS[0] - 55, TENSION_POS[1] - 45, Z_CH - 20), mm(TENSION_POS[0] + 55, TENSION_POS[1] + 45, Z_CH + 20), mm(GUIDE_POS[0] - 45, GUIDE_POS[1] + 35, Z_CH - 20), mm(GUIDE_POS[0] + 45, GUIDE_POS[1] - 35, Z_CH + 20)];
+  /** The whole rear derailleur (hanger, parallelogram, cage, both pulleys): the teaser's dive and the brand closer frame all of it (z: the chain plane and the black parts' outer face). */
+  const rdPts = (cx: number, cy: number, r: number): Vec3[] => [...ring(cx, cy, r, Z_CH - 6, 10), ...ring(cx, cy, r, Z_CH + 36, 10)];
+  const RD_FULL: Vec3[] = [
+    ...rdPts(DIMS.REAR_AXLE[0], DIMS.REAR_AXLE[1] + 4, 16),
+    ...rdPts(RDG.bKnuckle[0], RDG.bKnuckle[1], 14),
+    ...rdPts(RDG.pivot[0], RDG.pivot[1], 18),
+    ...rdPts(GUIDE_POS[0], GUIDE_POS[1], 26),
+    ...rdPts(TENSION_POS[0], TENSION_POS[1], 30),
+  ];
 
   const shots: Shot[] = [
     // hook: wide three-quarter, then a slow push towards the rear hub; it arrives just after the title card slams in
@@ -840,7 +918,9 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     // payoff: pull back through the Ghost hub to the whole bike
     { at: rel("payoff", 2.4), move: 4.2, pts: bikeShot(BIKE_POINTS), az: -8, el: 12, fill: 0.9 },
     // teaser: the dive to the rear derailleur; it eases to rest as the brand closer arrives
-    { at: B("teaser").startFrame + sec(5.3), move: 4.0, pts: bikeShot(RD_ZONE), az: -30, el: 10, fill: 0.95, top: 0.12, bottom: 0.48, panLead: true },
+    { at: B("teaser").startFrame + sec(5.3), move: TZ_MOVE_S, pts: bikeShot(RD_FULL), az: -30, el: 10, fill: 0.92, top: 0.29, bottom: 0.58, panLead: true },
+    // brand closer: the same view stepped back so the whole derailleur sits above the closer text stack (card bottom ~0.23, stack top ~0.485: 6 % margins)
+    { at: B("teaser").endFrame - sec(endHoldS) + sec(0.6), move: 1.7, pts: bikeShot(RD_FULL), az: -30, el: 10, fill: 0.92, top: 0.29, bottom: 0.425 },
   ];
 
   const CAM = {
@@ -975,6 +1055,44 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     return { screen: projectToScreen(at, pose, width, height), radius: Math.max(14, projectedRadius(at, a.radius, pose, width, height)) };
   };
 
+  // ---- recap: the freehub assembly in front of the lens -------------------------------------------------------------------------------
+  /** Where the assembly hangs while it is shown: straight ahead of the (still) payoff camera, at the middle of the stage zone, `D` units from the lens. */
+  const RECAP_YAW0 = 0.4;
+  const RECAP_PITCH = 0.12;
+  const D_BIG = 3.2;
+  const D_MID = 4.9;
+  const D_FIN = 6.6;
+  const recapLift: Ep02Choreo["recapLift"] = (f, width, height) => {
+    if (f < flyT0 || f > backT1) return undefined;
+    const e = ease("inout", prog(f, flyT0, flyT1)) * (1 - ease("inout", prog(f, backT0, backT1)));
+    if (e <= 0) return undefined;
+    const pose = orbitPose(cameraOrbit(f, width, height));
+    const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const unit = (a: Vec3): Vec3 => {
+      const l = Math.hypot(a[0], a[1], a[2]) || 1;
+      return [a[0] / l, a[1] / l, a[2] / l];
+    };
+    const fwd = unit(sub(pose.target, pose.position));
+    const right = unit(cross(fwd, [0, 1, 0]));
+    const up = cross(right, fwd);
+    const D = lerp(lerp(D_BIG, D_MID, ease("inout", prog(f, c.reCatch - sec(0.7), c.reCatch + sec(0.1)))), D_FIN, ease("inout", prog(f, retT0, retT1)));
+    const stageDy = (0.5 - 0.45) * 2 * Math.tan((pose.fov * Math.PI) / 360) * D;
+    const world: Vec3 = [0, 1, 2].map((q) => pose.position[q] + fwd[q] * D + up[q] * stageDy) as Vec3;
+    const axle: Vec3 = [bikeXAt(f), REAR_Y, 0];
+    // the pivot of the assembly (axle-centred, mm along the axle): between the ring and the body while they are pulled out, the middle of the hub when they are home
+    const h = exHome(f);
+    const pivZ = (-7.5 + recapRingZ(f) + 0.8 * ease("inout", prog(f, c.reCatch - sec(0.55), c.reCatch + sec(0.2))) * (recapBodyZ(f) - recapRingZ(f))) * (1 - h) + 10 * h;
+    const pivot: Vec3 = [0, 0, pivZ * MMU];
+    const t = (f - flyT1) / FPS;
+    return {
+      pos: [0, 1, 2].map((q) => pivot[q] + (world[q] - axle[q] - pivot[q]) * e) as Vec3,
+      yaw: e * (RECAP_YAW0 + 0.05 * t),
+      pitch: e * RECAP_PITCH,
+      pivot,
+    };
+  };
+
   const marks: Record<string, number> = { ...c, buzzF0, buzzF1, loStart, engT0, engT1, screwT0, screwT1, denseT0, turnPasses: turnPasses.length };
-  return { focus, hwFocus, ticks, buzzSfx, denseDx: DENSE_DX, marks, noNearFadeFrom, noNearFadeTo, highlights, cards, callouts, frame, camera, cameraOrbit, cameraPlan, calloutAnchor, toWorld };
+  return { focus, hwFocus, ticks, buzzSfx, denseDx: DENSE_DX, marks, noNearFadeFrom, noNearFadeTo, highlights, cards, callouts, frame, camera, cameraOrbit, cameraPlan, calloutAnchor, toWorld, recapLift };
 };

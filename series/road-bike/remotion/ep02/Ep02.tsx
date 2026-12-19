@@ -14,6 +14,7 @@ import {
   Captions,
   FloorGrid,
   NarrationAudio,
+  RecapCard,
   Scene3D,
   SpecTagCard,
   Stage,
@@ -129,7 +130,7 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
                 drive={st.drive}
                 chainReveal={1}
                 motion={st.motion}
-                freehub={st.freehub}
+                freehub={{ ...st.freehub, lift: ch.recapLift(f, width, height) }}
               />
               {/* the hub overlays (no part ids): wave rings, blur ring, the denser ring, grease, the slack arc: bike frame, origin = rear axle */}
               <group position={[DIMS.REAR_AXLE[0] * DIMS.MM, DIMS.REAR_AXLE[1] * DIMS.MM, 0]}>
@@ -156,9 +157,13 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
 
         {idPass ? null : (
           <>
-            {ch.cards.map((c, i) => (
-              <SpecTagCard key={i} variant={c.variant} text={c.text} startFrame={c.start} endFrame={c.end} countUp={c.countUp} />
-            ))}
+            {ch.cards.map((c, i) =>
+              c.variant === "recap" ? (
+                <RecapCard key={i} items={c.items ?? []} landFrames={c.landFrames ?? []} startFrame={c.start} endFrame={c.end} />
+              ) : (
+                <SpecTagCard key={i} variant={c.variant} text={c.text} startFrame={c.start} endFrame={c.end} countUp={c.countUp} />
+              ),
+            )}
             {ch.callouts.map((c, i) => {
               if (f < c.start || f > c.end + 8) return null;
               const a = ch.calloutAnchor(c.anchor, f, width, height);

@@ -9,7 +9,7 @@ export interface EpisodeBeat {
   say: Loc;
   visual?: string;
   parts_added?: string[];
-  cards?: { type: "title" | "stat" | "alert"; text: Loc }[];
+  cards?: { type: "title" | "stat" | "alert" | "recap"; text: Loc }[];
   callouts?: { part: string; text: Loc }[];
   camera?: string;
 }

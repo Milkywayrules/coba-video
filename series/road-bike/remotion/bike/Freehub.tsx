@@ -29,6 +29,11 @@ export interface FreehubSpec {
   slide?: number;
   /** Ep02 `freewheel` beat: slide the ratchet ring (with its tooth glow) along the axle, mm towards the drive side (+Z), so the ring can travel with a cog cluster. 0 = seated in the hub (default). */
   ringSlide?: number;
+  /**
+   * Ep02 `recap`: lift the whole assembly out of the bike (axle frame, NOT turning with the wheel; world units = 100 mm). The point `pivot` of the assembly (axle-centred, where
+   * the parts are drawn) goes to `pos`, and the assembly is turned about it: `yaw` about the vertical axis, then `pitch` about the horizontal one (rad). Default: stays in the hub.
+   */
+  lift?: { pos: [number, number, number]; yaw: number; pitch: number; pivot: [number, number, number] };
 }
 
 // --- geometry (mm in, world units out) ---------------------------------------------------------------------------
@@ -239,10 +244,12 @@ export interface RearFreehubProps {
   spec: FreehubSpec;
   /** Angle (rad) of the freehub body / cassette RELATIVE to the wheel (body angle - wheel angle). The ring and the shell are fixed to the wheel. */
   bodyRel: number;
+  /** The wheel's own angle (rad): the lift is applied outside the rolling frame. */
+  wheelAngle?: number;
 }
 
 /** All freehub parts, in the rear wheel's rotating frame (the wheel turns the shell, ring and fixed cog; `bodyRel` turns the body, pawls and springs against them). */
-export const RearFreehub: React.FC<RearFreehubProps> = ({ spec, bodyRel }) => {
+export const RearFreehub: React.FC<RearFreehubProps> = ({ spec, bodyRel, wheelAngle = 0 }) => {
   const { materials } = useBible();
   const pal = usePalette();
   const shell = useGeometry(shellGeometry);
@@ -260,8 +267,15 @@ export const RearFreehub: React.FC<RearFreehubProps> = ({ spec, bodyRel }) => {
   const bodyPos: [number, number, number] = [0, 0, (spec.slide ?? 0) * MM];
   const ringPos: [number, number, number] = [0, 0, (spec.ringSlide ?? 0) * MM];
 
+  const lift = spec.lift;
+  const piv = lift?.pivot ?? [0, 0, 0];
   return (
-    <>
+    <group rotation={[0, 0, -wheelAngle]}>
+      <group position={lift?.pos ?? [0, 0, 0]}>
+        <group rotation={[0, lift?.yaw ?? 0, 0]}>
+          <group rotation={[lift?.pitch ?? 0, 0, 0]}>
+            <group position={[-piv[0], -piv[1], -piv[2]]}>
+              <group rotation={[0, 0, wheelAngle]}>
       <BikePart id="hub_shell_rear" motion={false}>
         <ToonMesh geometry={shell} color={materials.alloy_silver} metal={1} outline={0.016} />
       </BikePart>
@@ -313,7 +327,12 @@ export const RearFreehub: React.FC<RearFreehubProps> = ({ spec, bodyRel }) => {
         <Gear teeth={FIXED.teeth} thicknessMm={FIXED.thick} color={materials.polished_silver} metal={1} position={[0, 0, Z_CHAIN * MM]} outline={0.014} highlightTint={0} />
         <ToonMesh geometry={lock} color={materials.steel_mid} metal={1} extrusionAxis="z" outline={0.014} />
       </BikePart>
-    </>
+              </group>
+            </group>
+          </group>
+        </group>
+      </group>
+    </group>
   );
 };
 

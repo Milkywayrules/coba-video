@@ -179,7 +179,7 @@ export const Wheel: React.FC<WheelProps> = ({ side, angle, blur = 0, freehub, bo
           <ToonMesh geometry={hub} color={materials.alloy_silver} metal={1} outline={0.016} />
           {side === "rear" ? <ToonMesh geometry={freehubBody} color={materials.steel_dark} metal={0.8} outline={0.016} /> : null}
         </BikePart>
-        {side === "rear" && freehub ? <RearFreehub spec={freehub} bodyRel={(bodyAngle ?? angle) - angle} /> : null}
+        {side === "rear" && freehub ? <RearFreehub spec={freehub} bodyRel={(bodyAngle ?? angle) - angle} wheelAngle={angle} /> : null}
       </group>
     </group>
   );
