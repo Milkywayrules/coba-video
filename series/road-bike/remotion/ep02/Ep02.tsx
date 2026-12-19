@@ -34,6 +34,8 @@ import { Bike, DIMS } from "../bike";
 import { HighWheeler } from "../bike/HighWheeler";
 import { FPS, buildChoreo, type Ep02Choreo } from "./choreo";
 import { beatScript, cardText, episode } from "./episode";
+import { ToothCounter } from "./overlays";
+import { ArcSweep, BlurRing, DenseRing, GreaseDrop, ThreadHelix, WaveRing } from "./props3d";
 import { TAIL_S } from "./module";
 
 const baseBible = loadBible(bibleJson, "series/road-bike/remotion/bible.generated.json");
@@ -101,7 +103,7 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
   const f = frame;
   // the hub close-ups are mostly Ghost (x-ray): the near-camera ghost fade (which hides ghosts close to the lens) is off there
   const closeUp = f >= ch.noNearFadeFrom && f <= ch.noNearFadeTo;
-  const bible = useMemo(() => withOverride(closeUp ? { ...baseBible, ghost: { ...baseBible.ghost, near_fade: undefined } } : baseBible, bibleOverride), [bibleOverride, closeUp]);
+  const bible = useMemo(() => withOverride(closeUp ? { ...baseBible, ghost: { ...baseBible.ghost, near_fade: undefined, hull_opacity: 0.12, opacity_near: 0.03, edge_opacity: 0.16 } } : baseBible, bibleOverride), [bibleOverride, closeUp]);
   const st = ch.frame(f);
   const pose = ch.camera(f, width, height);
 
@@ -129,6 +131,20 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
                 motion={st.motion}
                 freehub={st.freehub}
               />
+              {/* the hub overlays (no part ids): wave rings, blur ring, the denser ring, grease, the slack arc: bike frame, origin = rear axle */}
+              <group position={[DIMS.REAR_AXLE[0] * DIMS.MM, DIMS.REAR_AXLE[1] * DIMS.MM, 0]}>
+                <ThreadHelix amount={st.fx.thread} />
+                <BlurRing opacity={st.fx.blur} spin={st.fx.blurSpin} />
+                <WaveRing {...st.fx.waveA} />
+                <GreaseDrop size={st.fx.grease.size} slide={st.fx.grease.slide} />
+                <DenseRing teeth={48} angle={st.fx.dense.angle} scale={st.fx.dense.scale} x={ch.denseDx} />
+                <group position={[ch.denseDx * DIMS.MM, 0, 0]}>
+                  <WaveRing {...st.fx.waveB} />
+                </group>
+                {st.fx.arcs.map((a, i) => (
+                  <ArcSweep key={i} from={a.from} to={a.to} alpha={st.fx.arcAlpha} hit={st.fx.arcHit} />
+                ))}
+              </group>
             </group>
           </group>
           {st.hw ? (
@@ -141,7 +157,7 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
         {idPass ? null : (
           <>
             {ch.cards.map((c, i) => (
-              <SpecTagCard key={i} variant={c.variant} text={c.text} startFrame={c.start} endFrame={c.end} />
+              <SpecTagCard key={i} variant={c.variant} text={c.text} startFrame={c.start} endFrame={c.end} countUp={c.countUp} />
             ))}
             {ch.callouts.map((c, i) => {
               if (f < c.start || f > c.end + 8) return null;
@@ -150,10 +166,16 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
               const fade = anchorStageFade(a.screen, width, height, bible.safe_zones);
               return <Callout key={i} anchor={a.screen} offset={c.offset} label={c.label} markerRadius={a.radius} marker={c.marker} fade={fade} startFrame={c.start} endFrame={c.end} />;
             })}
+            <ToothCounter n={st.fx.counter} total={24} age={st.fx.counterAge} alpha={st.fx.counterAlpha} />
             <Captions words={words} />
             <Watermarks closerStartFrame={closerStart} />
             <BrandCloser startFrame={closerStart} tagline={brandTagline(taglineVariant)} cta={episode.closer_cta} />
             <NarrationAudio timing={timing} narrationDir={narrationDir} />
+            {ch.buzzSfx.map((w, i) => (
+              <Sequence key={`bz${i}`} from={w.from} durationInFrames={Math.max(1, w.to - w.from)} layout="none">
+                <Audio src={staticFile("sfx/buzz_loop.wav")} loop volume={(fr) => buzzVolume * Math.min(1, fr / 12) * Math.min(1, (w.to - w.from - fr) / 15)} />
+              </Sequence>
+            ))}
             {ch.ticks.map((t, i) => (
               <Sequence key={i} from={t} durationInFrames={12} layout="none">
                 <Audio src={staticFile("sfx/freehub_tick.wav")} volume={tickVolume} />
@@ -168,3 +190,6 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
 
 /** One soft tick per tooth that passes a pawl (coast + backpedal only). Ep01's teaser used 0.30 (about -16 dBFS, 13 dB under the voice peak); there are more ticks per second here, so a bit lower. */
 const tickVolume = 0.22;
+
+/** The soft synthesized buzz under the fast part of `buzz` and the `loud` comparison: well under the voice (about -26 dBFS), faded in and out. */
+const buzzVolume = 0.1;

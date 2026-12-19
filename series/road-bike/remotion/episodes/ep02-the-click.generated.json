@@ -45,6 +45,11 @@
       "status": "script_approved",
       "date": "2026-12-18",
       "note": "r7 voice moods (casting pack): hook split into hook (explain) + hook-title (hype) for a low-to-excited arc; payoff and teaser hype; same words"
+    },
+    {
+      "status": "script_approved",
+      "date": "2026-12-18",
+      "note": "r8 card layout only: loud card 'MORE TEETH = MORE CLICKS PER SECOND' was one long line shrunk unreadable; now big line + sub line, same words"
     }
   ],
   "published": {},
@@ -279,7 +284,7 @@
         {
           "type": "stat",
           "text": {
-            "en": "MORE TEETH = MORE CLICKS PER SECOND"
+            "en": "MORE TEETH | MORE CLICKS PER SECOND"
           }
         }
       ],

@@ -36,6 +36,10 @@ voice:
     hype:      # hook punchline, payoff, teaser, the odd hyped beat
       style: "young American man, playful and lightly sarcastic, excited and upbeat, big smile"
       profile: { f0_hz: 274, bright_hz: 1894, words_per_s: 3.2 }
+  # Respellings sent to the TTS only (captions, cards and the script keep the real word). Add a word when every take
+  # mispronounces it (Ep02: "derailleur" came out as "Adira Yura", "deer", "Adiria" in 4 of 4 takes).
+  lexicon:
+    derailleur: derailer
   reference: bible/voices/S2_sarcastic_buddy_casting.wav   # original 12 s casting sample, the anchors were cloned from it
   persona: young American man, playful and lightly sarcastic, quick comedic timing; excited "bro" energy
   style_prompt:
@@ -177,6 +181,14 @@ captions:
   stroke_px: 10
   highlight_current_word: "#F2B632"
 
+overlays:                    # small explainer graphics drawn over / around the 3D parts (Ep02). Palette colours and the card font only: nothing new
+  counter: { font: cards, size_px: 190, fill: "#FFFFFF", ink_stroke: true, done_fill: gold, position: top_zone }   # "N / 24" tooth counter, pops on every increment, gold at the last one
+  wave_ring: { color: pair_b lightened 60% toward white, style: flat ribbon around a ratchet ring, meaning: "waves = clicks per turn (denser = more clicks), height = loudness" }
+  blur_ring: { colors: [pair_b, card_bg], style: soft concentric streak ring (cartoon speed blur, no real motion blur), use: a part spinning too fast for its teeth to read }
+  slack_arc: { color: accent, style: flat arc of the angle a pawl still has to travel, white end ticks, flashes white at the catch, label via callout "15°" }
+  grease_drop: { color: gold, style: toon blob with the ink outline }
+  count_up: { where: stat cards with numbers, duration_s: 0.6, ease: out, rule: the final text is exactly the episode text }
+
 safe_zones:                  # fractions of frame height; see docs/GLOSSARY.md
   top_zone: [0.08, 0.24]     # Spec tags
   stage_zone: [0.24, 0.66]   # 3D subject must sit here
@@ -190,6 +202,9 @@ sfx:                         # sparse, low, under the voice; SELF-GENERATED only
     license: self-generated (ours, commercial use ok)
   freehub_tick:
     file: public/sfx/freehub_tick.wav   # ep01 teaser: one tick per lit ratchet tooth, ~-24 LUFS-ish under the voice (Ep01.tsx `tickVolume`), fades out under the closer
+    license: self-generated (ours, commercial use ok)
+  buzz_loop:
+    file: public/sfx/buzz_loop.wav      # ep02 buzz / loud: a soft 96-ticks-per-second buzz, seamless 1.25 s loop, faded in/out under the voice (Ep02.tsx `buzzVolume`, ~-26 dBFS). Self-made like the others (scripts/make-sfx.py)
     license: self-generated (ours, commercial use ok)
 
 signature:

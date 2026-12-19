@@ -14,6 +14,7 @@ status_log:
   - { status: script_approved, date: 2026-12-18, note: "r5 human idea: name the fixed-gear bike as the opposite of the freehub in problem-chain (card FIXED GEAR | NO RATCHET, NO COASTING)" }
   - { status: script_approved, date: 2026-12-18, note: "r6 human asked for 3 beats: backpedal, loud hubs, freewheel vs freehub; fact-checked (springs and shell claims cut, see research notes)" }
   - { status: script_approved, date: 2026-12-18, note: "r7 voice moods (casting pack): hook split into hook (explain) + hook-title (hype) for a low-to-excited arc; payoff and teaser hype; same words" }
+  - { status: script_approved, date: 2026-12-18, note: "r8 card layout only: loud card 'MORE TEETH = MORE CLICKS PER SECOND' was one long line shrunk unreadable; now big line + sub line, same words" }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 3"
 research:
@@ -121,7 +122,7 @@ beats:
     say:
       en: "So why are some hubs so loud? More teeth mean faster clicks that blur into a buzz. Less grease makes it louder too. And many high-end hubs are known for a loud, crisp buzz."
     visual: Two ratchet rings side by side (24 teeth vs a denser ring, same Ghost hub); the denser one's waveform ring is tighter. A grease drop on the left ring dims its waveform.
-    cards: [{ type: stat, text: { en: "MORE TEETH = MORE CLICKS PER SECOND" } }]
+    cards: [{ type: stat, text: { en: "MORE TEETH | MORE CLICKS PER SECOND" } }]
     camera: front, both rings in frame
 
   - id: engagement

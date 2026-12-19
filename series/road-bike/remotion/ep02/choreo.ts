@@ -33,12 +33,15 @@ import {
 } from "../../../../shared";
 import { BIKE_POINTS, CASSETTE_POINTS, DIMS, DRIVETRAIN_POINTS, FREEHUB_POINTS, PART_IDS, PART_TAGS, REAR_HUB_POINTS, REAR_WHEEL_POINTS, drivetrainAngles, type BikeMotion, type DriveSpec, type PartId } from "../bike";
 import { PART_ANCHORS } from "../bike";
-import { HUB_PITCH, HUB_TEETH, PAWL, coastPawlPose, pawlHingeAngle } from "../bike/freehubDims";
+import { HUB_PITCH, HUB_TEETH, PAWL, PAWL_ALPHA_UP, coastPawlPose, pawlHingeAngle, pawlTipPolar } from "../bike/freehubDims";
 import type { FreehubSpec } from "../bike/Freehub";
 import { HW_R_GIANT, HW_R_REAR, highWheelerPoints } from "../bike/HighWheeler";
 import { GUIDE_POS, TENSION_POS } from "../bike/driveline";
 import type { BuildOptions, CalloutSpec, CameraMove, CardSpec } from "../ep01/choreo";
 import { clamp01, ease, lerp, prog, smooth, track, type Key } from "../ep01/tracks";
+
+/** A spec tag of Ep02: `countUp` makes the numbers count up when the card lands (the final text stays exactly the episode text). */
+export type Ep02CardSpec = CardSpec & { countUp?: boolean | number[] };
 
 export const FPS = 30;
 const sec = (s: number) => Math.round(s * FPS);
@@ -62,6 +65,9 @@ const FH_EXTRA: PartId[] = ["hub_shell_rear", "ratchet_ring", "freehub_body", "p
 const WHOLE = minus(ALL, FH_EXTRA);
 const HUB_REAR = ids("hub_rear");
 const COGS = ids("cassette");
+/** freewheel: the three big cogs next to the ratchet are Ghost (a cut-away): the teal ring inside the cluster shows through; the rest of the cluster is solid silver. */
+const COGS_BIG: PartId[] = ["cog_30", "cog_27", "cog_24"];
+const COGS_SMALL = COGS.filter((id) => !COGS_BIG.includes(id));
 const CRANKSET = ids("chainring_big", "crank_right", "crank_left", "pedal_right", "pedal_left");
 const CHAIN = ids("chain");
 const RD = ids("derailleur_rear");
@@ -73,6 +79,34 @@ const FIXED_BIKE = minus(WHOLE, [...HUB_REAR, ...COGS, ...RD, ...ids("cable_shif
 
 const S_WHOLE: DriveSpec = { ring: 50, cog: 11, rd: true }; // the whole bike (hook, payoff, teaser): chain through the rear derailleur
 const S_FIXED: DriveSpec = { ring: 50, cog: 11, rd: false }; // problem-chain: a plain taut chain (the fixed-gear bike has no derailleur)
+
+export interface WaveState {
+  amp: number;
+  k: number;
+  phase: number;
+  opacity: number;
+}
+export interface Fx {
+  /** buzz: tooth counter 0 (hidden) .. 24, frames since its last increment, and its visibility. */
+  counter: number;
+  counterAge: number;
+  counterAlpha: number;
+  /** buzz: the cartoon blur ring (opacity, spin angle of its streaks). */
+  blur: number;
+  blurSpin: number;
+  /** Wave ring around our ring (buzz + loud) and around the denser ring (loud). */
+  waveA: WaveState;
+  waveB: WaveState;
+  /** loud: the denser ring (scale 0..1, rotation) and the grease drop on ours. */
+  dense: { scale: number; angle: number };
+  grease: { size: number; slide: number };
+  /** engagement: the arcs (one per pawl, in phase): start / current tip angles, visibility, contact flash. */
+  arcs: { from: number; to: number }[];
+  arcAlpha: number;
+  arcHit: number;
+  /** freewheel: the plain hub's male thread (a static helix the cogs screw onto), 0 = absent .. 1. */
+  thread: number;
+}
 
 export interface FrameState {
   pedalTurns: number;
@@ -89,6 +123,8 @@ export interface FrameState {
   roadDrop: number;
   /** Treadmill: how far the road has moved under the bike / high-wheeler (world units). */
   scroll: number;
+  /** Phase-2 overlays (counter, wave rings, blur ring, dense ring, grease, arc). */
+  fx: Fx;
   /** problem-fixed: the penny-farthing (absent = not on screen). */
   hw?: { R: number; roll: number; rearRoll: number; frontBlur: number; rearBlur: number; x: number; z: number };
 }
@@ -96,13 +132,19 @@ export interface FrameState {
 export interface Ep02Choreo {
   focus: FocusKeyframe[];
   hwFocus: FocusKeyframe[];
-  /** Frames of the freehub tick SFX (one per tooth that passes a pawl while coasting / backpedaling). */
+  /** Frames of the freehub tick SFX (one per tooth that passes a pawl while coasting / backpedaling / in the counted buzz turn). */
   ticks: number[];
+  /** Windows (frames) of the soft synthesized buzz (sfx/buzz_loop.wav): the fast part of `buzz` and the `loud` comparison. */
+  buzzSfx: { from: number; to: number }[];
+  /** Spacing (mm) of the denser ring from ours in `loud`. */
+  denseDx: number;
+  /** Key frames of the phase-2 actions (for review scripts / stills): cues, the counted turn, the engagement sweep, the freewheel steps. */
+  marks: Record<string, number>;
   /** From this frame to `noNearFadeTo` the Ghost near-camera fade is off (the hub close-ups are mostly Ghost x-ray). */
   noNearFadeFrom: number;
   noNearFadeTo: number;
   highlights: HighlightSpan[];
-  cards: CardSpec[];
+  cards: Ep02CardSpec[];
   callouts: CalloutSpec[];
   frame: (f: number) => FrameState;
   camera: (f: number, width: number, height: number) => CameraPose;
@@ -170,18 +212,24 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     buHour: cue("buzz", /^hour$/i, 0.57),
     buNearly: cue("buzz", /^nearly$/i, 0.66),
     buBuzz: cue("buzz", /^buzz$/i, 0.9),
+    loSo: cue("loud", /^so$/i, 0.0),
     loMore: cue("loud", /^more$/i, 0.19),
     loBlur: cue("loud", /^blur$/i, 0.34),
+    loLess: cue("loud", /^less$/i, 0.0),
     loGrease: cue("loud", /^grease$/i, 0.5),
+    loLouder: cue("loud", /^louder$/i, 0.0),
+    loCrisp: cue("loud", /^crisp$/i, 0.0),
     loMany: cue("loud", /^many$/i, 0.68),
     enAgain: cue("engagement", /^again$/i, 0.08),
     enCassette: cue("engagement", /^cassette$/i, 0.28),
+    enTurns: cue("engagement", /^turns$/i, 0.0),
     enFifteen: cue("engagement", /^(15|fifteen)$/i, 0.42),
     enPawls: cue("engagement", /^pawls$/i, 0.62),
     enCatch: cue("engagement", /^catch$/i, 0.66),
     enMore: cue("engagement", /^more$/i, 0.78),
     fwOlder: cue("freewheel", /^older$/i, 0.0),
     fwRatchet: cue("freewheel", /^ratchet$/i, 0.09),
+    fwScrewed: cue("freewheel", /^screwed$/i, 0.0),
     fwFree: cue("freewheel", /^free$/i, 0.38, 0),
     fwSince: cue("freewheel", /^since$/i, 0.5),
     fwMoved: cue("freewheel", /^moved$/i, 0.62),
@@ -212,15 +260,35 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const bpStart = c.bpBack + sec(0.1);
   const bpEnd = speechEnd("backpedal");
   const buzzStart = B("buzz").startFrame;
-  const buzzTurn0 = c.buTeeth + sec(0.25);
-  const buzzTurn1 = c.buTurn + sec(0.5);
+  /** buzz: the wheel turns ONCE (24 clicks, counted) between F0 and F1 (a steady 0.4 turn/s so every tooth reads), then speeds up to the buzz. */
+  const buzzF1 = c.buTurn + sec(0.45);
+  const buzzF0 = buzzF1 - sec(2.8);
+  const loStart = B("loud").startFrame;
+  const V_FAST = 4; // turn/s: "~4 TURNS/S" (the ring is hidden behind the cartoon blur ring long before)
+  const V_LOUD = 0.25; // loud: both rings turn slowly (the 48-tooth ring then moves 0.4 pitch per frame)
   const engStart = B("engagement").startFrame;
-  /** Engagement: the body turns forward by this much (turns) while the wheel stands, until a pawl hits the steep face: just under one pitch (15 deg), the most slack. */
-  const ENG_PSI = 0.86 / HUB_TEETH;
-  const engT0 = c.enAgain;
-  const engT1 = c.enAgain + sec(2.4);
-  const engLockV0 = engT1 + sec(0.2);
+  /** Engagement: the body turns forward by this much (turns) while the wheel stands, until a pawl hits the steep face: exactly one pitch (360/24 = 15 deg), the most slack
+   *  (the worst case: the pawl tip starts on a tooth crest and runs down the whole ramp to the next steep face). */
+  const ENG_PSI = 1 / HUB_TEETH;
+  // the sweep starts when the camera has arrived (it holds still from then on) and ends at the spoken "catch"
+  const engT0 = c.enTurns + sec(0.1);
+  const engT1 = Math.max(engT0 + sec(2.0), c.enCatch + sec(0.15));
   const payoffStart = B("payoff").startFrame;
+  const fwStart = B("freewheel").startFrame;
+  /** freewheel: screwing the cluster onto the hub: the cluster and the hub turn together (locked) for this long. */
+  const screwT0 = c.fwScrewed;
+  const screwT1 = c.fwScrewed + sec(2.2);
+  const SCREW_TURNS = 0.75;
+  /** The last stretch of the screw-on: the cluster advances this far (mm) while it turns SCREW_TURNS: the helix pitch is SCREW_DZ / SCREW_TURNS. */
+  const SCREW_DZ = 24;
+  /** Steps of the engagement landing: the stopped ring is nudged (a fraction of a pitch) so that the pawl has exactly ENG_PSI of slack. */
+  const landT0 = engStart - sec(1.5);
+  const landT1 = engStart - sec(0.2);
+  // normalising sum of the slow buzz turn (exactly one turn in (F0, F1])
+  const buzzRamp = (f: number) => smooth(prog(f, buzzF0, buzzF0 + sec(0.6)));
+  let buzzSum = 0;
+  for (let f = buzzF0 + 1; f <= buzzF1; f++) buzzSum += buzzRamp(f) / FPS;
+  const V_SLOW = 1 / buzzSum;
 
   // ONE per-frame integration: each frame says what the wheel and the body do.
   // explicit piecewise speeds are easier to read than a flag soup:
@@ -235,15 +303,15 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       const v0 = V_DRIVE;
       return v0 * Math.exp(-(f - coastStop) / (TAU_COAST * FPS)) * (1 - smooth(prog(f, B("backpedal").startFrame - sec(0.9), B("backpedal").startFrame - sec(0.1))));
     }
-    if (f < buzzTurn0) return 0;
-    if (f < buzzTurn1) return 0.58 * Math.sin((Math.PI * (f - buzzTurn0)) / (buzzTurn1 - buzzTurn0)) * (Math.PI / 2); // one smooth turn in 2.4 s (peak 0.58 turn/s)
-    if (f < c.loMore - sec(0.5)) {
-      // TODO(phase 2): buzz = cartoon blur-ring + waveform at fast spin + tooth counter (24 per turn); here a slow placeholder spin. After the first turn the ring speeds up to a gentle 0.55 turn/s (the real buzz is blurred in phase 2, the ring never goes faster than 0.6)
-      return 0.55 * smooth(prog(f, buzzTurn1, buzzTurn1 + sec(1.5)));
-    }
-    if (f < engT0) return 0.55 * (1 - smooth(prog(f, c.loMore - sec(0.5), c.loMore + sec(1.0)))) + 0.1 * smooth(prog(f, c.loMore - sec(0.5), c.loMore + sec(1.0))) * (1 - smooth(prog(f, engStart - sec(1.5), engStart - sec(0.2))));
+    if (f < buzzF0) return 0;
+    if (f <= buzzF1) return V_SLOW * buzzRamp(f); // the counted turn: one turn, 24 teeth, steady and slow (<= 0.6 turn/s: the teeth must read)
+    // after the turn the ring speeds up to the buzz: the toothed ring is crossfaded into the cartoon blur ring while it is still slow (no strobing)
+    if (f < loStart) return V_SLOW + (V_FAST - V_SLOW) * smooth(prog(f, buzzF1 + sec(0.6), buzzF1 + sec(2.4)));
+    if (f < landT0) return V_LOUD + (V_FAST - V_LOUD) * (1 - smooth(prog(f, loStart, loStart + sec(2.2)))); // loud: it slows down to the comparison speed
+    if (f < engT0) return V_LOUD * (1 - smooth(prog(f, landT0, landT1))); // stops for the engagement
     if (f < engT1) return 0; // engagement: the wheel stands still while the body turns
-    if (f < payoffStart - sec(1.5)) return 0.22 * smooth(prog(f, engT1, engT1 + sec(0.8))) * (1 - smooth(prog(f, B("freewheel").startFrame - sec(0.6), B("freewheel").startFrame + sec(0.8))));
+    if (f < screwT0) return 0.22 * smooth(prog(f, engT1, engT1 + sec(0.8))) * (1 - smooth(prog(f, fwStart - sec(0.6), fwStart + sec(0.8))));
+    if (f < screwT1) return (SCREW_TURNS * Math.PI * 0.5 * Math.sin(Math.PI * prog(f, screwT0, screwT1))) / ((screwT1 - screwT0) / FPS); // freewheel: the cluster screws onto the hub (cluster and hub turn together)
     if (f < payoffStart) return 0;
     return 1.6 * smooth(prog(f, payoffStart + sec(0.3), payoffStart + sec(2.2))); // payoff: the finished bike rolls (coasting)
   };
@@ -270,14 +338,16 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   for (let f = 1; f < N; f++) {
     w[f] = w[f - 1] + wheelV(f) / FPS;
     b[f] = b[f - 1] + bodyV(f) / FPS;
-    // relock events (hidden or invisible by symmetry): the fixed-gear bike appears locked (psi = 0), the engagement starts at the right slack
+    // the fixed-gear bike appears locked (psi = 0): a relock while it is still hidden
     if (f === chainLock) w[f] = b[f];
-    if (f === engT0) {
-      // psi = ENG_PSI + k/24 turns (the ring has 24 identical teeth: whole pitches are invisible)
-      const k = Math.round((w[f] - b[f] - ENG_PSI) * HUB_TEETH);
-      w[f] = b[f] + ENG_PSI + k / HUB_TEETH;
-    }
-    if (f === engT1) b[f] = w[f]; // the catch: locked again
+  }
+  // engagement landing: nudge the stopped ring by a fraction of a pitch (spread over its last slow-down) so that psi = k/24 + ENG_PSI when the body starts to
+  // turn: the pawl then has exactly the slack of the story ("at most 15 degrees"), no jump anywhere.
+  {
+    const psiStop = w[engT0] - b[engT0];
+    const fracNow = psiStop * HUB_TEETH - Math.floor(psiStop * HUB_TEETH);
+    const delta = (((ENG_PSI * HUB_TEETH - fracNow) % 1) + 1) % 1 / HUB_TEETH; // turns, 0 .. one pitch
+    for (let f = 0; f < N; f++) w[f] += delta * smooth(prog(f, landT0, landT1));
   }
   const at = (a: Float64Array, f: number) => a[Math.min(N - 1, Math.max(0, Math.round(f)))];
 
@@ -291,10 +361,18 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     m: number; // number of whole pitches the ring is ahead of the body after the click
   }
   const passes: Pass[] = [];
+  /** The teeth stop being counted / heard a little after the counted turn (the ring is then crossfaded into the blur ring). */
+  const clickEnd = buzzF1 + sec(0.5);
   let lastTick = -99;
   for (let f = 0; f < N; f++) {
     const psi = psiT(f) * Math.PI * 2;
     rawPose[f] = psi <= 1e-6 ? 1 : coastPawlPose(psi);
+    if (f >= landT0 && f < engT1 && psi > 1e-6) {
+      // engagement worst case: the stopped pawl rests on a tooth crest (one pitch from the catch), it never drops off the steep face before the sweep
+      const x = psiT(f) * HUB_TEETH;
+      const u = x - (Math.ceil(x - 1e-6) - 1); // (0, 1]: position in the pitch, 1 = just before the next steep face
+      rawPose[f] = coastPawlPose((Math.min(u, 0.975) / HUB_TEETH) * Math.PI * 2);
+    }
     if (f === 0) {
       poseArr[f] = rawPose[f];
       continue;
@@ -304,8 +382,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     // a tooth passes when the raw pose jumps up while psi grows: that frame is the click
     const m1 = Math.floor(psiT(f) * HUB_TEETH + 1e-9);
     const m0 = Math.floor(psiT(f - 1) * HUB_TEETH + 1e-9);
-    const clicking = f >= coastStop && f < buzzStart; // only while the teeth are meant to be heard: coast and backpedal (SFX: freehub_tick, sparse)
-    if (m1 > m0 && f >= B("coast").startFrame && f < buzzStart) {
+    const clicking = f >= coastStop && f < clickEnd; // only while the teeth are meant to be heard: coast, backpedal and the counted buzz turn (SFX: freehub_tick, sparse)
+    if (m1 > m0 && f >= B("coast").startFrame && f < clickEnd) {
       passes.push({ frame: f, m: m1 });
       if (clicking && f - lastTick >= 3) {
         ticks.push(f);
@@ -323,7 +401,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   }
   const glowEvents: GlowEv[] = [];
   for (const p of passes) {
-    if (p.frame < B("coast").startFrame || p.frame >= buzzStart) continue;
+    if (p.frame < B("coast").startFrame || p.frame >= clickEnd) continue;
     glowEvents.push({ frame: p.frame, teeth: [0, 1, 2].map((j) => (((HUB_TEETH / 3) * j + p.m - 1) % HUB_TEETH + HUB_TEETH) % HUB_TEETH), strength: 1 });
   }
   // ratchet beat: the teeth glow once around the ring (a wave, one tooth at a time)
@@ -370,7 +448,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     let snap = 0;
     for (const p of passes) {
       if (p.frame > f) break;
-      if (p.frame < B("coast").startFrame || p.frame >= buzzStart) continue;
+      if (p.frame < B("coast").startFrame || p.frame >= clickEnd) continue;
       const age = f - p.frame;
       if (age < 5) snap = Math.max(snap, 1 - age / 5);
     }
@@ -463,19 +541,22 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   );
   // ratchet: no fixed cog any more ("here's one common design"); the hub shell is Ghost at the start of the cutaway, then cut away (hidden) while the ratchet ring materialises: a Ghost shell seen face-on stacks its ghost outline over the ring (milky disc)
   when(B("ratchet").startFrame - sec(0.4), () => push(B("ratchet").startFrame - sec(0.4), ["ratchet_ring"], [], 0.7)); // the Ghost shell (problem-chain) clears as the ring materializes: the ring is clear at "Step one"
-  // TODO(phase 2): engagement = the 15 degree arc (drawn wedge between the ring teeth and the pawl). Placeholder: the body turns just under 15 degrees, then locks.
   // pawls: the freehub body slides into the ring (solid), then turns Ghost so we can see the pawls in their pockets; the pawls + springs are solid
   when(c.paPart - sec(0.1), () => push(c.paPart - sec(0.1), ["ratchet_ring", "freehub_body"], [], 0.3));
   when(c.paHooks - sec(0.6), () => push(c.paHooks - sec(0.6), ["ratchet_ring", "pawls", "pawl_springs"], ["freehub_body"], 0.7));
-  // buzz: the camera pulls back to the whole rear wheel (tyre, rim, spokes solid again) around the Ghost hub
-  const buzzBack = rel("buzz", 0.9);
-  when(buzzBack, () => push(buzzBack, ["ratchet_ring", "pawls", "pawl_springs", ...REAR_WHEEL.filter((p) => p !== "hub_rear")], ["freehub_body"], 1.6));
-  // TODO(phase 2): loud = two-ring comparison (second, denser ratchet ring + waveform rings + grease drop). Placeholder: the single 24-tooth ring.
-  // loud: back to the hub (the wheel parts leave while the camera dives), both rings in frame
-  when(rel("loud", 0.6), () => push(rel("loud", 0.6), ["ratchet_ring", "pawls", "pawl_springs"], ["freehub_body"], 1.2));
-  // freewheel: (phase 2: the cog cluster with the ratchet inside screws on, then the ratchet moves into the hub) here: the finished freehub + a Ghost cluster that slides on
-  when(c.fwOlder - sec(0.3), () => push(c.fwOlder - sec(0.3), ["ratchet_ring", "pawls", "pawl_springs", ...COGS], ["freehub_body"], 0.8));
-  when(c.fwSlides - sec(0.1), () => push(c.fwSlides - sec(0.1), ["ratchet_ring", "freehub_body", ...COGS], [], 0.5));
+  // buzz: the counted turn is the ring + pawls (+ the Ghost body) as they are; when it speeds up the toothed ring is crossfaded into the cartoon blur ring
+  // (everything hub-internal leaves: nothing toothed is on screen at high spin, no strobing)
+  when(buzzF1 + sec(0.1), () => push(buzzF1 + sec(0.1), [], [], 0.8));
+  // loud: our ring comes back (alone: the pawls and the body would not match the bare comparison ring) once the spin has slowed down
+  when(loStart + sec(1.3), () => push(loStart + sec(1.3), ["ratchet_ring"], [], 0.6));
+  // engagement: the pawls and the Ghost body come back around the stopped ring
+  when(engStart - sec(0.3), () => push(engStart - sec(0.3), ["ratchet_ring", "pawls", "pawl_springs"], ["freehub_body"], 0.7));
+  // freewheel: (1) the ratchet leaves the hub with the cog cluster: the cluster (solid cogs: eleven stacked Ghost cogs only make a white blob; the ring + pawls + springs sit at its hub end, the body as Ghost) hovers
+  //   outboard of the plain hub (Ghost shell), screws on; (2) "since the 1980s" it lifts off, the ratchet moves into the hub (the body turns solid),
+  //   (3) the cassette (solid) slides onto the body.
+  when(c.fwOlder - sec(0.3), () => push(c.fwOlder - sec(0.3), ["ratchet_ring", "pawls", "pawl_springs", ...COGS_SMALL], ["freehub_body", "hub_shell_rear", ...COGS_BIG], 0.8));
+  when(c.fwMoved - sec(0.4), () => push(c.fwMoved - sec(0.4), ["ratchet_ring", "pawls", "pawl_springs", "freehub_body", ...COGS_SMALL], ["hub_shell_rear", ...COGS_BIG], 0.6));
+  when(c.fwSlides - sec(0.1), () => push(c.fwSlides - sec(0.1), ["ratchet_ring", "pawls", "pawl_springs", "freehub_body", ...COGS_SMALL], ["hub_shell_rear", ...COGS_BIG], 0.5)); // the hub shell stays as a faint barrel around the ratchet (it is inside the hub) and the three big cogs stay Ghost (cut-away): body + ratchet read through the cassette
   // payoff: the whole solid bike (the Ghost hub dissolves while the camera pulls back through it)
   when(B("payoff").startFrame, () => push(B("payoff").startFrame, WHOLE, [], 1.6));
   when(B("payoff").startFrame + sec(1.8), () => push(B("payoff").startFrame + sec(1.8), WHOLE, [], 0.8));
@@ -514,7 +595,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     coast: c.coTeeth - sec(0.1),
     backpedal: c.bpSame - sec(0.05),
     buzz: c.buNearly - sec(0.1),
-    loud: c.loMore + sec(0.9), // after the dive to the hub (the camera must be still while the card is up)
+    loud: c.loMore - sec(0.05),
     engagement: c.enFifteen - sec(0.1),
     freewheel: c.fwFree - sec(0.15),
     payoff: rel("payoff", 0.05),
@@ -522,7 +603,9 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   };
   /** How long a card stays beyond its read time (the camera must not move while it is up, so cards do not linger). */
   const CARD_EXTRA = sec(0.2);
-  const cards: CardSpec[] = [];
+  const cards: Ep02CardSpec[] = [];
+  /** Numbers that count up when the card lands (indices in reading order, see SpecTagCard `countUp`). */
+  const COUNT_UP: Record<string, boolean | number[]> = { buzz: true, engagement: [2] }; // "360° ÷ 24 = 15°": only the 15 counts
   for (const bt of timing.beats) {
     const cs = cardData[bt.id];
     if (!cs || cs.length === 0 || cardStart[bt.id] === undefined) continue;
@@ -532,27 +615,124 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     // the camera holds while a card is up (comfort): cards leave soon after their read time, except in the beats where the camera holds anyway
     const holdsWholeBeat = ["hook-title", "drive", "backpedal", "payoff", "teaser"].includes(bt.id);
     const stop = holdsWholeBeat ? last : start + read + CARD_EXTRA;
-    cards.push({ variant: cs[0].type, text: cs[0].text, start, end: Math.max(stop, start + read) });
+    cards.push({ variant: cs[0].type, text: cs[0].text, start, end: Math.max(stop, start + read), countUp: COUNT_UP[bt.id] });
   }
 
   const calloutPlan: Record<string, { part: string; anchor: string; start: number; end?: number; offset: [number, number] }[]> = {
     ratchet: [{ part: "ratchet_ring", anchor: "ring_edge", start: c.raRing, end: end("ratchet") - sec(0.05), offset: [250, -250] }],
+    engagement: [{ part: "arc", anchor: "arc_end", start: c.enFifteen, end: engT1 + sec(0.9), offset: [-250, 270] }],
     pawls: [
       { part: "pawls", anchor: "pawl_top", start: c.paPawls, end: c.paEach + sec(0.15), offset: [260, -240] },
       { part: "pawl_springs", anchor: "spring_top", start: c.paSpring - sec(0.05), end: end("pawls") - sec(0.1), offset: [-250, 250] },
     ],
   };
+  const EXTRA_LABELS: Record<string, string> = { arc: "15°" };
   const callouts: CalloutSpec[] = [];
   for (const bt of timing.beats) {
     for (const p of calloutPlan[bt.id] ?? []) {
-      const label = calloutData[bt.id]?.[p.part];
+      const label = calloutData[bt.id]?.[p.part] ?? EXTRA_LABELS[p.part]; // the arc label is not a part callout of episode.yaml: "15°"
       if (!label) continue;
       const cEnd = Math.max(p.end ?? bt.endFrame - sec(0.1), p.start + readFrames(label));
       // one ring at a time: a callout over a part that is Highlighted meanwhile gets a dot instead of a ring
       const ringed = highlights.some((h) => (Array.isArray(h.ids) ? h.ids : [h.ids]).includes(p.part) && h.from < cEnd && (h.to ?? Infinity) > p.start);
-      callouts.push({ anchor: p.anchor, label, start: p.start, end: cEnd, offset: p.offset, marker: !ringed });
+      callouts.push({ anchor: p.anchor, label, start: p.start, end: cEnd, offset: p.offset, marker: !ringed && p.part !== "arc" });
     }
   }
+
+  // freewheel: how far (0..1) the cluster, the ratchet and the cassette are outboard of the hub (DZ_MM): the ratchet leaves with the cluster, the cluster
+  // screws onto the hub, lifts off, the ratchet moves into the hub, the cassette slides on
+  const DZ_MM = 100;
+  const mono = (keys: Key[]): Key[] => keys.reduce<Key[]>((a, k) => [...a, [Math.max(k[0], (a.length ? a[a.length - 1][0] : -1e9) + 1), k[1], k[2]] as Key], []);
+  const clusterKeys: Key[] = [
+    [c.fwOlder - sec(0.2), 0],
+    [c.fwOlder + sec(1.4), 1, "inout"],
+    [screwT0 - sec(0.9), 1],
+    [screwT0, SCREW_DZ / DZ_MM, "inout"], // the cluster slides up to the thread, then it screws on (the last SCREW_DZ mm follow the turn exactly, see frame())
+    [screwT1, 0],
+    [c.fwSince, 0],
+    [c.fwSince + sec(1.2), 1, "inout"],
+  ];
+  const ratchetKeys = mono([...clusterKeys, [c.fwMoved, 1], [c.fwMoved + sec(1.6), 0, "inout"]]);
+  const cogKeys = mono([...clusterKeys, [c.fwSlides - sec(0.2), 1], [c.fwSlides + sec(1.4), 0, "inout"]]);
+
+  // ---- phase-2 overlays: tooth counter, wave rings, blur ring, denser ring, grease, 15 degree arc ------------------------------------------------
+  const vNorm = (f: number) => clamp01(Math.abs(wheelV(f)) / V_FAST);
+  const wavePhA = new Float64Array(N);
+  const wavePhB = new Float64Array(N);
+  for (let f = 1; f < N; f++) {
+    const rate = Math.PI * 2 * (1.0 + 2.4 * smooth(vNorm(f))); // the waveform travels faster the faster the wheel turns
+    wavePhA[f] = wavePhA[f - 1] + rate / FPS;
+    wavePhB[f] = wavePhB[f - 1] + (rate * 1.8) / FPS;
+  }
+  /** The 24 teeth of the counted turn: the counter shows how many have passed a pawl (one tick SFX each). */
+  const turnPasses = passes.filter((p) => p.frame > buzzF0 && p.frame <= buzzF1).map((p) => p.frame);
+  const DENSE_TEETH = 48;
+  const DENSE_DX = 62; // mm: the denser ring beside ours (waves included)
+  const denseT0 = loStart + sec(1.3);
+  const tipUp = pawlTipPolar(PAWL_ALPHA_UP).behind;
+  /** Absolute angle (rad) of the tip of pawl j (engaged pose) at frame f: body angle + hinge - the tip's lag behind the hinge. */
+  const tipAngle = (f: number, j: number) => bodyAngle(f) + pawlHingeAngle(j) - tipUp;
+  const fxAt = (f: number): Fx => {
+    // counter
+    let counter = 0;
+    let lastPass = -99;
+    for (const t of turnPasses) {
+      if (t > f) break;
+      counter++;
+      lastPass = t;
+    }
+    const counterAlpha = smooth(prog(f, buzzF0 - sec(0.25), buzzF0)) * (1 - smooth(prog(f, buzzF1 + sec(0.5), buzzF1 + sec(1.0))));
+    // blur ring: while the ring is hidden (fast spin) and fading out as the spin slows down in loud
+    const blur = smooth(prog(f, buzzF1 + sec(0.1), buzzF1 + sec(1.0))) * (1 - smooth(prog(f, loStart + sec(1.0), loStart + sec(1.9))));
+    // waves around our ring: denser (more waves) and taller with speed; in loud the grease dims it, less grease makes it louder, a pulse at the end
+    const vn = vNorm(f);
+    const waveOn = smooth(prog(f, buzzF1 - sec(0.3), buzzF1 + sec(0.6))) * (1 - smooth(prog(f, engStart - sec(0.9), engStart - sec(0.2))));
+    const dim = smooth(prog(f, c.loLess, c.loLess + sec(0.7)));
+    const rise = smooth(prog(f, c.loLouder, c.loLouder + sec(0.9)));
+    const loud = lerp(lerp(1, 0.4, dim), 1.55, rise);
+    const crispOn = smooth(prog(f, c.loCrisp - sec(0.1), c.loCrisp + sec(0.4))) * (1 - smooth(prog(f, engStart - sec(1.2), engStart - sec(0.4))));
+    const pulse = 1 + 0.22 * crispOn * Math.sin(((Math.PI * 2 * 3) / FPS) * (f - c.loCrisp));
+    const inLoud = f >= loStart ? 1 : 0;
+    const gM = lerp(1, loud, inLoud);
+    const waveA: WaveState = { amp: lerp(1.5, 2.6, smooth(vn)) * gM * (f >= loStart ? pulse : 1), k: lerp(24, 60, smooth(vn)), phase: wavePhA[Math.min(N - 1, Math.max(0, Math.round(f)))], opacity: waveOn };
+    // the denser ring: pops in once the spin has slowed down, its waves are twice as many (tighter) and travel faster
+    const denseIn = ease("outback", prog(f, denseT0, denseT0 + sec(0.6)));
+    const denseOut = 1 - ease("inout", prog(f, engStart - sec(1.0), engStart - sec(0.3)));
+    const waveB: WaveState = {
+      amp: 1.5 * pulse,
+      k: DENSE_TEETH,
+      phase: wavePhB[Math.min(N - 1, Math.max(0, Math.round(f)))],
+      opacity: smooth(prog(f, denseT0 + sec(0.4), denseT0 + sec(1.0))) * denseOut,
+    };
+    const pop = smooth(prog(f, c.loLess, c.loLess + sec(0.35)));
+    const gone = smooth(prog(f, c.loLouder, c.loLouder + sec(0.9)));
+    // engagement arcs
+    const arcsOn = f >= engT0 - sec(0.5) && f <= engT1 + sec(2.0);
+    const arcs = arcsOn ? [{ from: tipAngle(engT0, arcPawl), to: tipAngle(Math.min(f, engT1), arcPawl) }] : []; // ONE arc, on the clearest pawl
+    const arcAlpha = smooth(prog(f, engT0 - sec(0.1), engT0 + sec(0.3))) * (1 - smooth(prog(f, engT1 + sec(1.0), engT1 + sec(1.8))));
+    const arcHit = f < engT1 ? 0 : Math.exp(-(f - engT1) / (0.25 * FPS));
+    const thread = smooth(prog(f, c.fwOlder - sec(0.2), c.fwOlder + sec(0.5))) * (1 - smooth(prog(f, c.fwSince + sec(0.9), c.fwSince + sec(1.5))));
+    return {
+      counter,
+      counterAge: f - lastPass,
+      counterAlpha,
+      blur,
+      blurSpin: (f / FPS) * Math.PI * 2 * 0.6,
+      waveA,
+      waveB,
+      dense: { scale: denseIn * denseOut, angle: -Math.PI * 2 * V_LOUD * ((f - denseT0) / FPS) },
+      grease: { size: pop * (1 - gone), slide: gone },
+      arcs,
+      thread,
+      arcAlpha,
+      arcHit,
+    };
+  };
+  // the soft synthesized buzz: under the fast part of `buzz` and under the `loud` comparison ("faster clicks that blur into a buzz")
+  const buzzSfx = [
+    { from: buzzF1 + sec(0.8), to: loStart + sec(0.5) },
+    { from: c.loBlur - sec(0.4), to: c.loBlur + sec(2.4) },
+  ];
 
   // ---- the frame state ------------------------------------------------------------------------------------------------------------
   const frame = (f: number): FrameState => {
@@ -571,9 +751,12 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       : undefined;
     const slide = SLIDE_MM * (1 - ease("inout", prog(f, slideT0, slideT1)));
     const motion: BikeMotion = {};
-    // TODO(phase 2): freewheel -> freehub morph (the screw-on cluster with the ratchet inside, then the ratchet moves into the hub). Placeholder: the Ghost cog cluster hovers outboard, then slides onto the freehub body
-    const cl = f < c.fwSlides - sec(0.1) ? 1 : 1 - ease("inout", prog(f, c.fwSlides - sec(0.1), c.fwSlides + sec(1.0)));
-    if (f >= c.fwOlder - sec(0.3) && f < c.fwSlides + sec(1.2)) for (const id of COGS) motion[id] = { dz: 1.3 * cl };
+    // the screw-on: the advance is locked to the turn (a thread): SCREW_DZ * (1 - turns done / SCREW_TURNS)
+    const screwFrac = (SCREW_DZ / DZ_MM) * (1 + Math.cos(Math.PI * prog(f, screwT0, screwT1))) * 0.5;
+    const inScrew = f >= screwT0 && f < screwT1;
+    const fwRatchet = inScrew ? screwFrac : track(ratchetKeys, f);
+    const fwCogs = inScrew ? screwFrac : track(cogKeys, f);
+    if (fwCogs > 0.0005) for (const id of COGS) motion[id] = { dz: (DZ_MM / 100) * fwCogs };
     const dRoll = Math.abs(wheelAngle(f) - wheelAngle(f - 1));
     return {
       pedalTurns: pedalOf(f),
@@ -582,10 +765,11 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       wheelBlur: dRoll,
       drive: f >= B("problem-chain").startFrame - sec(0.6) && f < B("ratchet").startFrame ? S_FIXED : S_WHOLE,
       motion,
-      freehub: { pawlPose: pawlPoseAt(f), toothGlow: glowAt(f), springFlash: springFlashAt(f), slide },
+      freehub: { pawlPose: pawlPoseAt(f), toothGlow: glowAt(f), springFlash: springFlashAt(f), slide: slide + DZ_MM * fwRatchet, ringSlide: DZ_MM * fwRatchet },
       bikeX: bikeXAt(f),
       roadDrop: ease("inout", prog(f, rel("loud", 1.0), rel("loud", 2.2))) * (1 - ease("inout", prog(f, B("payoff").startFrame, B("payoff").startFrame + sec(1.2)))),
       scroll: scroll[i],
+      fx: fxAt(f),
       hw,
     };
   };
@@ -621,10 +805,12 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const FIXED_HUB: Vec3[] = [...ring(AX, AY, 62, -36, 18), ...ring(AX, AY, 62, 54, 18)];
   /** The ratchet ring itself (outer radius 22.6 mm): the hub close-ups fill the stage zone with it. */
   const HUB_RING: Vec3[] = [...ring(AX, AY, 23.5, -14, 16), ...ring(AX, AY, 23.5, 2, 16)];
-  /** Loud: the ring plus the place of the second, denser ring (phase 2) side by side: both rings in frame. */
-  const TWO_RINGS: Vec3[] = [...HUB_RING, ...ring(AX + 54, AY, 23.5, -14, 16), ...ring(AX + 54, AY, 23.5, 2, 16)];
+  /** buzz: our ring with its wave ring (radius ~29 mm at the tallest) around it. */
+  const BUZZ_VIEW: Vec3[] = [...ring(AX, AY, 30, -14, 18), ...ring(AX, AY, 30, 2, 18)];
+  /** Loud: our ring and the denser ring side by side, both with their wave rings: both rings in frame. */
+  const TWO_RINGS: Vec3[] = [...BUZZ_VIEW, ...ring(AX + DENSE_DX, AY, 30, -14, 18), ...ring(AX + DENSE_DX, AY, 30, 2, 18)];
   /** The freewheel -> freehub view: the hub from the side, axle horizontal: shell, ring, body and the cassette on it. */
-  const AXIS_SIDE: Vec3[] = [mm(AX - 60, AY - 75, -40), mm(AX + 60, AY + 75, -40), mm(AX - 60, AY - 75, 170), mm(AX + 60, AY + 75, 170)];
+  const AXIS_SIDE: Vec3[] = [mm(AX - 62, AY - 62, -40), mm(AX + 62, AY + 62, -40), mm(AX - 62, AY - 62, DZ_MM + 62), mm(AX + 62, AY + 62, DZ_MM + 62)];
   /** The rear derailleur and a little of the cassette: the teaser's dive. */
   const RD_ZONE: Vec3[] = [mm(TENSION_POS[0] - 55, TENSION_POS[1] - 45, Z_CH - 20), mm(TENSION_POS[0] + 55, TENSION_POS[1] + 45, Z_CH + 20), mm(GUIDE_POS[0] - 45, GUIDE_POS[1] + 35, Z_CH - 20), mm(GUIDE_POS[0] + 45, GUIDE_POS[1] - 35, Z_CH + 20)];
 
@@ -643,10 +829,10 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     { at: rel("pawls", 3.0), move: 2.6, pts: bikeShot(HUB_RING), az: -16, el: 9, fill: 0.92, top: 0.23, bottom: 0.67 },
     // coast: a very slow push in on the pawls (starts when the card has left)
     { at: end("coast") - sec(0.1), move: 3.2, pts: bikeShot(HUB_RING), az: -16, el: 9, fill: 0.96, top: 0.23, bottom: 0.67 },
-    // buzz: pull back from the hub to the whole rear wheel
-    { at: c.buNearly - sec(0.25), move: 5.3, pts: bikeShot(REAR_WHEEL_POINTS), az: -22, el: 12, fill: 0.97 },
-    // loud: front view, both rings in frame
-    { at: c.loMore + sec(0.85), move: 3.3, pts: bikeShot(TWO_RINGS), az: -6, el: 6, fill: 0.95, top: 0.23, bottom: 0.67 },
+    // buzz: a little back from the hub (room for the wave ring); it holds for the counted turn, the speed-up and the card
+    { at: B("buzz").startFrame + sec(0.9), move: 2.0, pts: bikeShot(BUZZ_VIEW), az: -16, el: 9, fill: 0.95, top: 0.23, bottom: 0.67 },
+    // loud: front view, both rings (ours and the denser one) in frame; it arrives before "More teeth" and the card (starts after the buzz card has left)
+    { at: c.loMore - sec(0.45), move: 2.2, pts: bikeShot(TWO_RINGS), az: -6, el: 6, fill: 0.97, top: 0.23, bottom: 0.67 },
     // engagement: the axis view of one ring
     { at: rel("engagement", 3.0), move: 2.8, pts: bikeShot(HUB_RING), az: -16, el: 9, fill: 0.92, top: 0.23, bottom: 0.67 },
     // freewheel: round to the side: the hub axle horizontal
@@ -763,11 +949,18 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     }
     return best;
   };
+  /** the pawl that carries the one 15 degree arc: the one at the top when the sweep starts (the clearest in the camera) */
+  const arcPawl = topPawl(engT0);
   const calloutAnchor: Ep02Choreo["calloutAnchor"] = (key, f, width, height) => {
     const pose = camera(f, width, height);
     if (key === "ring_edge") {
       // the ratchet ring seen at about 2 o'clock, on its outer wall (the ring is static in its beat)
       const at = toWorld(hubPoint(0.75 + wheelAngle(f) * 0, 22.6, -3.5), f);
+      return { screen: projectToScreen(at, pose, width, height), radius: Math.max(10, projectedRadius(at, 0.08, pose, width, height)) };
+    }
+    if (key === "arc_end") {
+      // the moving end of the slack arc of the top pawl
+      const at = toWorld(hubPoint(tipAngle(Math.min(f, engT1), arcPawl), 21.7, -3.5), f);
       return { screen: projectToScreen(at, pose, width, height), radius: Math.max(10, projectedRadius(at, 0.08, pose, width, height)) };
     }
     if (key === "pawl_top" || key === "spring_top") {
@@ -782,5 +975,6 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     return { screen: projectToScreen(at, pose, width, height), radius: Math.max(14, projectedRadius(at, a.radius, pose, width, height)) };
   };
 
-  return { focus, hwFocus, ticks, noNearFadeFrom, noNearFadeTo, highlights, cards, callouts, frame, camera, cameraOrbit, cameraPlan, calloutAnchor, toWorld };
+  const marks: Record<string, number> = { ...c, buzzF0, buzzF1, loStart, engT0, engT1, screwT0, screwT1, denseT0, turnPasses: turnPasses.length };
+  return { focus, hwFocus, ticks, buzzSfx, denseDx: DENSE_DX, marks, noNearFadeFrom, noNearFadeTo, highlights, cards, callouts, frame, camera, cameraOrbit, cameraPlan, calloutAnchor, toWorld };
 };

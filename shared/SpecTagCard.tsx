@@ -17,7 +17,35 @@ export interface SpecTagCardProps {
   endFrame?: number;
   /** Top edge in px (default: inside the bible top_zone, clear of the app UI of Shorts/TikTok/Reels). */
   top?: number;
+  /** Numbers that count up from 0 when the card lands (ease-out, ~0.6 s; the final text is exactly `text`): true = every number, or the indices (in reading order, big line first) of the numbers that count. */
+  countUp?: boolean | number[];
 }
+
+const NUMBER = /\d+(?:\.\d+)?/g;
+const COUNT_FRAMES = 18;
+
+/** `txt` with the numbers whose index (counted from `first`) is selected scaled by t (0..1); the digits after the point of a number are kept. */
+const counted = (txt: string, first: number, sel: (i: number) => boolean, t: number): string => {
+  let i = first;
+  return txt.replace(NUMBER, (m) => {
+    const idx = i++;
+    if (!sel(idx) || t >= 1) return m;
+    const dec = m.includes(".") ? m.split(".")[1].length : 0;
+    return (parseFloat(m) * t).toFixed(dec);
+  });
+};
+const countNumbers = (txt: string): number => (txt.match(NUMBER) ?? []).length;
+
+/** Two lines of text in one grid cell: the final text (invisible) fixes the size, the counted text is drawn over it, left aligned. */
+const CountLine: React.FC<{ final: string; shown: string }> = ({ final, shown }) =>
+  final === shown ? (
+    <>{final}</>
+  ) : (
+    <span style={{ display: "inline-grid" }}>
+      <span style={{ gridArea: "1 / 1", visibility: "hidden" }}>{final}</span>
+      <span style={{ gridArea: "1 / 1", justifySelf: "start", fontVariantNumeric: "tabular-nums" }}>{shown}</span>
+    </span>
+  );
 
 const splitText = (text: string): { big: string; sub?: string } => {
   const i = text.indexOf("|");
@@ -25,7 +53,7 @@ const splitText = (text: string): { big: string; sub?: string } => {
   return { big: text.slice(0, i).trim(), sub: text.slice(i + 1).trim() || undefined };
 };
 
-export const SpecTagCard: React.FC<SpecTagCardProps> = ({ variant, text, startFrame, endFrame, top }) => {
+export const SpecTagCard: React.FC<SpecTagCardProps> = ({ variant, text, startFrame, endFrame, top, countUp }) => {
   const { palette, look, typography, safe_zones: safe } = useBible();
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -64,6 +92,12 @@ export const SpecTagCard: React.FC<SpecTagCardProps> = ({ variant, text, startFr
   const rotate = interpolate(s, [0, 1], [-7, 0]);
   const opacity = interpolate(local, [0, 3], [0, 1], { extrapolateRight: "clamp" }) * (1 - exit);
 
+  // count-up: ease-out from 0 to the written number, from the moment the card lands
+  const tCount = countUp ? 1 - (1 - Math.min(1, Math.max(0, (local - 2) / COUNT_FRAMES))) ** 3 : 1;
+  const selects = (i: number) => (Array.isArray(countUp) ? countUp.includes(i) : !!countUp);
+  const bigShown = counted(big, 0, selects, tCount);
+  const subShown = sub ? counted(sub, countNumbers(big), selects, tCount) : undefined;
+
   const isAlert = variant === "alert";
   const bg = isAlert ? palette.card_alert_bg : palette.card_bg;
   const fg = isAlert ? palette.card_alert_text : palette.card_text;
@@ -100,8 +134,14 @@ export const SpecTagCard: React.FC<SpecTagCardProps> = ({ variant, text, startFr
       >
         <div style={{ width: 28, background: bar, borderRight: `6px solid ${ink}`, flex: "none" }} />
         <div style={{ padding: "26px 44px 28px 40px", fontFamily: family, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", whiteSpace: "nowrap" }}>
-          <div style={{ fontSize: bigSize, lineHeight: 1.05 }}>{big}</div>
-          {sub ? <div style={{ fontSize: subSize, lineHeight: 1.15, marginTop: 10, opacity: 0.9 }}>{sub}</div> : null}
+          <div style={{ fontSize: bigSize, lineHeight: 1.05 }}>
+            <CountLine final={big} shown={bigShown} />
+          </div>
+          {sub ? (
+            <div style={{ fontSize: subSize, lineHeight: 1.15, marginTop: 10, opacity: 0.9 }}>
+              <CountLine final={sub} shown={subShown ?? sub} />
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

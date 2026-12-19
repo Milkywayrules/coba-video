@@ -27,14 +27,17 @@ export interface FreehubSpec {
   springFlash?: number | number[];
   /** Ep02 `pawls` beat: slide the freehub body (with its pawls and springs) along the axle, mm towards the drive side (+Z). 0 = seated in the ring (default). */
   slide?: number;
+  /** Ep02 `freewheel` beat: slide the ratchet ring (with its tooth glow) along the axle, mm towards the drive side (+Z), so the ring can travel with a cog cluster. 0 = seated in the hub (default). */
+  ringSlide?: number;
 }
 
 // --- geometry (mm in, world units out) ---------------------------------------------------------------------------
 
 const polar = (a: number, r: number): [number, number] => [r * Math.cos(a), r * Math.sin(a)];
 
-/** Ratchet ring: an outer wall and, on its inside, 24 saw teeth. Valley corner k at angle k * pitch; the gentle slope rises inwards with +angle, then the steep face drops. */
-const ringGeometry = (): THREE.BufferGeometry => {
+/** Ratchet ring: an outer wall and, on its inside, `teeth` (default 24) saw teeth. Ep02's `loud` beat builds a denser ring (48 teeth) with the same generator. Valley corner k at angle k * pitch; the gentle slope rises inwards with +angle, then the steep face drops. */
+export const ringGeometry = (teeth: number = HUB_TEETH): THREE.BufferGeometry => {
+  const pitch = (Math.PI * 2) / teeth;
   const outer = new THREE.Shape();
   const N = 120;
   for (let i = 0; i < N; i++) {
@@ -44,9 +47,9 @@ const ringGeometry = (): THREE.BufferGeometry => {
   }
   outer.closePath();
   const pts: [number, number][] = [];
-  for (let k = 0; k < HUB_TEETH; k++) {
-    const a0 = k * HUB_PITCH;
-    pts.push(polar(a0, RING.rRoot), polar(a0 + HUB_PITCH * RING.gentle, RING.rTip));
+  for (let k = 0; k < teeth; k++) {
+    const a0 = k * pitch;
+    pts.push(polar(a0, RING.rRoot), polar(a0 + pitch * RING.gentle, RING.rTip));
   }
   outer.holes.push(new THREE.Path(pts.map(([x, y]) => new THREE.Vector2(x, y))));
   return extrude(outer, RING.z0, RING.z1);
@@ -226,6 +229,12 @@ const SpringFlash: React.FC<{ geometry: THREE.BufferGeometry; flash: number }> =
   return <mesh geometry={geometry} material={mat} scale={[1.35, 1, 1.35]} visible={o > 0.003} renderOrder={7} />;
 };
 
+/** The freehub body: as a Ghost it is drawn WITHOUT the inverted-hull outline (a Ghost hull stacks into a milky disc over the ring when seen face-on): only the faint fresnel x-ray, so pawls and teeth stay the clearest thing. */
+const BodyMesh: React.FC<{ geometry: THREE.BufferGeometry; color: string }> = ({ geometry, color }) => {
+  const vis = usePartVisual();
+  return <ToonMesh geometry={geometry} color={color} metal={0.8} extrusionAxis="z" outline={vis.ghost > 0.5 && vis.solid < 0.5 ? false : 0.016} />;
+};
+
 export interface RearFreehubProps {
   spec: FreehubSpec;
   /** Angle (rad) of the freehub body / cassette RELATIVE to the wheel (body angle - wheel angle). The ring and the shell are fixed to the wheel. */
@@ -249,6 +258,7 @@ export const RearFreehub: React.FC<RearFreehubProps> = ({ spec, bodyRel }) => {
   const frames = useMemo(() => Array.from({ length: HUB_PAWLS }, (_, j) => hingeFrame(j)), []);
   const bodyRot: [number, number, number] = [0, 0, bodyRel];
   const bodyPos: [number, number, number] = [0, 0, (spec.slide ?? 0) * MM];
+  const ringPos: [number, number, number] = [0, 0, (spec.ringSlide ?? 0) * MM];
 
   return (
     <>
@@ -257,13 +267,15 @@ export const RearFreehub: React.FC<RearFreehubProps> = ({ spec, bodyRel }) => {
       </BikePart>
 
       <BikePart id="ratchet_ring" motion={false}>
-        <ToonMesh geometry={ring} color={pal.pair_b} extrusionAxis="z" outline={0.02} />
-        <ToothGlow glow={glow} />
+        <group position={ringPos}>
+          <ToonMesh geometry={ring} color={pal.pair_b} extrusionAxis="z" outline={0.02} />
+          <ToothGlow glow={glow} />
+        </group>
       </BikePart>
 
       <BikePart id="freehub_body" motion={false}>
         <group position={bodyPos} rotation={bodyRot}>
-          <ToonMesh geometry={body} color={materials.steel_dark} metal={0.8} extrusionAxis="z" outline={0.016} />
+          <BodyMesh geometry={body} color={materials.steel_dark} />
         </group>
       </BikePart>
 

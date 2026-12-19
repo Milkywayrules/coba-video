@@ -459,7 +459,8 @@ export const useToonMaterials = (color: string, rimLight = true, highlightTint =
   const solidHullA = vis.solid ** 4;
   const ghostLine = 0.62; // thin parts: their hairline is drawn stronger than the generic faint ghost outline
   hull.color.copy(solidHull).lerp(palette.ghostEdge, gShare);
-  hull.opacity = Math.min(1, solidHullA + vis.ghost * (1 - vis.solid) * (opts.thin ? Math.max(0.4, ghostLine) : 0.4));
+  const ghostHullA = bible.ghost.hull_opacity ?? 0.4;
+  hull.opacity = Math.min(1, solidHullA + vis.ghost * (1 - vis.solid) * (opts.thin ? Math.max(ghostHullA, ghostLine) : ghostHullA));
   (hull.userData.uGhostShare as Uniform<number>).value = gShare;
   hull.transparent = fading;
   hull.depthWrite = !fading;

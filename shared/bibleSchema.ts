@@ -86,6 +86,8 @@ export const GhostSchema = z
     thin_floor: z.number().min(0).max(1).optional(),
     /** Opacity reached at the silhouette edges (fresnel). */
     edge_opacity: z.number().min(0).max(1).default(0.55),
+    /** Opacity of the pale outline of a Ghost part (the inverted hull), default 0.4. Lower = fill-and-edge-led Ghost: many stacked Ghost parts (a cog cluster) then do not add up to a white blob. */
+    hull_opacity: z.number().min(0).max(1).optional(),
     /** Duration of a state change solid <-> ghost <-> hidden (Ghost fade), seconds. */
     fade_s: z.number().positive(),
     focus_rule: z.string().optional(),

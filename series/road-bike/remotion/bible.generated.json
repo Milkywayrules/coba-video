@@ -46,6 +46,9 @@
         }
       }
     },
+    "lexicon": {
+      "derailleur": "derailer"
+    },
     "reference": "bible/voices/S2_sarcastic_buddy_casting.wav",
     "persona": "young American man, playful and lightly sarcastic, quick comedic timing; excited \"bro\" energy",
     "style_prompt": {
@@ -224,6 +227,47 @@
     "stroke_px": 10,
     "highlight_current_word": "#F2B632"
   },
+  "overlays": {
+    "counter": {
+      "font": "cards",
+      "size_px": 190,
+      "fill": "#FFFFFF",
+      "ink_stroke": true,
+      "done_fill": "gold",
+      "position": "top_zone"
+    },
+    "wave_ring": {
+      "color": "pair_b lightened 60% toward white",
+      "style": "flat ribbon around a ratchet ring",
+      "meaning": "waves = clicks per turn (denser = more clicks), height = loudness"
+    },
+    "blur_ring": {
+      "colors": [
+        "pair_b",
+        "card_bg"
+      ],
+      "style": "soft concentric streak ring (cartoon speed blur",
+      "no real motion blur)": null,
+      "use": "a part spinning too fast for its teeth to read"
+    },
+    "slack_arc": {
+      "color": "accent",
+      "style": "flat arc of the angle a pawl still has to travel",
+      "white end ticks": null,
+      "flashes white at the catch": null,
+      "label via callout \"15°\"": null
+    },
+    "grease_drop": {
+      "color": "gold",
+      "style": "toon blob with the ink outline"
+    },
+    "count_up": {
+      "where": "stat cards with numbers",
+      "duration_s": 0.6,
+      "ease": "out",
+      "rule": "the final text is exactly the episode text"
+    }
+  },
   "safe_zones": {
     "top_zone": [
       0.08,
@@ -250,6 +294,10 @@
     },
     "freehub_tick": {
       "file": "public/sfx/freehub_tick.wav",
+      "license": "self-generated (ours, commercial use ok)"
+    },
+    "buzz_loop": {
+      "file": "public/sfx/buzz_loop.wav",
       "license": "self-generated (ours, commercial use ok)"
     }
   },

@@ -3,7 +3,7 @@
 
     python3 scripts/make-sfx.py
 
-Writes public/sfx/freehub_tick.wav and public/sfx/closer_land.wav (a soft UI "tock" for each closer element landing: a short low pitch-dropped tone + a tiny wood-like click, ~0.16 s).
+Writes public/sfx/freehub_tick.wav, public/sfx/closer_land.wav and public/sfx/buzz_loop.wav (a soft UI "tock" for each closer element landing: a short low pitch-dropped tone + a tiny wood-like click, ~0.16 s).
 
 freehub_tick.wav: one soft mechanical tick of a freewheel pawl on a ratchet (about 40 ms:
 a short filtered-noise burst, a quiet high "ping" of the little metal part and a small low thump), 16-bit mono 48 kHz.
@@ -62,3 +62,33 @@ y *= np.minimum(1.0, t2 / 0.002)  # 2 ms attack
 y *= np.minimum(1.0, (n2 - np.arange(n2)) / (0.02 * SR))  # 20 ms fade-out
 y = y / np.max(np.abs(y)) * 0.8
 write("closer_land.wav", y)
+
+# buzz_loop.wav (Ep02 `buzz` / `loud`): a soft freehub buzz, a seamless 1.25 s loop. 120 tiny ticks per loop = 96 per second (the ~95 clicks a second of the
+# script), each one a miniature of freehub_tick (noise burst + metal ping + low thump) with a slightly different level, over a faint low body (the hub shell).
+# Everything is periodic over the loop (the ticks sit on an exact 500-sample grid, tails wrap around): it loops with no seam. Level is set in Ep02.tsx (`buzzVolume`).
+SRL = SR
+n3 = int(SRL * 1.25)
+period = 500  # samples at 48 kHz = 96 Hz
+rng3 = np.random.default_rng(11)
+tk = np.arange(int(SRL * 0.012)) / SRL
+mini_noise = rng3.standard_normal(len(tk))
+mini_noise = mini_noise - np.convolve(mini_noise, np.ones(12) / 12, mode="same")
+mini = 0.6 * mini_noise * np.exp(-tk / 0.0012) + 0.25 * np.sin(2 * np.pi * 3150 * tk) * np.exp(-tk / 0.0022) + 0.4 * np.sin(2 * np.pi * 190 * tk) * np.exp(-tk / 0.004)
+buzz = np.zeros(n3)
+for k in range(n3 // period):
+    gain = 0.75 + 0.25 * rng3.random()
+    i0 = k * period
+    seg = mini * gain
+    end = i0 + len(seg)
+    if end <= n3:
+        buzz[i0:end] += seg
+    else:  # wrap the tail around the loop point
+        buzz[i0:] += seg[: n3 - i0]
+        buzz[: end - n3] += seg[n3 - i0 :]
+tl = np.arange(n3) / SRL
+buzz += 0.12 * np.sin(2 * np.pi * 96 * tl) + 0.06 * np.sin(2 * np.pi * 192 * tl)  # the 96 Hz tone of the ticks (whole cycles per loop: 120)
+buzz *= 1.0 + 0.12 * np.sin(2 * np.pi * tl / 1.25)  # one slow swell per loop
+# soften the top a little (circular moving average), then normalise
+buzz = (np.roll(buzz, 1) + 2 * buzz + np.roll(buzz, -1)) / 4
+buzz = buzz / np.max(np.abs(buzz)) * 0.8
+write("buzz_loop.wav", buzz)
