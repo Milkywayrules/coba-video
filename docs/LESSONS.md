@@ -123,3 +123,8 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   The new clarity score in voice.py (presence 1.5-6 kHz vs body 80-800 Hz, compared with the reference) catches it.
   Lesson for checks: our numbers (pitch, brightness, pace) all looked fine while the voice was plainly wrong to the
   ear. When the human hears a problem the checks miss, build a measure for it and calibrate it on the bad example.
+- Captions came from the ASR transcript, so a misheard word would be shown on screen (Ep02 drive: "PADDLE AND THE
+  PAWS"). `voice.py` now writes caption words from the script with the ASR's timing (`script_words`); the ASR's digits
+  are kept where the words match ("1885"). Ep01 was checked: nothing misheard reached its captions.
+- The TTS cannot say some words ("derailleur": 4 of 4 takes wrong). Bible `voice.lexicon` respells them for the TTS
+  only; the script, captions and cards keep the real word.

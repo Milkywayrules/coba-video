@@ -79,6 +79,9 @@ def script_words(text: str, asr: list[dict]) -> list[dict]:
             out += [dict(asr[j], word=asr[j]["word"]) for j in range(j1, j2)]
         elif op == "insert":            # ASR heard extra words: drop them (their time goes to the neighbours)
             continue
+        elif op == "replace" and "".join(S[i1:i2]) == "".join(A[j1:j2]) and any(c.isdigit() for j in range(j1, j2) for c in asr[j]["word"]):
+            # same words, different split, and the ASR wrote digits ("1885" for "eighteen eighty-five"): keep its digits
+            out += [dict(asr[j]) for j in range(j1, j2)]
         else:                           # replace / delete: script words over the ASR span (or a 0.15 s slot)
             if j2 > j1:
                 t0, t1 = asr[j1]["start"], asr[j2 - 1]["end"]
