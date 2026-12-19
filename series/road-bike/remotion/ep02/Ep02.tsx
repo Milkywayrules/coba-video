@@ -35,7 +35,7 @@ import { Bike, DIMS } from "../bike";
 import { HighWheeler } from "../bike/HighWheeler";
 import { FPS, buildChoreo, type Ep02Choreo } from "./choreo";
 import { beatScript, cardText, episode } from "./episode";
-import { ToothCounter } from "./overlays";
+import { TickRings, ToothCounter } from "./overlays";
 import { ArcSweep, BlurRing, DenseRing, GreaseDrop, ThreadHelix, WaveRing } from "./props3d";
 import { TAIL_S } from "./module";
 
@@ -107,6 +107,12 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
   const bible = useMemo(() => withOverride(closeUp ? { ...baseBible, ghost: { ...baseBible.ghost, near_fade: undefined, hull_opacity: 0.12, opacity_near: 0.03, edge_opacity: 0.16 } } : baseBible, bibleOverride), [bibleOverride, closeUp]);
   const st = ch.frame(f);
   const pose = ch.camera(f, width, height);
+  // the hook's pulse rings sit on the rear hub (screen position and size follow the camera); only while a ring of a real click is alive
+  const hookEnd = ch.hookClicks.length ? ch.hookClicks[ch.hookClicks.length - 1].frame + 10 : 0;
+  const hubRing = f <= hookEnd && ch.hookClicks.some((c) => f >= c.frame && f < c.frame + 10) ? { screen: ch.calloutAnchor("freehub_body", f, width, height).screen, radius: ch.calloutAnchor("hub_rear", f, width, height).radius } : null;
+  const hookTitleStartS = timing.byId["hook-title"].startS;
+  /** bible `overlays.tick_pop`: the spoken "tick" words of the hook pop when they are said; the ASR start of a word after a pause is early, a tick is ~0.2 s long and ends where the ASR says. */
+  const tickPulseAt = (w: CaptionWord): number | undefined => (/^tick$/i.test(w.word.replace(/[^\p{L}]/gu, "")) && w.start < hookTitleStartS ? Math.max(w.start, w.end - 0.2) : undefined);
 
   return (
     <BibleProvider bible={bible}>
@@ -172,13 +178,19 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
               return <Callout key={i} anchor={a.screen} offset={c.offset} label={c.label} markerRadius={a.radius} marker={c.marker} fade={fade} startFrame={c.start} endFrame={c.end} />;
             })}
             <ToothCounter n={st.fx.counter} total={24} age={st.fx.counterAge} alpha={st.fx.counterAlpha} />
-            <Captions words={words} />
+            {hubRing ? <TickRings clicks={ch.hookClicks} frame={f} center={hubRing.screen} radius={hubRing.radius} /> : null}
+            <Captions words={words} pulseAt={tickPulseAt} />
             <Watermarks closerStartFrame={closerStart} />
             <BrandCloser startFrame={closerStart} tagline={brandTagline(taglineVariant)} cta={episode.closer_cta} />
             <NarrationAudio timing={timing} narrationDir={narrationDir} />
             {ch.buzzSfx.map((w, i) => (
               <Sequence key={`bz${i}`} from={w.from} durationInFrames={Math.max(1, w.to - w.from)} layout="none">
                 <Audio src={staticFile("sfx/buzz_loop.wav")} loop volume={(fr) => buzzVolume * Math.min(1, fr / 12) * Math.min(1, (w.to - w.from - fr) / 15)} />
+              </Sequence>
+            ))}
+            {ch.hookClicks.map((c) => (
+              <Sequence key={`hk${c.frame}`} from={c.frame} durationInFrames={9} layout="none">
+                <Audio src={staticFile("sfx/freehub_tick_close.wav")} volume={c.vol} />
               </Sequence>
             ))}
             {ch.ticks.map((t, i) => (

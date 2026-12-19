@@ -31,6 +31,8 @@ export interface ManifestBeat {
   speech_s?: number;
   /** Paced manifest only: silence inserted inside the beat: at `t` seconds of the RAW narration, `add_s` seconds were added. */
   inserts?: { t: number; add_s: number }[];
+  /** Paced manifest only: silence in front of the first word (episode.yaml `pause_before_ms`, a cold open). Word times already include it. */
+  lead_s?: number;
 }
 
 export interface NarrationManifest {
@@ -62,6 +64,8 @@ export interface BeatTiming {
   speechEndFrame: number;
   /** Silence inserted inside the beat by the pacing step (see ManifestBeat.inserts); empty without a paced manifest. */
   inserts: { t: number; add_s: number }[];
+  /** Silence in front of the first word of the beat (cold open, see ManifestBeat.lead_s); 0 for almost every beat. */
+  leadS: number;
   /** Spoken words with times in seconds from the start of the COMPOSITION. */
   words: CaptionWord[];
   /** Audio file relative to the narration folder (undefined while the beat has no voice yet). */
@@ -133,6 +137,7 @@ export const buildTiming = ({ script, manifest, fps, pauseMs, tailS }: BuildTimi
       speechS,
       speechEndFrame: Math.round((startS + speechS) * fps),
       inserts: haveReal && m!.inserts ? m!.inserts : [],
+      leadS: haveReal && m!.lead_s ? m!.lead_s : 0,
       words: rel.map((w) => ({ word: w.word, start: startS + w.start, end: startS + w.end })),
       audio: haveReal ? m!.file : undefined,
       estimated: !haveReal,
@@ -167,8 +172,8 @@ const fetchManifest = async (url: string): Promise<NarrationManifest | null> => 
 export const loadManifest = async (narrationDir: string): Promise<NarrationManifest | null> =>
   (await fetchManifest(staticFile(`${narrationDir}/paced_manifest.json`))) ?? (await fetchManifest(staticFile(`${narrationDir}/manifest.json`)));
 
-/** A time `s` seconds into the RAW narration of `beat`, moved to the same spot in the paced beat (silence added before it is counted). */
-export const pacedOffsetS = (beat: BeatTiming, s: number): number => s + beat.inserts.reduce((n, i) => (i.t <= s ? n + i.add_s : n), 0);
+/** A time `s` seconds into the RAW narration of `beat`, moved to the same spot in the paced beat (the lead and the silence added before it are counted). */
+export const pacedOffsetS = (beat: BeatTiming, s: number): number => beat.leadS + s + beat.inserts.reduce((n, i) => (i.t <= s ? n + i.add_s : n), 0);
 
 /** One <Audio> per beat, placed at the beat start. Beats without a recording stay silent. */
 export const NarrationAudio: React.FC<{ timing: EpisodeTiming; narrationDir: string; volume?: number }> = ({ timing, narrationDir, volume = 1 }) => (

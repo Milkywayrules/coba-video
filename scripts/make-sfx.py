@@ -92,3 +92,22 @@ buzz *= 1.0 + 0.12 * np.sin(2 * np.pi * tl / 1.25)  # one slow swell per loop
 buzz = (np.roll(buzz, 1) + 2 * buzz + np.roll(buzz, -1)) / 4
 buzz = buzz / np.max(np.abs(buzz)) * 0.8
 write("buzz_loop.wav", buzz)
+
+# freehub_tick_close.wav (Ep02 hook cold open): the same tick as freehub_tick, "close-miked": a fuller body (longer ring of the metal, a longer thump and a
+# little ring of the hub shell), so a stream of ~6 clicks a second can reach about -20 LUFS in the cold open without clipping (the plain tick is peaky and
+# only reaches about -25 LUFS at that rate). Used for the whole hook (cold open loud, under the voice low, Ep02.tsx); the coast / backpedal beats keep
+# freehub_tick. 140 ms, 16-bit mono 48 kHz, deterministic.
+rng4 = np.random.default_rng(23)
+n4 = int(SR * 0.140)
+t4 = np.arange(n4) / SR
+nz = rng4.standard_normal(n4)
+nz = nz - np.convolve(nz, np.ones(24) / 24, mode="same")
+click4 = nz * np.exp(-t4 / 0.008)
+ping4 = (np.sin(2 * np.pi * 3150 * t4) + 0.5 * np.sin(2 * np.pi * 5230 * t4) + 0.3 * np.sin(2 * np.pi * 7410 * t4)) * np.exp(-t4 / 0.030)
+thump4 = np.sin(2 * np.pi * 190 * t4) * np.exp(-t4 / 0.040)
+shell4 = np.sin(2 * np.pi * 820 * t4) * np.exp(-t4 / 0.040)
+x4 = 0.35 * click4 + 0.30 * ping4 + 0.50 * thump4 + 0.40 * shell4
+x4 *= np.minimum(1.0, t4 / 0.0004)
+x4 *= np.minimum(1.0, (n4 - np.arange(n4)) / (0.020 * SR))
+x4 = x4 / np.max(np.abs(x4)) * 0.8
+write("freehub_tick_close.wav", x4)

@@ -17,6 +17,9 @@ Rules (bible `pacing:`, per-beat overrides in episode.yaml):
   beat_pause_ms             silence after every beat
   before_problem_pause_ms   silence in front of beats whose id starts with "problem-" and in front of "payoff" (the "But..." beats)
   after_reveal_pause_ms     silence after beats flagged `reveal: true` in episode.yaml
+  pause_before_ms           (episode.yaml, per beat only) silence BEFORE the first word of the beat: a cold open (Ep02 hook: the real hub click
+                            alone, `pause_before_ms: 1000`). The lead is part of the beat: its word times, `speech_s` and `duration_s` include it,
+                            `lead_s` tells the composition (shared/narration.tsx `pacedOffsetS` adds it), `inserts[].t` stay in RAW narration time.
   episode.yaml `pause_after_ms` on a beat overrides all of the above for the silence after that beat;
   `ellipsis_pause_ms` / `sentence_pause_ms` on a beat override those two inside it.
 Sentence ends are found from the beat's `say` text (episode.yaml), matched to the ASR word list by a token alignment (numbers are
@@ -178,6 +181,7 @@ def main() -> None:
             continue
         m = man["beats"][bid]
         pcm, sr = read_wav(out / "beats" / f"{bid}.wav")
+        lead = beat.get("pause_before_ms", 0) / 1000   # cold open: silence in front of the first word
         words = m["words"]
         say = beat["say"][a.lang]
         cuts = []  # (orig_t, add_s, kind, natural_s)
@@ -204,7 +208,7 @@ def main() -> None:
         else:
             after, why = cfg["beat_pause_ms"], "beat"
         # build the paced samples
-        pieces, prev = [], 0
+        pieces, prev = [np.zeros(int(round(lead * sr)), dtype=np.int16)], 0
         for t, add, *_ in cuts:
             k = int(round(t * sr))
             pieces += [pcm[prev:k], np.zeros(int(round(add * sr)), dtype=np.int16)]
@@ -218,9 +222,9 @@ def main() -> None:
 
         nw = []
         for w in words:
-            s = w["start"] + shift(w["start"])
+            s = lead + w["start"] + shift(w["start"])
             nw.append({"word": w["word"], "start": round(s, 3), "end": round(s + max(0.0, w["end"] - w["start"]), 3)})
-        speech = len(pcm) / sr + sum(c[1] for c in cuts)
+        speech = lead + len(pcm) / sr + sum(c[1] for c in cuts)
         dur = len(new) / sr
         total += dur
         paced["beats"][bid] = {
@@ -228,6 +232,7 @@ def main() -> None:
             "duration_s": round(dur, 3),
             "speech_s": round(speech, 3),
             "pause_after_ms": after,
+            **({"lead_s": round(lead, 3)} if lead else {}),
             "source_duration_s": m["duration_s"],
             "inserts": [{"t": c[0], "add_s": c[1]} for c in cuts],
             "words": nw,

@@ -192,6 +192,8 @@ overlays:                    # small explainer graphics drawn over / around the 
   slack_arc: { color: accent, style: flat arc of the angle a pawl still has to travel, white end ticks, flashes white at the catch, label via callout "15°" }
   grease_drop: { color: gold, style: toon blob with the ink outline }
   count_up: { where: stat cards with numbers, duration_s: 0.6, ease: out, rule: the final text is exactly the episode text }
+  tick_ring: { color: accent, style: thin flat ring (5 px, no fill) drawn over the hub, one per real freehub click, grows from ~1.4x to ~3.2x the hub radius in 0.3 s (ease out) and fades, use: Ep02 hook cold open + the spoken ticks (the picture of the sound), fades out with the click sound after the title card lands }
+  tick_pop: { target: the caption word TICK in the Ep02 hook, scale: 1.15, duration_s: 0.15, style: one sine pulse (up and back) on top of the current-word scale, starts at the spoken onset of the word }
 
 safe_zones:                  # fractions of frame height; see docs/GLOSSARY.md
   top_zone: [0.08, 0.24]     # Spec tags
@@ -206,6 +208,9 @@ sfx:                         # sparse, low, under the voice; SELF-GENERATED only
     license: self-generated (ours, commercial use ok)
   freehub_tick:
     file: public/sfx/freehub_tick.wav   # ep01 teaser: one tick per lit ratchet tooth, ~-24 LUFS-ish under the voice (Ep01.tsx `tickVolume`), fades out under the closer
+    license: self-generated (ours, commercial use ok)
+  freehub_tick_close:
+    file: public/sfx/freehub_tick_close.wav   # ep02 hook: the same tick close-miked (fuller body), one per 15 degrees of wheel turn: cold open ~-20 LUFS short-term (Ep02.tsx `HOOK_CLICK_VOL.cold`), under the voice at the low level of freehub_tick (`.voice`), faded out after the title card lands
     license: self-generated (ours, commercial use ok)
   buzz_loop:
     file: public/sfx/buzz_loop.wav      # ep02 buzz / loud: a soft 96-ticks-per-second buzz, seamless 1.25 s loop, faded in/out under the voice (Ep02.tsx `buzzVolume`, ~-26 dBFS). Self-made like the others (scripts/make-sfx.py)

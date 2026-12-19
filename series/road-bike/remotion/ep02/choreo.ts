@@ -49,6 +49,9 @@ export type Ep02CardSpec = Omit<CardSpec, "variant"> & { variant: CardSpec["vari
 export type Ep02BuildOptions = Omit<BuildOptions, "cards"> & { cards: Record<string, { type: "title" | "stat" | "alert" | "recap"; text: string }[]> };
 
 export const FPS = 30;
+/** Volume (Remotion `volume` of sfx/freehub_tick_close.wav) of the hook's clicks: `cold` in the cold open (about -20 LUFS short-term in the draft mix: the voice sits at -14), `voice` under the narration
+ *  (the low level of the coast beat's ticks, `tickVolume` in Ep02.tsx). */
+export const HOOK_CLICK_VOL = { cold: 1.15, voice: 0.22 };
 const sec = (s: number) => Math.round(s * FPS);
 
 /** The bike stands centred on the road slab (see Ep01 BIKE_X): the rear tyre contact point. */
@@ -145,6 +148,11 @@ export interface Ep02Choreo {
   hwFocus: FocusKeyframe[];
   /** Frames of the freehub tick SFX (one per tooth that passes a pawl while coasting / backpedaling / in the counted buzz turn). */
   ticks: number[];
+  /**
+   * The hook's real clicks (one per 15 degrees of rear-wheel turn relative to the freehub body, found from the wheel angle curve): the frame, the volume of
+   * the click sound (`HOOK_CLICK_VOL`: loud in the cold open, low under the voice, faded out after the title card lands) and the visual weight of its pulse ring.
+   */
+  hookClicks: { frame: number; vol: number; ring: number }[];
   /** Windows (frames) of the soft synthesized buzz (sfx/buzz_loop.wav): the fast part of `buzz` and the `loud` comparison. */
   buzzSfx: { from: number; to: number }[];
   /** Spacing (mm) of the denser ring from ours in `loud`. */
@@ -181,7 +189,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
 
   // ---- cues (the words of the real narration as the ASR wrote them) ---------------------------------------------------------
   const c = {
-    hookStop: cue("hook", /^stop$/i, 0.0),
+    hookGoes: cue("hook", /^goes$/i, 0.5),
     titleBuild: cue("hook-title", /^build$/i, 0.15),
     fxPenny: cue("problem-fixed", /^penny$/i, 0.06),
     fxPedals: cue("problem-fixed", /^pedals$/i, 0.2),
@@ -264,13 +272,19 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const w = new Float64Array(N); // wheel turns (forward = positive)
   const b = new Float64Array(N); // freehub body / cassette / cranks (in chain turns)
   /** rps speeds (turns per second). Kept at <= 0.6 relative turn/s wherever the teeth must read (spin aliasing, docs/LESSONS.md). */
-  const V0 = 0.5 * (50 / 11); // the hook: cranks at 0.5 turn/s through the 50x11 gear
+  const V0 = 0.5 * (50 / 11); // the OLD hook: cranks at 0.5 turn/s through the 50x11 gear (kept only for the crank phase the later beats start from, see HOOK_B0)
   const V_FIXED = 0.55; // fixed-gear wheel: the 16-tooth cog stays below 0.35 tooth/frame
   const V_DRIVE = 0.22;
   const V_BACK = 0.2;
-  const TAU_HOOK = 3.2; // s: how long the wheel coasts on in the hook
   const TAU_COAST = 4.6;
-  const hookStopAt = c.hookStop + sec(0.15);
+  /** The crank / cassette phase (turns) the approved draft had at the end of the hook (cranks turned until "Stop", then slowed to a halt in 0.5 s): the hook now has the cranks still
+   *  from the first frame (the cold open is a coast), but the later beats keep starting from the same pedal position. */
+  const HOOK_B0 = (() => {
+    const stop = sec(0.15);
+    let v = 0;
+    for (let f = 1; f <= stop + sec(0.5); f++) v += (f < stop ? V0 : V0 * (1 - smooth(prog(f, stop, stop + sec(0.5))))) / FPS;
+    return v;
+  })();
   const chainLock = B("problem-chain").startFrame - sec(0.55); // the fixed-gear bike appears (hidden before): body and wheel are locked from here
   const chainEnd = end("problem-chain");
   const driveStart = rel("drive", 0.15);
@@ -331,11 +345,90 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   for (let f = buzzF0 + 1; f <= buzzF1; f++) buzzSum += buzzRamp(f) / FPS;
   const V_SLOW = 1 / buzzSum;
 
+  // ---- the hook: one click per 15 degrees of wheel turn ---------------------------------------------------------------------------
+  // The hook starts with a COLD OPEN (episode.yaml `pause_before_ms`): the wheel coasts, the cranks are still, and the only sound is the real freehub click.
+  // The sound follows the picture's physics: the wheel angle relative to the freehub body is psi (teeth = psi * 24); a click is the instant psi crosses a whole tooth
+  // (a pitch is 360 / 24 = 15 degrees). So the wheel angle curve is BUILT from the click times: psi(t) passes through (t_k, k) for every click k (a monotone cubic through
+  // those points: always turning forward, smooth speed). The click times: the spoken "tick"s each get one real click in the gap right AFTER the word (the manifest word
+  // end + 0.10 s, + 0.20 s for the last word of the beat: its closing "k" is still sounding); before them the clicks are a decaying coast (the interval between
+  // clicks grows like exp(t / tau): about 7 clicks a second at the start, about 1.8 a second at the first spoken tick, so the wheel slows down naturally), and none of
+  // them may fall inside a spoken tick (it is moved to just before the word); after them the wheel keeps coasting until it is out of sight.
+  const hookWords = B("hook").words;
+  const isTick = (wd: { word: string }) => /^tick$/i.test(wd.word.replace(/[^\p{L}]/gu, ""));
+  const tickWords = hookWords.filter(isTick);
+  /** Where a spoken tick is actually sounding: the ASR START of a word after a pause is early (it takes in the silence), the END is right; a tick is about 0.2 s long. */
+  const spokenSpan = (wd: { end: number }): [number, number] => [wd.end - 0.28, wd.end + 0.04];
+  const hookClickTimes = ((): number[] => {
+    const lastWord = hookWords[hookWords.length - 1];
+    const anchors = tickWords.map((wd) => wd.end + (wd === lastWord ? 0.2 : 0.1));
+    const forbid = tickWords.map(spokenSpan);
+    const D0 = 0.135; // s between clicks at the very start (7.4 a second)
+    const dRef = anchors.length > 1 ? anchors[1] - anchors[0] : 0.56;
+    const first = anchors[0] ?? B("hook").startS + 3.0;
+    const tRef = anchors.length > 1 ? (anchors[0] + anchors[1]) / 2 : first + dRef / 2;
+    const tau = tRef / Math.log(dRef / D0);
+    const dAt = (t: number) => D0 * Math.exp(t / tau);
+    const back: number[] = [];
+    let t = first;
+    for (let g = 0; g < 80; g++) {
+      let tp = t - dAt(t - dAt(t) / 2);
+      for (const [a, z] of forbid) if (tp > a && tp < z) tp = a - 0.02;
+      if (tp < -0.3) break;
+      back.unshift(tp);
+      t = tp;
+    }
+    const fwd: number[] = [];
+    t = anchors.length ? anchors[anchors.length - 1] : first;
+    const tEnd = B("problem-fixed").startFrame / FPS + 1;
+    for (let g = 0; g < 80 && t < tEnd; g++) {
+      t += dAt(t + dAt(t) / 2);
+      fwd.push(t);
+    }
+    return [...back, ...(anchors.length ? anchors : [first]), ...fwd];
+  })();
+  /** psi in TEETH as a function of time (monotone cubic Hermite, Fritsch-Carlson, through (click time, tooth count)); clicks before t = 0 are the run-up of the curve. */
+  const hookPsiTeeth = ((): ((tS: number) => number) => {
+    const ts = hookClickTimes;
+    const nNeg = ts.filter((x) => x < 0).length;
+    const ys = ts.map((_, i) => i - nNeg + 1); // the first click at t >= 0 is tooth 1
+    const n = ts.length;
+    const m = ts.slice(1).map((x, i) => (ys[i + 1] - ys[i]) / (x - ts[i]));
+    const d = ts.map((_, i) => (i === 0 ? m[0] : i === n - 1 ? m[n - 2] : (m[i - 1] + m[i]) / 2));
+    for (let i = 0; i < n - 1; i++) {
+      const a = d[i] / m[i];
+      const bb = d[i + 1] / m[i];
+      const r = a * a + bb * bb;
+      if (r > 9) {
+        const k = 3 / Math.sqrt(r);
+        d[i] = k * a * m[i];
+        d[i + 1] = k * bb * m[i];
+      }
+    }
+    return (tS: number): number => {
+      if (tS <= ts[0]) return ys[0] + m[0] * (tS - ts[0]);
+      if (tS >= ts[n - 1]) return ys[n - 1]; // the wheel has stopped (long after the bike left the screen)
+      let lo = 0;
+      let hi = n - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (ts[mid] <= tS) lo = mid;
+        else hi = mid;
+      }
+      const h = ts[hi] - ts[lo];
+      const u = (tS - ts[lo]) / h;
+      const u2 = u * u;
+      const u3 = u2 * u;
+      return (2 * u3 - 3 * u2 + 1) * ys[lo] + (u3 - 2 * u2 + u) * h * d[lo] + (-2 * u3 + 3 * u2) * ys[hi] + (u3 - u2) * h * d[hi];
+    };
+  })();
+  const hookTeeth = (f: number): number => hookPsiTeeth(f / FPS);
+  /** Wheel speed (turns/s) in the hook: the derivative of the click curve (the wheel turns forward only). */
+  const hookWheelV = (f: number): number => ((hookTeeth(f) - hookTeeth(f - 1)) * FPS) / HUB_TEETH;
+
   // ONE per-frame integration: each frame says what the wheel and the body do.
   // explicit piecewise speeds are easier to read than a flag soup:
   const wheelV = (f: number): number => {
-    if (f < hookStopAt) return V0;
-    if (f < chainLock) return V0 * Math.exp(-(f - hookStopAt) / (TAU_HOOK * FPS)); // hook / title / penny-farthing: the wheel coasts on (hidden from problem-fixed)
+    if (f < chainLock) return hookWheelV(f); // hook / title / penny-farthing: the wheel coasts on, click for click as the sound has it (hidden from problem-fixed)
     if (f < B("ratchet").startFrame) return V_FIXED * smooth(prog(f, chainLock + sec(0.5), chainLock + sec(1.6))) * (1 - smooth(prog(f, chainEnd - sec(3.0), chainEnd - sec(0.4))));
     if (f < driveStart) return 0;
     if (f < coastStop) return V_DRIVE * smooth(prog(f, driveStart, driveStart + sec(1.1))); // drive: the pawls drag the ring along
@@ -362,9 +455,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const recapLock = (f: number): number => V_RECAP + (1.6 - V_RECAP) * (1 - smooth(prog(f, recapStart, recapStart + sec(1.2))));
   // body speed: follows the wheel (locked) or stands still (coast) or runs backwards (backpedal) or turns forward from a stop (engagement)
   const bodyV = (f: number): number => {
-    if (f < hookStopAt) return V0;
-    if (f < hookStopAt + sec(0.5)) return V0 * (1 - smooth(prog(f, hookStopAt, hookStopAt + sec(0.5)))); // the cranks stop, the wheel keeps turning
-    if (f < chainLock) return 0;
+    if (f < chainLock) return 0; // hook: the cranks are still, the wheel coasts (cold open)
     if (f < coastStop) return wheelV(f); // locked: fixed gear, ratchet (rest), drive
     if (f < coastStop + sec(0.4)) return V_DRIVE * (1 - smooth(prog(f, coastStop, coastStop + sec(0.4)))); // "now stop pedaling": the cranks stop
     if (f < bpStart) return 0;
@@ -379,8 +470,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     if (f >= recapStart && f < teaserStart) return f < recapStop ? recapLock(f) : recapLock(f) * (1 - smooth(prog(f, recapStop, recapStop + sec(0.4)))); // recap: the body turns with the ring, then stops at "slide"
     return wheelV(f); // locked again from the catch
   };
-  w[0] = 0;
-  b[0] = 0;
+  w[0] = HOOK_B0 + hookTeeth(0) / HUB_TEETH;
+  b[0] = HOOK_B0;
   for (let f = 1; f < N; f++) {
     w[f] = w[f - 1] + wheelV(f) / FPS;
     b[f] = b[f - 1] + bodyV(f) / FPS;
@@ -399,6 +490,22 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
 
   /** psi in turns (>= 0), pawl pose of every pawl (the three in-phase pawls share it), tick frames and the tooth glow events. */
   const psiT = (f: number) => at(w, f) - at(b, f);
+
+  // the hook's clicks: the frames where psi crosses a whole tooth (floor(psi * 24) goes up), found from the wheel angle itself
+  const hookClicks: Ep02Choreo["hookClicks"] = [];
+  {
+    const lead = B("hook").leadS;
+    const titleT = B("hook-title").startS;
+    for (let f = 1; f < B("problem-fixed").startFrame; f++) {
+      if (Math.floor(psiT(f) * HUB_TEETH + 1e-9) <= Math.floor(psiT(f - 1) * HUB_TEETH + 1e-9)) continue;
+      const tS = f / FPS;
+      // volume: loud in the cold open, down to the low level just before the voice starts (0.3 to 0.05 s before the first word, so no loud click sits on its onset), faded out over 1.2 s once the title card lands
+      const level = lerp(HOOK_CLICK_VOL.cold, HOOK_CLICK_VOL.voice, smooth(prog(tS, lead - 0.3, lead - 0.05)));
+      const ring = 1 - smooth(prog(tS, titleT, titleT + 1.2));
+      if (ring <= 0.01) continue;
+      hookClicks.push({ frame: f, vol: level * ring, ring });
+    }
+  }
   const rawPose = new Float64Array(N);
   const poseArr = new Float64Array(N);
   const ticks: number[] = [];
@@ -864,7 +971,11 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const bikeShot = (pts: Vec3[]) => (f: number): Vec3[] => pts.map((p) => toWorld(p, f));
   const ring = (cx: number, cy: number, r: number, z: number, n = 16): Vec3[] => Array.from({ length: n }, (_, k) => mm(cx + r * Math.cos((k / n) * Math.PI * 2), cy + r * Math.sin((k / n) * Math.PI * 2), z));
   const [AX, AY] = DIMS.REAR_AXLE;
+  /** Radius (mm) of the wheel part the cold open frames around the axle. */
+  const COLD_R = 190;
   const Z_CH = DIMS.Z_CHAIN;
+  /** The cold open: the rear hub and the inner part of the wheel (spokes, the hub in the middle), the camera close to the wheel plane. */
+  const COLD_OPEN: Vec3[] = [...ring(AX, AY, COLD_R, 0, 20), ...ring(AX, AY, COLD_R, Z_CH, 20)];
   /** The rear wheel with a little air: the hook's push ends here (the title card sits over it). */
   const HOOK_END: Vec3[] = [...ring(AX, AY, 420, 0, 20), ...ring(AX, AY, 420, Z_CH, 20)];
   /** The penny-farthing (world points: nothing in the bike frame moves them). */
@@ -893,9 +1004,12 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   ];
 
   const shots: Shot[] = [
-    // hook: wide three-quarter, then a slow push towards the rear hub; it arrives just after the title card slams in
-    { at: 0, move: 0, pts: bikeShot(BIKE_POINTS), az: -34, el: 15, hold: 0, fill: 0.95 },
-    { at: B("hook-title").startFrame + sec(0.15), move: 4.5, pts: bikeShot(HOOK_END), az: -22, el: 12, fill: 0.95 },
+    // hook: COLD OPEN on the coasting rear hub (the clicks alone), then the camera pulls out to the wide three-quarter of the finished bike (arrives with the word "goes",
+    // the hook framing of the approved draft), then the slow push towards the rear hub (arrives just after the title card slams in; it takes the time that is left,
+    // at least a comfortable 0.9 s)
+    { at: 0, move: 0, pts: bikeShot(COLD_OPEN), az: -34, el: 15, hold: 0, fill: 0.95 },
+    { at: c.hookGoes, move: 2.6, pts: bikeShot(BIKE_POINTS), az: -34, el: 15, fill: 0.95 },
+    { at: B("hook-title").startFrame + sec(0.15), move: Math.max(0.9, (B("hook-title").startFrame + sec(0.15) - c.hookGoes) / FPS - (bible.look.camera?.hold_s ?? 0.6)), pts: bikeShot(HOOK_END), az: -22, el: 12, fill: 0.95 },
     // problem-fixed: swing to the side view of the penny-farthing (and our Ghost pedals beside it); it holds for the whole beat
     { at: c.fxTurns - sec(0.2), move: 3.0, pts: hwScene, az: -3, el: 9, fill: 0.95 },
     // problem-chain: back to the bike: the whole drivetrain (the cranks circle with the wheel); the push to the hub starts after the card
@@ -1094,5 +1208,5 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   };
 
   const marks: Record<string, number> = { ...c, buzzF0, buzzF1, loStart, engT0, engT1, screwT0, screwT1, denseT0, turnPasses: turnPasses.length };
-  return { focus, hwFocus, ticks, buzzSfx, denseDx: DENSE_DX, marks, noNearFadeFrom, noNearFadeTo, highlights, cards, callouts, frame, camera, cameraOrbit, cameraPlan, calloutAnchor, toWorld, recapLift };
+  return { focus, hwFocus, ticks, hookClicks, buzzSfx, denseDx: DENSE_DX, marks, noNearFadeFrom, noNearFadeTo, highlights, cards, callouts, frame, camera, cameraOrbit, cameraPlan, calloutAnchor, toWorld, recapLift };
 };

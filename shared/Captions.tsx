@@ -37,9 +37,16 @@ export interface CaptionsProps {
   uppercase?: boolean;
   /** How long the last chunk lingers after its final word, seconds. */
   holdS?: number;
+  /**
+   * Words that pop when they are spoken (bible `overlays.tick_pop`: Ep02's "TICK"): returns the second the pop starts (the word's spoken onset), or
+   * undefined for a word that does not pop. The word then scales to `pulseScale` and back within `pulseS` seconds. Absent = no pop (Ep01).
+   */
+  pulseAt?: (w: CaptionWord) => number | undefined;
+  pulseScale?: number;
+  pulseS?: number;
 }
 
-export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, holdS = 0.35 }) => {
+export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, holdS = 0.35, pulseAt, pulseScale = 1.15, pulseS = 0.15 }) => {
   const { captions, typography, safe_zones: safe } = useBible();
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -87,7 +94,12 @@ export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, hol
         pointerEvents: "none",
       }}
     >
-      {chunk.map((w, i) => (
+      {chunk.map((w, i) => {
+        // pop: a quick scale pulse (sine up and down) on the word as it is spoken
+        const p0 = pulseAt?.(w);
+        const u = p0 === undefined ? 1 : (t - p0) / pulseS;
+        const pop = u >= 0 && u < 1 ? 1 + (pulseScale - 1) * Math.sin(Math.PI * u) : 1;
+        return (
         <span
           key={`${idx}-${i}`}
           style={{
@@ -101,13 +113,14 @@ export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, hol
             WebkitTextStroke: `${stroke}px ${captions.stroke}`,
             paintOrder: "stroke fill",
             textShadow: `0 7px 0 ${captions.stroke}`,
-            transform: i === current ? "scale(1.07)" : undefined,
+            transform: i === current ? `scale(${1.07 * pop})` : pop !== 1 ? `scale(${pop})` : undefined,
             whiteSpace: "nowrap",
           }}
         >
           {w.word}
         </span>
-      ))}
+        );
+      })}
     </div>
   );
 };

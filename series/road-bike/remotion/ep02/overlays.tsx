@@ -38,3 +38,42 @@ export const ToothCounter: React.FC<{ n: number; total: number; age: number; alp
     </div>
   );
 };
+
+/**
+ * Pulse ring of the hook's real clicks (bible `overlays.tick_ring`): a thin accent ring on the hub, one per click, that grows from ~1.4x to ~3.2x the hub radius in 0.3 s (ease out)
+ * and fades. `center` / `radius` = the hub on screen (px) at the current frame (the rings follow the camera), `clicks` = the click frames with their visual weight.
+ */
+export const TICK_RING_S = 0.3;
+export const TickRings: React.FC<{ clicks: { frame: number; ring: number }[]; frame: number; center: [number, number]; radius: number }> = ({ clicks, frame, center, radius }) => {
+  const { palette } = useBible();
+  const { fps } = useVideoConfig();
+  const life = TICK_RING_S * fps;
+  const live = clicks.filter((c) => frame >= c.frame && frame < c.frame + life);
+  if (live.length === 0) return null;
+  return (
+    <>
+      {live.map((c) => {
+        const p = (frame - c.frame) / life;
+        const grow = 1 - (1 - p) * (1 - p);
+        const r = radius * (1.4 + 1.8 * grow);
+        return (
+          <div
+            key={c.frame}
+            style={{
+              position: "absolute",
+              left: center[0] - r,
+              top: center[1] - r,
+              width: 2 * r,
+              height: 2 * r,
+              borderRadius: "50%",
+              border: `5px solid ${palette.accent}`,
+              boxSizing: "border-box",
+              opacity: Math.pow(1 - p, 1.5) * c.ring,
+              pointerEvents: "none",
+            }}
+          />
+        );
+      })}
+    </>
+  );
+};

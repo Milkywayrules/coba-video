@@ -281,6 +281,22 @@
       "duration_s": 0.6,
       "ease": "out",
       "rule": "the final text is exactly the episode text"
+    },
+    "tick_ring": {
+      "color": "accent",
+      "style": "thin flat ring (5 px",
+      "no fill) drawn over the hub": null,
+      "one per real freehub click": null,
+      "grows from ~1.4x to ~3.2x the hub radius in 0.3 s (ease out) and fades": null,
+      "use": "Ep02 hook cold open + the spoken ticks (the picture of the sound)",
+      "fades out with the click sound after the title card lands": null
+    },
+    "tick_pop": {
+      "target": "the caption word TICK in the Ep02 hook",
+      "scale": 1.15,
+      "duration_s": 0.15,
+      "style": "one sine pulse (up and back) on top of the current-word scale",
+      "starts at the spoken onset of the word": null
     }
   },
   "safe_zones": {
@@ -309,6 +325,10 @@
     },
     "freehub_tick": {
       "file": "public/sfx/freehub_tick.wav",
+      "license": "self-generated (ours, commercial use ok)"
+    },
+    "freehub_tick_close": {
+      "file": "public/sfx/freehub_tick_close.wav",
       "license": "self-generated (ours, commercial use ok)"
     },
     "buzz_loop": {

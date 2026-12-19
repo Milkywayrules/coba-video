@@ -49,8 +49,9 @@ beats:
       en: "Stop pedaling, and your back wheel goes... tick... tick... tick."
     mood: explain              # starts low and curious; the energy lifts on hook-title (hype)
     ellipsis_pause_ms: 300     # spoken ticks: short, playful gaps (the real hub sound underneath stays true to the speed)
-    visual: The finished burgundy bike rolls along the road slab; the cranks stop, the rear wheel keeps turning.
-    camera: wide three-quarter, slow push towards the rear hub
+    pause_before_ms: 1000      # COLD OPEN (human, 2026-12-19): 1 s before the first word, close-up of the coasting rear hub with only the real freehub click
+    visual: Cold open (1 s, no voice), close-up of the rear hub and wheel coasting slowly, the real freehub click (one per 15 degrees of wheel turn, a pulse ring on the hub each time). Then the camera pulls out to the finished bike on the road slab while the narrator speaks (the cranks stay still, the rear wheel keeps turning); the spoken ticks land in the gaps between real clicks.
+    camera: close-up of the rear hub (cold open), pull-out to the wide three-quarter by the word "goes", then a slow push towards the rear hub
 
   - id: hook-title
     say:

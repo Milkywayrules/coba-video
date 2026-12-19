@@ -148,3 +148,12 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - Review hand-offs now end with "Fixed before you saw it" + "Proposals" (CLAUDE.md). The human wants Claude's own
   corrections and upgrade ideas at every level, not only fixes of what broke.
 
+
+## Round 16 (2026-12-19): hook cold open
+
+- The hook said "tick... tick... tick" but the viewer never heard the real sound. Fix: a 1 s cold open (`pause_before_ms: 1000` on the hook beat, `pipeline/pace.py`,
+  `lead_s` in the paced manifest, `BeatTiming.leadS`) with only the real freehub click. **Rule:** a sound effect is the picture's physics: the click times are
+  decided first (spoken ticks get a click in the gap right after the word, the rest is a decaying coast) and the wheel angle curve is built through them
+  (monotone cubic), so one click = exactly 15 degrees of wheel turn relative to the freehub body. ASR word STARTS after a pause are early (they include the silence),
+  word ENDS are right: place sounds from the ends. Cold open click level was measured (ebur128 on the render, -20 LUFS in the first second; the plain tick only reached
+  -25 at 6 clicks/s, hence `freehub_tick_close.wav`).
