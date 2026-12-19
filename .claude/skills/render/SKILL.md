@@ -27,6 +27,8 @@ ffmpeg -i <dir>/final_raw.mp4 -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=jso
 ffmpeg -y -i <dir>/final_raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=..:measured_TP=..:measured_LRA=..:measured_thresh=..:offset=..:linear=true \
   -ar 48000 -c:a aac -b:a 192k -movflags +faststart <dir>/<NNN>_<slug>_epNN_en_final_vNNN.mp4
 rm <dir>/final_raw.mp4
+# If pass 1 says normalization_type "dynamic" (not enough peak room for the gain), skip loudnorm and apply the gain
+# linearly instead: -af volume=<X>dB with X = whatever keeps true peak <= -1.5 dBTP (Ep02: +0.3 dB -> -14.2 LUFS, in QA range).
 ```
 Then run /qa. The file must stay under 100 MiB (release staging is a git push); raise crf to 20 if not.
 
