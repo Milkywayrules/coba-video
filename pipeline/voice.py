@@ -284,6 +284,9 @@ def main():
             print(f"{bid} take {t}: wer={score:.3f} dur={dur:.2f}s profile={vp} dist={dist:.2f} low={low} gen={time.time()-t0:.0f}s", flush=True)
         ok = [r for r in results if r["wer"] <= 0.15 and not r["low_conf"]] or [r for r in results if r["wer"] <= 0.15] or results
         best = min(ok, key=lambda r: (r["profile_dist"], r["wer"]))
+        forced = (beat.get("take") or {}).get(a.lang)   # episode.yaml `take: {en: N}`: the human picked a take by ear
+        if forced:
+            best = next(r for r in results if r["take"] == forced)
         src = out / "takes" / f"{bid}_t{best['take']}.wav"
         dst = out / "beats" / f"{bid}.wav"
         dst.write_bytes(src.read_bytes())
