@@ -8,7 +8,7 @@
   "thing": {
     "en": "a freehub"
   },
-  "status": "script_approved",
+  "status": "look_approved",
   "status_log": [
     {
       "status": "scripting",
@@ -45,6 +45,11 @@
       "status": "script_approved",
       "date": "2026-12-18",
       "note": "r7 voice moods (casting pack): hook split into hook (explain) + hook-title (hype) for a low-to-excited arc; payoff and teaser hype; same words"
+    },
+    {
+      "status": "look_approved",
+      "date": "2026-12-19",
+      "note": "2b stills panel approved (human: \"very nice\"); recap fly-out + checklist, teaser/closer reframed, contact shadow kept"
     },
     {
       "status": "script_approved",
