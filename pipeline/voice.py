@@ -56,6 +56,46 @@ def wer(ref: list[str], hyp: list[str]) -> float:
     return d[len(hyp)] / max(1, len(ref))
 
 
+def apply_lexicon(text: str, lexicon: dict) -> str:
+    """Respell hard words for the TTS only (bible voice.lexicon, e.g. derailleur -> derailer). Whole words, any case."""
+    for word, spoken in (lexicon or {}).items():
+        text = re.sub(rf"\b{re.escape(word)}\b", spoken, text, flags=re.I)
+    return text
+
+
+def script_words(text: str, asr: list[dict]) -> list[dict]:
+    """Caption words = the SCRIPT's words with the ASR's timing. ASR words that match the script (after number
+    spelling, so "24" = "twenty-four") are kept as heard (captions keep digits); misheard ones ("paddle" for "pedal",
+    "Adira Yura" for "derailleur") are replaced by the script words, spread over the misheard words' time span.
+    Ep02: captions are built from these words, and "PADDLE AND THE PAWS" nearly reached the screen."""
+    import difflib
+    toks = text.split()
+    key = lambda w: "".join(norm_words(w))
+    S, A = [key(t) for t in toks], [key(w["word"]) for w in asr]
+    out: list[dict] = []
+    sm = difflib.SequenceMatcher(None, S, A, autojunk=False)
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "equal":
+            out += [dict(asr[j], word=asr[j]["word"]) for j in range(j1, j2)]
+        elif op == "insert":            # ASR heard extra words: drop them (their time goes to the neighbours)
+            continue
+        else:                           # replace / delete: script words over the ASR span (or a 0.15 s slot)
+            if j2 > j1:
+                t0, t1 = asr[j1]["start"], asr[j2 - 1]["end"]
+            else:
+                t0 = out[-1]["end"] if out else (asr[0]["start"] if asr else 0.0)
+                t1 = asr[j1]["start"] if j1 < len(asr) else t0 + 0.15 * (i2 - i1)
+                t1 = max(t1, t0 + 0.05)
+            seg = toks[i1:i2]
+            wts = [max(1, len(key(t))) for t in seg]
+            acc, tot = 0.0, sum(wts)
+            for t, w in zip(seg, wts):
+                a0 = t0 + (t1 - t0) * acc / tot
+                acc += w
+                out.append({"word": t, "start": round(a0, 3), "end": round(t0 + (t1 - t0) * acc / tot, 3), "p": 0.0, "fixed": True})
+    return out
+
+
 LOW_P = 0.5   # ASR word probability below this = possibly garbled word (listen)
 
 
@@ -124,6 +164,8 @@ def main():
     ap.add_argument("--lang", default="en")
     ap.add_argument("--only", nargs="*", help="beat ids to (re)generate")
     ap.add_argument("--out", help="output folder (default out/<series>/<episode>/<lang>), e.g. for a side-by-side test")
+    ap.add_argument("--takes", type=int, help="takes per beat (default: bible takes_per_beat)")
+    ap.add_argument("--reuse", action="store_true", help="keep take files that already exist, generate only the missing ones")
     ap.add_argument("--rescore", action="store_true", help="re-score and re-pick the takes already in out/.../takes (no TTS)")
     a = ap.parse_args()
 
@@ -135,7 +177,7 @@ def main():
     ref = str(series_dir / v["reference"])
     style = v["style_prompt"][a.lang]
     speed = float(v.get("speed", 1.0))
-    takes = int(v.get("takes_per_beat", 2))
+    takes = a.takes or int(v.get("takes_per_beat", 2))
     # Consistency across episodes: continue from an approved line of an earlier episode (prompt_wav + prompt_text), and
     # pick, among takes that pass the word check, the one closest to the approved voice profile (median pitch, brightness).
     prompt_wav = str(series_dir / v["prompt_wav"]) if v.get("prompt_wav") else None
@@ -191,8 +233,9 @@ def main():
         if a.only and bid not in a.only:
             continue
         text = beat["say"][a.lang]
+        tts_text = apply_lexicon(text, v.get("lexicon"))
         b_ref, b_style, b_profile, mood = voice_for(beat)
-        ref_words = norm_words(text)
+        ref_words = norm_words(tts_text)   # the ASR hears the respelling, so score against it
         results = []
         for t in range(1, takes + 1):
             t0 = time.time()
@@ -203,17 +246,19 @@ def main():
             np.random.seed(seed)
             # with a prompt clip the style comes from that audio; a "(style)" text prefix would be read aloud in continuation mode
             path = out / "takes" / f"{bid}_t{t}.wav"
-            if a.rescore:
+            generated = False
+            if a.rescore or (a.reuse and path.exists()):
                 if not path.exists():
                     sys.exit(f"--rescore: {path} is missing; generate it first")
             else:
-                w = tts.generate(text=text if prompt_wav else f"({b_style}){text}", reference_wav_path=b_ref,
+                w = tts.generate(text=tts_text if prompt_wav else f"({b_style}){tts_text}", reference_wav_path=b_ref,
                                  prompt_wav_path=prompt_wav, prompt_text=prompt_text,
                                  cfg_value=v.get("cfg_value", 2.0),
                                  inference_timesteps=v.get("inference_timesteps", 10)).astype(np.float32)
                 w = trim(w, sr)
                 sf.write(path, w, sr)
-            if speed != 1.0 and not a.rescore:
+                generated = True
+            if speed != 1.0 and generated:
                 tmp = path.with_suffix(".tmp.wav")
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-af", f"atempo={speed}", tmp], check=True)
                 tmp.replace(path)
@@ -241,7 +286,7 @@ def main():
         dst.write_bytes(src.read_bytes())
         manifest["beats"][bid] = {
             "file": f"beats/{bid}.wav", "mood": mood, "chosen_take": best["take"], "seed": best["seed"], "duration_s": best["duration_s"],
-            "wer": best["wer"], "takes_wer": [r["wer"] for r in results], "words": best["words"],
+            "wer": best["wer"], "takes_wer": [r["wer"] for r in results], "words": script_words(text, best["words"]), "asr_words": best["words"],
             "profile": best["profile"], "profile_dist": best["profile_dist"], "low_conf": best["low_conf"],
             "flag": best["wer"] > 0.15 or bool(best["low_conf"]) or (b_profile is not None and best["profile_dist"] > 1.0),
         }
