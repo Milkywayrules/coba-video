@@ -31,6 +31,8 @@ from the video; TikTok and Reels also accept the PNG. Name it `<NNN>_<slug>_epNN
 
 ## After
 
+Never ask the human for the post links: they give them when they have them (human, 2026-12-19).
+
 Status → `ready_to_publish` (with the human's approval of the final), then /release. After the human posts: fill
 `published:` in episode.yaml with the URLs, status → `published`, roadmap row. Append the episode's on-screen facts to `bible/canon.md` as soon as the final is approved (the next
 episode's script is checked against it).
