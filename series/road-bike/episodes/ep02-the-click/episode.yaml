@@ -15,6 +15,7 @@ status_log:
   - { status: script_approved, date: 2026-12-18, note: "r6 human asked for 3 beats: backpedal, loud hubs, freewheel vs freehub; fact-checked (springs and shell claims cut, see research notes)" }
   - { status: script_approved, date: 2026-12-18, note: "r7 voice moods (casting pack): hook split into hook (explain) + hook-title (hype) for a low-to-excited arc; payoff and teaser hype; same words" }
   - { status: look_approved, date: 2026-12-19, note: "2b stills panel approved (human: \"very nice\"); recap fly-out + checklist, teaser/closer reframed, contact shadow kept" }
+  - { status: look_approved, date: 2026-12-19, note: "rough-cut review: hook upgraded (cold open with the real click, pulse ring, TICK pop); hook line B chosen (human: \"Hear that? ... on most bikes ...\"), A rejected; paced 122.3 s, total 128.3 s" }
   - { status: script_approved, date: 2026-12-19, note: "narration v004 approved by ear (human: full preview \"very nice\"; accents vary, drive \"Pedal\" ok): VoxCPM takes + Chatterbox VC to S2, 120.1 s paced" }
   - { status: script_approved, date: 2026-12-19, note: "r9 (human): recap beat before the teaser (facts already stated only); longer teaser (a derailleur shifts only while the chain moves); brand closer 5 s; caps 140/170; narration re-voiced to S2 by voice conversion (VoxCPM beep)" }
   - { status: script_approved, date: 2026-12-18, note: "r8 card layout only: loud card 'MORE TEETH = MORE CLICKS PER SECOND' was one long line shrunk unreadable; now big line + sub line, same words" }
@@ -46,7 +47,7 @@ research:
 beats:
   - id: hook
     say:
-      en: "Stop pedaling, and your back wheel goes... tick... tick... tick."
+      en: "Hear that? Stop pedaling, and on most bikes the back wheel goes... tick... tick... tick."
     mood: explain              # starts low and curious; the energy lifts on hook-title (hype)
     ellipsis_pause_ms: 300     # spoken ticks: short, playful gaps (the real hub sound underneath stays true to the speed)
     pause_before_ms: 1000      # COLD OPEN (human, 2026-12-19): 1 s before the first word, close-up of the coasting rear hub with only the real freehub click

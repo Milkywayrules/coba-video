@@ -52,6 +52,11 @@
       "note": "2b stills panel approved (human: \"very nice\"); recap fly-out + checklist, teaser/closer reframed, contact shadow kept"
     },
     {
+      "status": "look_approved",
+      "date": "2026-12-19",
+      "note": "rough-cut review: hook upgraded (cold open with the real click, pulse ring, TICK pop); hook line B chosen (human: \"Hear that? ... on most bikes ...\"), A rejected; paced 122.3 s, total 128.3 s"
+    },
+    {
       "status": "script_approved",
       "date": "2026-12-19",
       "note": "narration v004 approved by ear (human: full preview \"very nice\"; accents vary, drive \"Pedal\" ok): VoxCPM takes + Chatterbox VC to S2, 120.1 s paced"
@@ -121,7 +126,7 @@
     {
       "id": "hook",
       "say": {
-        "en": "Stop pedaling, and your back wheel goes... tick... tick... tick."
+        "en": "Hear that? Stop pedaling, and on most bikes the back wheel goes... tick... tick... tick."
       },
       "mood": "explain",
       "ellipsis_pause_ms": 300,
