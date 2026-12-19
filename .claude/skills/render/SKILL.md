@@ -40,3 +40,7 @@ consecutive-frame strips where motion was changed. Run /qa on drafts and finals.
 
 - Don't render the full video to check one beat: use `--beats`.
 - Don't commit anything from `out/`.
+
+## Hand-off to the human
+
+After your own final review, end the report with "Fixed before you saw it" and "Proposals" (corrections + upgrades, max 3, with cost and your pick; "none" is fine). See CLAUDE.md, review levels.

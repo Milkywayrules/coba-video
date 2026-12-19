@@ -143,4 +143,8 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   Recap length depends on the episode (about 5-12 s), so caps went up 20 s: soft 140 s, hard 170 s, closer included.
 - Brand closer 3 s -> 5 s (stack holds ~3.7 s to read and follow). A published episode pins its old value in its module
   (Ep01 `EP01_END_HOLD_S = 3.0`), so a brand change never alters a re-render of it.
+- Hook (human, after the Ep02 rough cut): a spoken "tick... tick..." alone doesn't hook; viewers must HEAR the real
+  thing first. Cold open (~1 s) on the real sound, then the real sound under the spoken words, synced to the physics.
+- Review hand-offs now end with "Fixed before you saw it" + "Proposals" (CLAUDE.md). The human wants Claude's own
+  corrections and upgrade ideas at every level, not only fixes of what broke.
 

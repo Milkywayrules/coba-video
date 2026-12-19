@@ -46,6 +46,13 @@ teaches something new, and log the lesson in `docs/LESSONS.md`.
 4. **Final** (full resolution, loudness −14 LUFS) → automatic checks → human approves to publish.
 Feedback on one beat → re-render only that beat.
 
+**Every review hand-off to the human ends with two short lists** (human, 2026-12-19), after Claude's own final review of
+that level's result (script, parts sheet, stills panel, rough cut, final):
+1. *Fixed before you saw it*: one line each, what Claude's review caught and fixed.
+2. *Proposals*: corrections (anything untrue or misleading, e.g. "every bike clicks" ignores fixed gears) and upgrades
+   (hook, clarity, retention, look), at most 3, each with its cost (time, length, re-render) and Claude's pick.
+   The human decides; nothing in this list is done before they say so. "None" is a valid answer: don't invent filler.
+
 ## Subagent policy (tokens and money are limited)
 
 | Task | Model | Effort |

@@ -51,3 +51,7 @@ same run: the human approves the script first (CLAUDE.md "Review levels").
 - Don't invent colors, fonts or card types: add them to the bible first and say so.
 - Don't write a claim you couldn't source. Cut it.
 - Don't start narration, parts or scenes before `script_approved`.
+
+## Hand-off to the human
+
+After your own final review, end the report with "Fixed before you saw it" and "Proposals" (corrections + upgrades, max 3, with cost and your pick; "none" is fine). See CLAUDE.md, review levels.

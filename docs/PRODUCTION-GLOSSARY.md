@@ -52,7 +52,9 @@ So our style in one line: **"cel-shaded 3D technical animation with phantom view
 - **Beat sheet**: the list of beats with their job (hook, problem, payoff). Our `episode-template.md`.
 - **Shot list**: per shot: framing, camera move, what happens. Ours: the `visual` + `camera` lines of each beat in `episode.yaml`, approved with the script.
 - **Storyboard**: drawings of each shot in order (the manga panels of film). Our **stills panel**.
-- **Animatic**: storyboard frames or rough animation timed to the voice track. Our **draft video**.
+- **Animatic**: storyboard frames or rough animation timed to the voice track. Closest to our **stills panel** heard with the narration.
+- **Rough cut**: the whole video edited and animated, not yet polished. Our **draft video** (review level 3, half resolution).
+- **Final cut / picture lock**: the approved final edit, no more picture changes. Our **final** (level 4).
 - **Style guide / bible / show bible**: the rules of a series. Same word: `bible/`.
 - **Model sheet / turnaround**: a character or prop drawn from all angles so every artist draws it the same. Our reference bike + `canon.md`.
 - **Continuity**: consistency of facts and looks between shots and episodes. `canon.md`.

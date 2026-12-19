@@ -50,3 +50,7 @@ uv pip install --python .venv-vc/bin/python chatterbox-tts faster-whisper num2wo
 
 - Don't change voice settings in an episode: change the bible (and the voices README) with the human's OK.
 - Don't regenerate beats that passed just to "try again": takes are seeded and reviewed.
+
+## Hand-off to the human
+
+After your own final review, end the report with "Fixed before you saw it" and "Proposals" (corrections + upgrades, max 3, with cost and your pick; "none" is fine). See CLAUDE.md, review levels.

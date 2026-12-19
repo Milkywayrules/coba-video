@@ -27,3 +27,7 @@ Spikes are not failures: look at each flagged second; intended reveals are fine 
 
 PASS/FAIL per check with the numbers, the frames you looked at, and anything you'd still change. Only pass it to the
 human when it passes or when you name the remaining flaw and why it's acceptable.
+
+## Hand-off to the human
+
+After your own final review, end the report with "Fixed before you saw it" and "Proposals" (corrections + upgrades, max 3, with cost and your pick; "none" is fine). See CLAUDE.md, review levels.
