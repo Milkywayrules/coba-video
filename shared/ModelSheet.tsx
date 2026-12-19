@@ -1,5 +1,5 @@
-// <PartsSheet>: one part (or a few) of a subject, isolated, centred and framed to fill a square-ish frame on the series backdrop.
-// Used for asset reviews (scripts/parts-sheet.ts renders a grid of these). Generic: the series passes `renderSubject`, which draws
+// <ModelSheet>: one part (or a few) of a subject, isolated, centred and framed to fill a square-ish frame on the series backdrop.
+// Used for asset reviews (scripts/model-sheet.ts renders a grid of these). Generic: the series passes `renderSubject`, which draws
 // its subject with the Focus props given here (every other part hidden, the chosen ones solid / ghost / highlighted).
 //
 // Framing: the part is drawn once at a default camera, a <Measure> child reads the world bounding box of the groups named after
@@ -26,7 +26,7 @@ const VIEWS: Record<SheetView, { azimuth: number; elevation: number; fill: numbe
 
 export type SheetFocus = Pick<FocusProviderProps, "states" | "highlight">;
 
-export interface PartsSheetProps {
+export interface ModelSheetProps {
   /** One part id, or several joined with "," (an assembly, e.g. "tire_front,rim_front,spokes_front,hub_front"). */
   partId: string;
   view: SheetView;
@@ -46,14 +46,14 @@ const Measure: React.FC<{ names: string[]; onBox: (b: THREE.Box3) => void }> = (
       if (names.includes(o.name)) box.union(new THREE.Box3().setFromObject(o));
     });
     if (!box.isEmpty()) onBox(box);
-    else cancelRender(new Error(`PartsSheet: nothing measured for ${names.join(",")}`));
+    else cancelRender(new Error(`ModelSheet: nothing measured for ${names.join(",")}`));
   }, [scene, names, onBox]);
   return null;
 };
 
-export const PartsSheet: React.FC<PartsSheetProps> = ({ partId, view, mode, renderSubject, bible: base }) => {
+export const ModelSheet: React.FC<ModelSheetProps> = ({ partId, view, mode, renderSubject, bible: base }) => {
   const { width, height } = useVideoConfig();
-  const [handle] = useState(() => delayRender("PartsSheet measure"));
+  const [handle] = useState(() => delayRender("ModelSheet measure"));
   const [box, setBox] = useState<THREE.Box3 | null>(null);
   const names = React.useMemo(() => partId.split(",").map((s) => s.trim()), [partId]);
   // Full-frame stage (no caption zones) so the ghost window covers the whole square.

@@ -49,9 +49,9 @@ export type Ep02CardSpec = Omit<CardSpec, "variant"> & { variant: CardSpec["vari
 export type Ep02BuildOptions = Omit<BuildOptions, "cards"> & { cards: Record<string, { type: "title" | "stat" | "alert" | "recap"; text: string }[]> };
 
 export const FPS = 30;
-/** Volume (Remotion `volume` of sfx/freehub_tick_close.wav) of the hook's clicks: `cold` in the cold open (about -20 LUFS short-term in the draft mix: the voice sits at -14), `voice` under the narration
+/** Volume (Remotion `volume` of sfx/freehub_crisp_<n>.wav) of the hook's clicks: `cold` in the cold open (about -18 LUFS short-term in the cold open before the voice, soft-limited crisp tick; the voice sits at -14), `voice` under the narration
  *  (the low level of the coast beat's ticks, `tickVolume` in Ep02.tsx). */
-export const HOOK_CLICK_VOL = { cold: 1.15, voice: 0.22 };
+export const HOOK_CLICK_VOL = { cold: 1.15, voice: 0.155 };
 const sec = (s: number) => Math.round(s * FPS);
 
 /** The bike stands centred on the road slab (see Ep01 BIKE_X): the rear tyre contact point. */
@@ -539,7 +539,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     // a tooth passes when the raw pose jumps up while psi grows: that frame is the click
     const m1 = Math.floor(psiT(f) * HUB_TEETH + 1e-9);
     const m0 = Math.floor(psiT(f - 1) * HUB_TEETH + 1e-9);
-    const clicking = f >= coastStop && f < clickEnd; // only while the teeth are meant to be heard: coast, backpedal and the counted buzz turn (SFX: freehub_tick, sparse)
+    const clicking = f >= coastStop && f < clickEnd; // only while the teeth are meant to be heard: coast, backpedal and the counted buzz turn (SFX: freehub_crisp_<n>, sparse)
     if (m1 > m0 && showsClick(f)) {
       passes.push({ frame: f, m: m1 });
       if (clicking && f - lastTick >= 3) {

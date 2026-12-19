@@ -9,7 +9,7 @@ subagents in `.claude/agents/`:
 | /voice-casting | design, rank and lock a narrator voice | `pipeline/voice.py` |
 | /new-episode | script + shot list + research gate (level 1), stops for approval | `npm run bible` |
 | /narrate | cloned voice per beat, Whisper check, voice conversion, pacing | `pipeline/voice.py`, `pipeline/vc.py`, `pipeline/pace.py` |
-| /render | model sheet, storyboard, rough cut (draft), beats, final | `scripts/render-episode.ts`, `parts-sheet.ts` (model sheet), `stills.ts` (storyboard) |
+| /render | model sheet, storyboard, rough cut, beats, final | `scripts/render-episode.ts`, `model-sheet.ts`, `storyboard.ts` |
 | /qa | automatic checks (hard cap 170 s, −14 LUFS) + Claude's frame review | `scripts/qa-video.sh`, `choreo-report.ts`, `spike-check.py` |
 | /publish-kit | one mirrored caption + YouTube title + cover | — |
 | /release | draft GitHub release via the staging branch | `scripts/stage-release.sh` |
@@ -127,7 +127,7 @@ Each `episode.yaml` has `status` (where the episode is now), `status_log` (each 
 | scripting | script + shot list in progress | work starts |
 | script_approved | review level 1 passed | human approves script |
 | look_approved | review level 2 (2a model sheet + 2b storyboard) passed | human approves look |
-| draft_approved | review level 3 (rough cut, half-res draft) passed | human approves motion |
+| rough_cut_approved | review level 3 (rough cut, half-res) passed | human approves motion |
 | final | full-res final rendered, checks running | final render done |
 | ready_to_publish | final approved, publish kit written, draft release has final assets | human approves final |
 | published | posted; URLs in `published` | human posts |

@@ -202,17 +202,17 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
             <NarrationAudio timing={timing} narrationDir={narrationDir} />
             {ch.buzzSfx.map((w, i) => (
               <Sequence key={`bz${i}`} from={w.from} durationInFrames={Math.max(1, w.to - w.from)} layout="none">
-                <Audio src={staticFile("sfx/buzz_loop.wav")} loop volume={(fr) => buzzVolume * Math.min(1, fr / 12) * Math.min(1, (w.to - w.from - fr) / 15)} />
+                <Audio src={staticFile("sfx/buzz_crisp_loop.wav")} loop volume={(fr) => buzzVolume * Math.min(1, fr / 12) * Math.min(1, (w.to - w.from - fr) / 15)} />
               </Sequence>
             ))}
-            {ch.hookClicks.map((c) => (
+            {ch.hookClicks.map((c, i) => (
               <Sequence key={`hk${c.frame}`} from={c.frame} durationInFrames={9} layout="none">
-                <Audio src={staticFile("sfx/freehub_tick_close.wav")} volume={c.vol} />
+                <Audio src={staticFile(crispTick(i))} volume={c.vol} />
               </Sequence>
             ))}
             {ch.ticks.map((t, i) => (
               <Sequence key={i} from={t} durationInFrames={12} layout="none">
-                <Audio src={staticFile("sfx/freehub_tick.wav")} volume={tickVolume} />
+                <Audio src={staticFile(crispTick(i + 3))} volume={tickVolume} />
               </Sequence>
             ))}
           </>
@@ -222,8 +222,11 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
   );
 };
 
+/** Every hub sound of Ep02 is the "crisp" tick (sfx/freehub_crisp_1..6.wav, scripts/make-sfx.py): click index -> variant, deterministic, so repeated clicks are never identical. */
+const crispTick = (i: number): string => `sfx/freehub_crisp_${(i % 6) + 1}.wav`;
+
 /** One soft tick per tooth that passes a pawl (coast + backpedal only). Ep01's teaser used 0.30 (about -16 dBFS, 13 dB under the voice peak); there are more ticks per second here, so a bit lower. */
-const tickVolume = 0.22;
+const tickVolume = 0.11;
 
 /** The soft synthesized buzz under the fast part of `buzz` and the `loud` comparison: well under the voice (about -26 dBFS), faded in and out. */
 const buzzVolume = 0.1;

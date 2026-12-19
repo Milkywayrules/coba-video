@@ -10,7 +10,7 @@
 | 06 | Why a bike stays upright | trail, gyroscopic myth vs steering geometry | idea |
 
 Status values (same as `episode.yaml: status`): idea → scripting → script_approved → look_approved →
-draft_approved → final → ready_to_publish → published.
+rough_cut_approved → final → ready_to_publish → published.
 
 Languages: English only for episodes 01 and 02 (human decision, 2026-12-17). Indonesian may come later: ep01 keeps its `id` text;
 ep02 onward are EN-only, and an `id:` field can be added per beat later.

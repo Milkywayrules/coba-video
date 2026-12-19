@@ -1,26 +1,26 @@
 ---
 name: render
-description: Render coba-video review material and videos - model sheets (level 2a), storyboards (level 2b), rough cuts = half-resolution drafts (level 3), single beats after feedback, and the full-resolution final cut (level 4). Use for "render the draft", "re-render beat X", "make the final", "show me stills".
+description: Render coba-video review material and videos - model sheets (level 2a), storyboards (level 2b), rough cuts = half-resolution (level 3), single beats after feedback, and the full-resolution final cut (level 4). Use for "render the rough cut", "re-render beat X", "make the final", "show me stills".
 ---
 
 # /render `<what>`
 
 Rendering is scripts, not AI: re-rendering costs CPU time, not tokens. CPU only (SwiftShader); always `--concurrency=3`.
-Times on this machine: a draft ~10–15 min, the final ~15–25 min, one beat ~1–2 min.
+Times on this machine: a rough cut ~10–15 min, the final ~15–25 min, one beat ~1–2 min.
 
 | Level | Command | Output |
 |---|---|---|
-| 2a model sheet | `npx tsx scripts/parts-sheet.ts --only=<group> --out=out/review_rNN` | `sheet_<group>.jpg`: each new part solid / ghost / highlight, 3 views |
-| 2b storyboard (real key frames) | `npx tsx scripts/stills.ts --frames=a,b,c --out=out/review_rNN [--id=<Comp>]` or `scripts/review-stills.ts jobs.json` | key frames from the 3D scene (`f<frame>.png`) |
-| 3 rough cut (draft) | `npm run render:ep -- --id=<Comp> --episode=<ep> --draft --concurrency=3` | `<ep>_en_draft.mp4` (540x960, -14 LUFS) |
-| feedback on beats | `npm run render:ep -- --id=<Comp> --episode=<ep> --draft --beats=id1,id2 --no-pace` | `_beat_<id>.mp4` |
+| 2a model sheet | `npx tsx scripts/model-sheet.ts --only=<group> --out=out/model-sheet_rNN` | `sheet_<group>.jpg`: each new part solid / ghost / highlight, 3 views |
+| 2b storyboard (real key frames) | `npx tsx scripts/storyboard.ts --frames=a,b,c --out=out/storyboard_rNN [--id=<Comp>]` or `scripts/review-storyboard.ts jobs.json` | key frames from the 3D scene (`f<frame>.png`) |
+| 3 rough cut | `npm run render:ep -- --id=<Comp> --episode=<ep> --rough-cut --concurrency=3` | `<ep>_en_roughcut.mp4` (540x960, -14 LUFS) |
+| feedback on beats | `npm run render:ep -- --id=<Comp> --episode=<ep> --rough-cut --beats=id1,id2 --no-pace` | `_beat_<id>.mp4` |
 | 4 final cut | see below | `<NNN>_<slug>_epNN_en_final_vNNN.mp4` |
 
-Version every file the human sees: rename drafts to `..._draft_vNNN.mp4`, never overwrite a version the human reviewed.
+Version every file the human sees: rename rough cuts to `..._roughcut_vNNN.mp4`, never overwrite a version the human reviewed.
 
 ## Final (level 4)
 
-The non-draft render does NOT normalise loudness. Do:
+The full-resolution render does NOT normalise loudness. Do:
 ```bash
 npm run render:ep -- --id=<Comp> --episode=<ep> --no-pace --concurrency=3 --out=<dir>/final_raw.mp4 --crf=18 --x264-preset=medium
 ffmpeg -i <dir>/final_raw.mp4 -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null -     # pass 1: read measured_*
@@ -34,7 +34,7 @@ Then run /qa. The file must stay under 100 MiB (release staging is a git push); 
 
 Look at it yourself first (CLAUDE.md: verify before passing on): a contact sheet
 (`ffmpeg -i v.mp4 -vf "fps=1/4,scale=180:320,tile=12x2" -frames:v 1 sheet.jpg`), before/after strips for every fix,
-consecutive-frame strips where motion was changed. Run /qa on drafts and finals.
+consecutive-frame strips where motion was changed. Run /qa on rough cuts and finals.
 
 ## Don't
 

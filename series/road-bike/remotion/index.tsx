@@ -1,6 +1,6 @@
 import type { SeriesComposition } from "../../../shared/series";
 import { HERO_ID, Hero } from "./Hero";
-import { PARTS_SHEET_ID, PARTS_SHEET_SIZE, RoadBikePartsSheet } from "./PartsSheet";
+import { MODEL_SHEET_ID, MODEL_SHEET_SIZE, RoadBikeModelSheet } from "./ModelSheet";
 import { EP01_FPS, EP01_ID, EP01_NARRATION_DIR, Ep01, ep01Metadata } from "./ep01/Ep01";
 import { EP02_FPS, EP02_ID, EP02_NARRATION_DIR, Ep02, ep02Metadata } from "./ep02/Ep02";
 
@@ -37,11 +37,11 @@ export const compositions: SeriesComposition[] = [
     calculateMetadata: ep02Metadata,
   },
   {
-    // Asset review: one isolated part per still (props: partId, view, mode). See scripts/parts-sheet.ts.
-    id: PARTS_SHEET_ID,
-    component: RoadBikePartsSheet,
-    width: PARTS_SHEET_SIZE,
-    height: PARTS_SHEET_SIZE,
+    // Asset review: one isolated part per still (props: partId, view, mode). See scripts/model-sheet.ts.
+    id: MODEL_SHEET_ID,
+    component: RoadBikeModelSheet,
+    width: MODEL_SHEET_SIZE,
+    height: MODEL_SHEET_SIZE,
     fps: 30,
     durationInFrames: 30,
     defaultProps: { partId: "derailleur_rear", view: "three_quarter", mode: "solid" },

@@ -1,6 +1,6 @@
 ---
 name: qa
-description: Run coba-video's automatic checks and Claude's own visual review on a draft or final video before the human sees it - format, loudness, true peak, frame-difference spikes, camera speed, callout and card read times, and a frame-strip look. Use after every render that goes to the human.
+description: Run coba-video's automatic checks and Claude's own visual review on a rough cut or final video before the human sees it - format, loudness, true peak, frame-difference spikes, camera speed, callout and card read times, and a frame-strip look. Use after every render that goes to the human.
 ---
 
 # /qa `<video.mp4> [--final]`

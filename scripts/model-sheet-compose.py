@@ -1,4 +1,4 @@
-# Lays out the tiles rendered by scripts/parts-sheet.ts into out/.../sheet_<group>.jpg (called by that script; arg = JSON spec).
+# Lays out the tiles rendered by scripts/model-sheet.ts into out/.../sheet_<group>.jpg (called by that script; arg = JSON spec).
 import json, re, sys, os
 from PIL import Image, ImageDraw, ImageFont
 

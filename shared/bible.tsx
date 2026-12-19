@@ -9,14 +9,14 @@ export type { Bible, Palette };
 export const loadBible = (generatedJson: unknown, source = "bible.generated.json"): Bible =>
   parseBible(generatedJson, source);
 
-/** A copy of the bible with the frame + fork painted in one of `materials.frame_paint_options` (review stills; the default stays the bible's). */
+/** A copy of the bible with the frame + fork painted in one of `materials.frame_paint_options` (storyboard; the default stays the bible's). */
 export const withFramePaint = (bible: Bible, key: string): Bible => {
   const opt = bible.materials.frame_paint_options?.[key];
   if (!opt) throw new Error(`Unknown frame paint "${key}" (bible materials.frame_paint_options: ${Object.keys(bible.materials.frame_paint_options ?? {}).join(", ")})`);
   return { ...bible, materials: { ...bible.materials, frame_paint: opt.paint, frame_decal: opt.decal } };
 };
 
-/** A copy of the bible with the flat or the gradient backdrop (review stills: compare the two). */
+/** A copy of the bible with the flat or the gradient backdrop (storyboard: compare the two). */
 export const withBackdrop = (bible: Bible, style: "flat" | "gradient"): Bible => ({
   ...bible,
   look: { ...bible.look, backdrop: { glow_center: [0.5, 0.45], glow_radius: [0.95, 0.5], vignette: 0.6, grain: 0, contact_shadow: false, ...bible.look.backdrop, style } },

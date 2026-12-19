@@ -1,6 +1,6 @@
 """Per-second consecutive-frame difference check (docs/LESSONS.md): flag seconds whose mean frame-to-frame difference is > 2.5x both neighbours,
 and single-frame pops (one frame pair far above the frames around it). Writes contact strips around every flag.
-  python3 scripts/spike-check.py out/.../ep01_en_draft_v003.mp4 [--out out/review] [--contact]
+  python3 scripts/spike-check.py out/.../ep01_en_roughcut_v003.mp4 [--out out/review] [--contact]
 """
 import argparse, subprocess, sys
 from pathlib import Path

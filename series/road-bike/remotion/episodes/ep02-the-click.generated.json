@@ -47,19 +47,9 @@
       "note": "r7 voice moods (casting pack): hook split into hook (explain) + hook-title (hype) for a low-to-excited arc; payoff and teaser hype; same words"
     },
     {
-      "status": "look_approved",
-      "date": "2026-12-19",
-      "note": "2b stills panel approved (human: \"very nice\"); recap fly-out + checklist, teaser/closer reframed, contact shadow kept"
-    },
-    {
-      "status": "look_approved",
-      "date": "2026-12-19",
-      "note": "rough-cut review: hook upgraded (cold open with the real click, pulse ring, TICK pop); hook line B chosen (human: \"Hear that? ... on most bikes ...\"), A rejected; paced 122.3 s, total 128.3 s"
-    },
-    {
       "status": "script_approved",
-      "date": "2026-12-19",
-      "note": "narration v004 approved by ear (human: full preview \"very nice\"; accents vary, drive \"Pedal\" ok): VoxCPM takes + Chatterbox VC to S2, 120.1 s paced"
+      "date": "2026-12-18",
+      "note": "r8 card layout only: loud card 'MORE TEETH = MORE CLICKS PER SECOND' was one long line shrunk unreadable; now big line + sub line, same words"
     },
     {
       "status": "script_approved",
@@ -68,8 +58,23 @@
     },
     {
       "status": "script_approved",
-      "date": "2026-12-18",
-      "note": "r8 card layout only: loud card 'MORE TEETH = MORE CLICKS PER SECOND' was one long line shrunk unreadable; now big line + sub line, same words"
+      "date": "2026-12-19",
+      "note": "narration v004 approved by ear (human: full preview \"very nice\"; accents vary, drive \"Pedal\" ok): VoxCPM takes + Chatterbox VC to S2, 120.1 s paced"
+    },
+    {
+      "status": "look_approved",
+      "date": "2026-12-19",
+      "note": "2b storyboard approved (human: \"very nice\"); recap fly-out + checklist, teaser/closer reframed, contact shadow kept"
+    },
+    {
+      "status": "look_approved",
+      "date": "2026-12-19",
+      "note": "rough-cut review: hook upgraded (cold open with the real click, pulse ring, TICK pop); hook line B chosen (human: \"Hear that? ... on most bikes ...\"), A rejected; paced 122.3 s, total 128.3 s"
+    },
+    {
+      "status": "look_approved",
+      "date": "2026-12-19",
+      "note": "rough-cut review: TICK pop retimed to the spoken tick; cranks stay still (drivetrain math: pedaling forces ~49 km/h); pedal-then-buzz cold open rejected for Ep02 (line says tick, a buzz would contradict), idea kept for a later episode; every hub sound from one crisp self-made tick (human pick 1crisp after slow/fast/spin-down tests; no clean CC0 recording exists)"
     }
   ],
   "published": {},

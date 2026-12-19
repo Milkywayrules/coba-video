@@ -15,7 +15,7 @@ coba-video/
 │       └── remotion/        series-specific 3D parts and scenes
 ├── shared/                  Remotion components reused by every series (captions, cards, camera, toon look, brand layer)
 ├── pipeline/                Python: voice.py (TTS + ASR check → manifest), vc.py (voice conversion), pace.py (breathing room, no re-TTS)
-├── scripts/                 render, stills (storyboard), parts sheets (model sheets), QA checks, release staging, bible → JSON
+├── scripts/                 render, storyboard, model sheets, QA checks, release staging, bible → JSON
 ├── docs/                    SYSTEM (how it works), GLOSSARY, LESSONS, STORY-PATTERNS, PRODUCTION-GLOSSARY
 ├── src/                     Remotion entry: Root auto-registers every series/<slug>/remotion/index.tsx
 ├── public/                  fonts (OFL) and self-generated SFX
@@ -72,10 +72,10 @@ narration starts, the Captions use the word timings, and the actions inside a be
 
 ```
 npm run render:ep                                   # video -> out/road-bike/ep01-build-a-road-bike/en/ep01_en.mp4 (h264 + AAC)
-npm run render:ep -- --still=600                    # one frame -> out/ep01_stills/ep01_en_f00600.png
+npm run render:ep -- --still=600                    # one frame -> out/ep01_storyboard/ep01_en_f00600.png
 npm run render:ep -- --concurrency=3 --scale=0.5    # anything else is passed on to `remotion render`
-npm run render:ep -- --draft --concurrency=3        # review draft: 540x960, 30 fps, x264 veryfast, loudnorm -14 LUFS -> ep01_en_draft.mp4
-npm run render:ep -- --draft --beats=hook,wheels    # only those beats' frames; ONE FILE PER BEAT: ep01_en_draft_beat_<id>.mp4
+npm run render:ep -- --rough-cut --concurrency=3        # rough cut: 540x960, 30 fps, x264 veryfast, loudnorm -14 LUFS -> ep01_en_roughcut.mp4
+npm run render:ep -- --rough-cut --beats=hook,wheels    # only those beats' frames; ONE FILE PER BEAT: ep01_en_roughcut_beat_<id>.mp4
 npm run link:narration && npm run studio            # make the narration visible to the Studio
 ```
 
@@ -83,12 +83,12 @@ npm run link:narration && npm run studio            # make the narration visible
 never copied or committed) so `staticFile()` can reach it, regenerates the bible/episode JSON, then renders.
 
 Beat ranges come from the narration manifest with the same timing code as the composition (`scripts/beat-timing.ts`), so a
-beat re-render matches the same frames of the full render. `--beats` also works without `--draft` (full resolution, no loudnorm).
+beat re-render matches the same frames of the full render. `--beats` also works without `--rough-cut` (full resolution, no loudnorm).
 
-Model sheet (review level 2a; the script keeps the name `parts-sheet.ts`): `npx tsx scripts/parts-sheet.ts [--only=wheels,brakes] [--out=out/review]` renders `RoadBike-PartsSheet` stills (one isolated part each)
+Model sheet (review level 2a): `npx tsx scripts/model-sheet.ts [--only=wheels,brakes] [--out=out/model-sheet]` renders `RoadBike-ModelSheet` stills (one isolated part each)
 and lays them out as `<out>/sheet_<group>.jpg` (rows = parts; columns = solid side / three-quarter / close-up, ghost, highlight).
 
-Storyboard (review level 2b; real key frames from the 3D scene, made by `scripts/stills.ts --frames=a,b,c --out=out/review_rNN [--id=<Comp>]` or `scripts/review-stills.ts jobs.json`).
+Storyboard (review level 2b; real key frames from the 3D scene, made by `scripts/storyboard.ts --frames=a,b,c --out=out/storyboard_rNN [--id=<Comp>]` or `scripts/review-storyboard.ts jobs.json`).
 
 A series registers compositions by exporting `compositions` from `series/<slug>/remotion/index.tsx`;
 `src/Root.tsx` picks every series up automatically. Shared building blocks (toon material + outlines, stage,

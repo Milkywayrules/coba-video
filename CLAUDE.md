@@ -39,10 +39,10 @@ teaches something new, and log the lesson in `docs/LESSONS.md`.
 ## Review levels (never skip a level; see docs/SYSTEM.md)
 
 1. **Script + shot list** (text) → human approves.
-2. **Look**: 2a model sheet (each new part solid / ghost / highlight; script `parts-sheet.ts`), then 2b storyboard
-   (real key frames from the 3D scene; scripts `stills.ts`, `review-stills.ts`) → automatic checks + Claude review →
+2. **Look**: 2a model sheet (each new part solid / ghost / highlight; script `model-sheet.ts`), then 2b storyboard
+   (real key frames from the 3D scene; scripts `storyboard.ts`, `review-storyboard.ts`) → automatic checks + Claude review →
    human approves the look. The storyboard heard with the narration is the animatic.
-3. **Rough cut** (half-resolution draft, full fps) → automatic checks (camera smoothness, spin aliasing,
+3. **Rough cut** (half-resolution, full fps) → automatic checks (camera smoothness, spin aliasing,
    contrast, safe zones, caption sync) + Claude reviews consecutive-frame strips → human approves motion.
 4. **Final cut / picture lock** (full resolution, loudness −14 LUFS) → automatic checks → human approves to publish.
 Feedback on one beat → re-render only that beat.
@@ -79,7 +79,7 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
 - Every series has a 3-digit number in the order it was started (road-bike = 001), set in its bible
   (`series.yaml: number`). Folder names stay as the slug (`series/road-bike/`).
 - Deliverables are versioned like a studio: `<NNN>_<series>_ep<NN>_<lang>_<kind>_v<NNN>.<ext>`, e.g.
-  `001_road-bike_ep01_en_narration_v001.zip`, `001_road-bike_ep01_en_final_v001.mp4`. Bump `vNNN` on any change;
+  `001_road-bike_ep01_en_narration_v001.zip`, `001_road-bike_ep01_en_final_v001.mp4`; rough cuts are `..._roughcut_v001.mp4`. Bump `vNNN` on any change;
   never overwrite.
 - Each episode has one GitHub release, tag `<NNN>-<series>-ep<NN>-v<N>` (e.g. `001-road-bike-ep01-v1`), kept as a
   **draft** (private) until the episode is published. Assets: approved narration zip (beats + manifest.json) and the

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Automatic checks on a rendered video (draft or final). No AI, no network.
+# Automatic checks on a rendered video (rough cut or final). No AI, no network.
 #   scripts/qa-video.sh <video.mp4> [--final]
-# Checks: stream format (1080x1920 @ 30 fps for --final, 540x960 for drafts), duration, integrated loudness (-14 LUFS ±0.5),
+# Checks: stream format (1080x1920 @ 30 fps for --final, 540x960 for rough cuts), duration, integrated loudness (-14 LUFS ±0.5),
 # true peak (≤ -1 dBTP), and the per-second frame-difference spike check (scripts/spike-check.py; spikes need a look, not a fail).
 # Exit code 1 if a hard check fails. Camera / callout / read-time checks are separate: scripts/choreo-report.ts (per episode).
 set -uo pipefail

@@ -22,7 +22,7 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 ### Look
 - Light (rim-colored) outlines looked soft and "statement-less"; dark ink lines look bolder. Line width must be constant
   on screen, not proportional to part size, or big parts get heavy lines.
-- Ghost settings: body opacity barely matters; what the eye sees is the ghost's edges. Tuning ghost numbers in stills
+- Ghost settings: body opacity barely matters; what the eye sees is the ghost's edges. Tuning ghost numbers in a storyboard
   was a dead end: judge the ghost in motion.
 - Ghost is context, never the subject: **the part being explained, or pointed at, is always solid.** Ghost is fluid:
   show it only when it helps, and it can switch between parts (any parts, any sequence: A->B->A, A->B->C->D...). (bible `ghost.focus_rule`, GLOSSARY)
@@ -66,7 +66,7 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   of frame if the pan leads the zoom. Measure the subject's screen bounds per frame (projectToScreen) before rendering;
   here the pan had to lag the zoom (`panAhead: -1`), not lead it.
 - Ghost parts that pass right in front of the lens in a close-up read as pale slabs with hard edges: hide them for the shot.
-- The non-draft render does not normalize loudness: the final gets a two-pass linear loudnorm to -14 LUFS
+- The full-resolution render does not normalize loudness: the final gets a two-pass linear loudnorm to -14 LUFS
   (TP -1.5), video stream copied, `+faststart`.
 - A subagent that sees a stray "stop" in its context stops; when an agent is cancelled by accident, re-run the work in
   the main session rather than re-briefing a new agent with the confusing context.
@@ -74,8 +74,8 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 ### Round 12 (skills built)
 - Skill/agent frontmatter is YAML: a `: ` inside an unquoted `description` breaks parsing and the skill may not load.
   Parse every frontmatter after editing (`yaml.safe_load`).
-- Draft loudness with single-pass loudnorm landed at -14.7 LUFS; drafts now use the same two-pass linear loudnorm as the
-  final. `scripts/qa-video.sh` caught it: run it on every draft and final.
+- Rough-cut loudness with single-pass loudnorm landed at -14.7 LUFS; rough cuts now use the same two-pass linear loudnorm as the
+  final. `scripts/qa-video.sh` caught it: run it on every rough cut and final.
 - `gh release view` fails from cloud sessions (no GraphQL); use `gh api repos/{owner}/{repo}/releases`.
 - Project skills hot-load into a running session; project agents (`.claude/agents/`) only register when a session
   starts. Until then, brief a general-purpose agent with "act as the agent defined in .claude/agents/<name>.md".

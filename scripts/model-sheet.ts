@@ -1,7 +1,7 @@
 // Asset review sheets: every part of the road bike isolated, one image per group.
-//   npx tsx scripts/parts-sheet.ts [--only=wheels,brakes] [--out=out/review] [--size=800] [--rerender]
-// Renders RoadBike-PartsSheet stills (800x800, ONE bundle, ONE browser; tiles are cached in <out>/tiles and reused unless --rerender),
-// then scripts/parts-sheet-compose.py lays them out: rows = parts, columns = solid side / solid three-quarter / solid close-up /
+//   npx tsx scripts/model-sheet.ts [--only=wheels,brakes] [--out=out/model-sheet] [--size=800] [--rerender]
+// Renders RoadBike-ModelSheet stills (800x800, ONE bundle, ONE browser; tiles are cached in <out>/tiles and reused unless --rerender),
+// then scripts/model-sheet-compose.py lays them out: rows = parts, columns = solid side / solid three-quarter / solid close-up /
 // ghost three-quarter / highlight three-quarter -> <out>/sheet_<group>.jpg (at most ~2400 px wide).
 // Individual spokes, chain links and bolts are not separate parts in the model: a row is one registered part id, or an assembly
 // (ids joined with ",": the cassette = all 11 cogs).
@@ -14,7 +14,7 @@ import { openBrowser, renderStill, selectComposition } from "@remotion/renderer"
 const root = path.resolve(import.meta.dirname, "..");
 const args = process.argv.slice(2);
 const opt = (n: string, d: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
-const outDir = path.join(root, opt("out", "out/review"));
+const outDir = path.join(root, opt("out", "out/model-sheet"));
 const only = opt("only", "").split(",").filter(Boolean);
 const rerender = args.includes("--rerender");
 
@@ -76,7 +76,7 @@ for (const [group, rows] of Object.entries(GROUPS)) {
       const file = path.join(tiles, `${group}__${label.replace(/[^a-z0-9_]+/gi, "_")}__${col}.png`);
       if (!rerender && fs.existsSync(file)) continue;
       const inputProps = { partId: ids, view, mode, ...extra };
-      const composition = await selectComposition({ serveUrl, id: "RoadBike-PartsSheet", inputProps, puppeteerInstance: browser });
+      const composition = await selectComposition({ serveUrl, id: "RoadBike-ModelSheet", inputProps, puppeteerInstance: browser });
       await renderStill({ composition, serveUrl, output: file, frame: 0, inputProps, puppeteerInstance: browser, imageFormat: "png", chromiumOptions: { gl: "angle" } });
       n++;
       console.log(`${path.relative(root, file)} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
@@ -85,6 +85,6 @@ for (const [group, rows] of Object.entries(GROUPS)) {
 }
 await browser.close({ silent: true });
 const spec = JSON.stringify({ outDir, groups: Object.fromEntries(Object.entries(GROUPS).filter(([g]) => !only.length || only.includes(g)).map(([g, rows]) => [g, rows.map(([l]) => l)])), cols: COLS.map(([c, v, m]) => [c, `${m} ${v.replace("_", "-")}`]) });
-const r = spawnSync("python3", ["scripts/parts-sheet-compose.py", spec], { cwd: root, stdio: "inherit" });
+const r = spawnSync("python3", ["scripts/model-sheet-compose.py", spec], { cwd: root, stdio: "inherit" });
 console.log(`${n} tiles rendered in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 process.exit(r.status ?? 0);

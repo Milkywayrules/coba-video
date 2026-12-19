@@ -1,4 +1,4 @@
-// Many stills of one composition in one bundle / browser:  npx tsx scripts/stills.ts --frames=100,2078 --out=out/x [--id=RoadBike-Ep01] [--scale=1] [--prefix=f] [--props='{"partId":"stem","view":"closeup","mode":"solid"}']
+// Storyboard: many key frames of one composition in one bundle / browser:  npx tsx scripts/storyboard.ts --frames=100,2078 --out=out/x [--id=RoadBike-Ep01] [--scale=1] [--prefix=f] [--props='{"partId":"stem","view":"closeup","mode":"solid"}']
 // (narration is linked first like `npm run render:ep`, so the timing is the real one.)
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -10,7 +10,7 @@ const root = path.resolve(import.meta.dirname, "..");
 const args = process.argv.slice(2);
 const opt = (n: string, d: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
 const frames = opt("frames", "0").split(",").map(Number);
-const outDir = path.join(root, opt("out", "out/stills"));
+const outDir = path.join(root, opt("out", "out/storyboard"));
 const id = opt("id", "RoadBike-Ep01");
 const scale = Number(opt("scale", "1"));
 const prefix = opt("prefix", "f");

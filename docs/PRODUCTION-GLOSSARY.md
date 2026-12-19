@@ -44,7 +44,7 @@ So our style in one line: **"cel-shaded 3D technical animation with phantom view
 | 1 | Script + shot list | the words and the shots, as text |
 | 2a | Model sheet | each new part alone, solid / ghost / highlight |
 | 2b | Storyboard | real key frames from the 3D scene (animatic = storyboard heard with the narration) |
-| 3 | Rough cut | half-resolution draft |
+| 3 | Rough cut | half-resolution |
 | 4 | Final cut / picture lock | full resolution, −14 LUFS |
 
 We use industry names so freelancers and search results match; level numbers give the order.
@@ -63,12 +63,12 @@ We use industry names so freelancers and search results match; level numbers giv
 - **Beat**: one story moment. Same word in our pipeline.
 - **Beat sheet**: the list of beats with their job (hook, problem, payoff). Our `episode-template.md`.
 - **Shot list**: per shot: framing, camera move, what happens. Ours: the `visual` + `camera` lines of each beat in `episode.yaml`, approved with the script.
-- **Storyboard**: drawings of each shot in order (the manga panels of film). Ours is made of real key frames from the 3D scene (review level 2b; scripts `stills.ts`, `review-stills.ts`).
+- **Storyboard**: drawings of each shot in order (the manga panels of film). Ours is made of real key frames from the 3D scene (review level 2b; scripts `storyboard.ts`, `review-storyboard.ts`).
 - **Animatic**: storyboard frames or rough animation timed to the voice track. Our storyboard heard with the narration.
-- **Rough cut**: the whole video edited and animated, not yet polished. Our half-resolution draft (review level 3; the flag stays `--draft`).
+- **Rough cut**: the whole video edited and animated, not yet polished. Our half-resolution render (review level 3; flag `--rough-cut`).
 - **Final cut / picture lock**: the approved final edit, no more picture changes. Our full-resolution final (level 4).
 - **Style guide / bible / show bible**: the rules of a series. Same word: `bible/`.
-- **Model sheet / turnaround**: a character or prop shown alone from several angles so every artist draws it the same. Ours (review level 2a): each new part solid / ghost / highlight in three views (script `parts-sheet.ts`). The reference bike + `canon.md` play the same role for the whole bike.
+- **Model sheet / turnaround**: a character or prop shown alone from several angles so every artist draws it the same. Ours (review level 2a): each new part solid / ghost / highlight in three views (script `model-sheet.ts`). The reference bike + `canon.md` play the same role for the whole bike.
 - **Continuity**: consistency of facts and looks between shots and episodes. `canon.md`.
 
 ### Production

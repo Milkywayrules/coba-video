@@ -26,5 +26,5 @@ Rules:
 
 Proof (stop here unless told otherwise): `npx tsx scripts/choreo-report.ts --ep=<series>/<epNN>` passes (the episode folder exports `module.ts`, contract in
 `shared/episodeModule.ts`, copy `ep01/module.ts`),
-then a storyboard of 6–10 key frames (`scripts/stills.ts`) that you look at yourself. Report in under 200 words: files changed,
+then a storyboard of 6–10 key frames (`scripts/storyboard.ts`) that you look at yourself. Report in under 200 words: files changed,
 report numbers, still paths, open issues. Don't commit, don't render full videos.

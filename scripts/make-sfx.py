@@ -111,3 +111,67 @@ x4 *= np.minimum(1.0, t4 / 0.0004)
 x4 *= np.minimum(1.0, (n4 - np.arange(n4)) / (0.020 * SR))
 x4 = x4 / np.max(np.abs(x4)) * 0.8
 write("freehub_tick_close.wav", x4)
+
+# ======================================================================================================================================================
+# EP02 ("The Click") HUB SOUNDS: the "1crisp" freehub tick (picked by the human) and everything built from it. Every hub sound of Ep02 comes from these
+# files (freehub_crisp_<n>.wav single ticks, buzz_crisp_loop.wav); Ep01 keeps freehub_tick.wav / buzz_loop.wav above, untouched (these older files and
+# freehub_tick_close.wav are no longer used by Ep02). The crisp tick is peaky (a ~2 ms noise snap + high pings), so each file gets a gentle soft limiter
+# (tanh, no added body or low thump) to raise its loudness at the same peak. Deterministic: fixed seeds.
+# ======================================================================================================================================================
+hp = lambda x, k: x - np.convolve(x, np.ones(k) / k, mode="same")
+
+
+def crisp_tick(rng, dur=0.045, noise_tau=0.0018, noise_k=8, pings=((4300, 1), (6900, 0.6), (9100, 0.3)), ping_tau=0.005, thump_f=210, thump_tau=0.006,
+               mix=(1.0, 0.35, 0.25), jitter=0.10):
+    """One crisp freehub tick (48 kHz): high-passed noise snap + 3 metal pings + a small thump; the per-call jitter moves the decay and the ping pitch a little."""
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    j = 1 + jitter * (rng.random() - 0.5)
+    nz = hp(rng.standard_normal(n), noise_k) * np.exp(-t / (noise_tau * j))
+    pg = sum(a * np.sin(2 * np.pi * f * j * t + rng.random() * 6.28) for f, a in pings) * np.exp(-t / (ping_tau * j))
+    th = np.sin(2 * np.pi * thump_f * t) * np.exp(-t / thump_tau)
+    y = mix[0] * nz / (np.max(np.abs(nz)) + 1e-9) + mix[1] * pg + mix[2] * th
+    y *= np.minimum(1.0, t / 0.0002)
+    y *= np.minimum(1.0, (n - np.arange(n)) / (0.006 * SR))
+    return y / np.max(np.abs(y))
+
+
+def _resample(y: np.ndarray, factor: int, up: bool) -> np.ndarray:
+    """FFT resample by an integer factor (band-limited)."""
+    n = len(y)
+    X = np.fft.rfft(y)
+    if up:
+        return np.fft.irfft(np.concatenate([X, np.zeros(len(X) * (factor - 1))]), n * factor) * factor
+    return np.fft.irfft(X[: n // (2 * factor) + 1], n // factor) / factor
+
+
+def soft_limit(y: np.ndarray, drive: float = 2.0, peak: float = 0.95) -> np.ndarray:
+    """Gentle TRUE-peak limiter: tanh soft clip at 4x oversampling (so no inter-sample overshoot is created), back to 48 kHz, then scaled so the 4x-oversampled
+    (true) peak equals `peak`. Raises the average level of a peaky click at the same true peak; adds no body (the spectrum shifts only slightly)."""
+    z = _resample(np.tanh(drive * _resample(y, 4, True)), 4, False)
+    tp = np.max(np.abs(_resample(z, 4, True)))
+    return z / tp * peak
+
+
+CRISP_DRIVE = 4.0
+CRISP_PEAK = 0.92  # TRUE peak: x1.15 (cold open) x ~0.71 (Remotion mix) = about -2.5 dBFS true peak in the render, clear of the -1.5 dBTP of the draft loudnorm
+# 6 single-tick variants (different seeds): Ep02 cycles through them by click index so repeated clicks are never identical
+for i in range(6):
+    write(f"freehub_crisp_{i + 1}.wav", soft_limit(crisp_tick(np.random.default_rng(300 + i)), CRISP_DRIVE, CRISP_PEAK))
+
+# buzz_crisp_loop.wav: seamless 1.25 s loop, 120 crisp ticks = 96 clicks per second, each on the exact 500-sample grid (tails wrap around the loop point),
+# each with its own noise / jitter / level (0.75..1.0). Same construction as buzz_loop.wav, but no extra low tone (the sound is the crisp tick only).
+n5 = int(SR * 1.25)
+rng5 = np.random.default_rng(41)
+bz = np.zeros(n5)
+for k in range(n5 // 500):
+    seg = crisp_tick(rng5) * (0.75 + 0.25 * rng5.random())
+    i0 = k * 500
+    end = i0 + len(seg)
+    if end <= n5:
+        bz[i0:end] += seg
+    else:
+        bz[i0:] += seg[: n5 - i0]
+        bz[: end - n5] += seg[n5 - i0 :]
+bz = bz / np.max(np.abs(bz))
+write("buzz_crisp_loop.wav", soft_limit(bz, 1.2, 0.8))

@@ -3,14 +3,14 @@
 //   npm run render:ep -- [options]
 //     --id=RoadBike-Ep01                  composition id (default)
 //     --series=road-bike --episode=ep01-build-a-road-bike --lang=en      (defaults)
-//     --still=300                         render one frame to out/<episode>_stills/ instead of the video
+//     --still=300                         render one frame (storyboard) to out/<episode>_storyboard/ instead of the video
 //     --out=path.mp4|png                  output file (default out/<series>/<episode>/<lang>/<ep01>_<lang>.mp4)
 //     --concurrency=3                     passed to remotion
-//     --draft                             review draft: scale 0.5 (540x960), full 30 fps, x264 veryfast, name suffix _draft,
+//     --rough-cut                         rough cut: scale 0.5 (540x960), full 30 fps, x264 veryfast, name suffix _roughcut,
 //                                         audio loudness-normalised to -14 LUFS (ffmpeg loudnorm, video stream copied)
 //     --no-pace                           skip the pacing step (see below) and use whatever paced_manifest.json is already there
 //     --beats=id1,id2                     render only those beats' frame ranges (timing from the narration manifest, as the
-//                                         composition computes it). One file per beat: <ep>_<lang>[_draft]_beat_<id>.mp4
+//                                         composition computes it). One file per beat: <ep>_<lang>[_roughcut]_beat_<id>.mp4
 //     ...anything else is passed to `remotion render` / `remotion still` unchanged
 //
 // Pacing: before linking, this script runs `python3 pipeline/pace.py series/<series>/episodes/<episode> --lang=<lang>` (needs numpy + pyyaml, no
@@ -31,7 +31,7 @@ const opt = (name: string, fallback?: string): string | undefined => {
   const hit = args.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.slice(name.length + 3) : fallback;
 };
-const known = new Set(["id", "series", "episode", "lang", "still", "out", "link-only", "draft", "beats", "no-pace"]);
+const known = new Set(["id", "series", "episode", "lang", "still", "out", "link-only", "rough-cut", "beats", "no-pace"]);
 const rest = args.filter((a) => {
   const m = /^--([a-z-]+)(=|$)/.exec(a);
   return !(m && known.has(m[1]));
@@ -42,7 +42,7 @@ const episode = opt("episode", "ep01-build-a-road-bike")!;
 const lang = opt("lang", "en")!;
 const id = opt("id", "RoadBike-Ep01")!;
 const still = opt("still");
-const draft = args.includes("--draft");
+const roughCut = args.includes("--rough-cut");
 const beats = opt("beats")?.split(",").filter(Boolean);
 
 const narrationSrc = path.join(root, "out", series, episode, lang);
@@ -88,18 +88,18 @@ run("npx", ["tsx", "scripts/bible.ts"]);
 
 const epShort = episode.split("-")[0];
 if (still !== undefined) {
-  const out = opt("out", path.join("out", `${epShort}_stills`, `${epShort}_${lang}_f${String(still).padStart(5, "0")}.png`))!;
+  const out = opt("out", path.join("out", `${epShort}_storyboard`, `${epShort}_${lang}_f${String(still).padStart(5, "0")}.png`))!;
   fs.mkdirSync(path.dirname(path.join(root, out)), { recursive: true });
   run("npx", ["remotion", "still", "src/index.ts", id, out, `--frame=${still}`, ...rest]);
 } else {
-  const suffix = draft ? "_draft" : "";
+  const suffix = roughCut ? "_roughcut" : "";
   const out = opt("out", path.join("out", series, episode, lang, `${epShort}_${lang}${suffix}.mp4`))!;
   fs.mkdirSync(path.dirname(path.join(root, out)), { recursive: true });
-  const draftArgs = draft ? ["--scale=0.5", "--x264-preset=veryfast"] : [];
+  const roughCutArgs = roughCut ? ["--scale=0.5", "--x264-preset=veryfast"] : [];
   const render = (to: string, extra: string[]): void => {
-    const target = draft ? to.replace(/\.mp4$/, ".raw.mp4") : to;
-    run("npx", ["remotion", "render", "src/index.ts", id, target, "--codec=h264", "--audio-codec=aac", ...draftArgs, ...extra, ...rest]);
-    if (draft) {
+    const target = roughCut ? to.replace(/\.mp4$/, ".raw.mp4") : to;
+    run("npx", ["remotion", "render", "src/index.ts", id, target, "--codec=h264", "--audio-codec=aac", ...roughCutArgs, ...extra, ...rest]);
+    if (roughCut) {
       // loudness to -14 LUFS, two-pass linear loudnorm (single-pass dynamic mode landed at about -14.7), video copied
       run("ffmpeg", ["-y", "-loglevel", "error", "-i", target, "-c:v", "copy", "-af", loudnorm2(target), "-ar", "48000", "-c:a", "aac", "-b:a", "192k", to]);
       fs.rmSync(path.join(root, target), { force: true });

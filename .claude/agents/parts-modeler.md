@@ -21,6 +21,6 @@ Rules:
 - Moving teeth/spokes: check spin aliasing at 30 fps (keep per-frame rotation per tooth well under half a pitch, or blur).
 - Keep `npx tsc --noEmit` clean.
 
-Proof = the model sheet (stop here, do not render videos; the script is still called `parts-sheet.ts`): `npx tsx scripts/parts-sheet.ts --only=<group> --out=out/review_rNN` and look at
+Proof = the model sheet (stop here, do not render videos): `npx tsx scripts/model-sheet.ts --only=<group> --out=out/model-sheet_rNN` and look at
 the sheet yourself: silhouette reads at phone size, contrast against the backdrop, Ghost readable but quiet. Report in
 under 200 words: files changed, part ids, the sheet path, anything you are unsure about. Don't commit.
