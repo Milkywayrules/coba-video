@@ -14,6 +14,7 @@ status_log:
   - { status: script_approved, date: 2026-12-18, note: "r5 human idea: name the fixed-gear bike as the opposite of the freehub in problem-chain (card FIXED GEAR | NO RATCHET, NO COASTING)" }
   - { status: script_approved, date: 2026-12-18, note: "r6 human asked for 3 beats: backpedal, loud hubs, freewheel vs freehub; fact-checked (springs and shell claims cut, see research notes)" }
   - { status: script_approved, date: 2026-12-18, note: "r7 voice moods (casting pack): hook split into hook (explain) + hook-title (hype) for a low-to-excited arc; payoff and teaser hype; same words" }
+  - { status: script_approved, date: 2026-12-19, note: "narration v004 approved by ear (human: full preview \"very nice\"; accents vary, drive \"Pedal\" ok): VoxCPM takes + Chatterbox VC to S2, 120.1 s paced" }
   - { status: script_approved, date: 2026-12-19, note: "r9 (human): recap beat before the teaser (facts already stated only); longer teaser (a derailleur shifts only while the chain moves); brand closer 5 s; caps 140/170; narration re-voiced to S2 by voice conversion (VoxCPM beep)" }
   - { status: script_approved, date: 2026-12-18, note: "r8 card layout only: loud card 'MORE TEETH = MORE CLICKS PER SECOND' was one long line shrunk unreadable; now big line + sub line, same words" }
 published: {}
