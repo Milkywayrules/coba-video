@@ -34,7 +34,7 @@ code (component names match) and feedback. Applies to every series; a series bib
 | 8 | **Captions** | Spoken words, 1–3 at a time, with **Live highlight** (current word in gold) | `Captions` |
 | 9 | **X-ray cutaway** | Everything except the subject turns Ghost so we can see inside a part (Ep01 teaser: the ratchet ring inside the hub). Ghost parts near the lens are hidden, never a pale slab | per-episode choreography |
 | 10 | **Watermarks** | `@dioilham`, small and quiet: top-right and bottom-left, outside the important zones, on every frame of every series (`brand.yaml`) | `Watermarks` |
-| 11 | **Brand closer** | The last ~3 s (`end_hold_s`): soft **Scrim**, then a stacked text **Tagline** → **CTA** ("FOLLOW FOR EPISODE N") → **Handle**, each landing with one quiet tock. No boxes or pills | `BrandCloser` |
+| 11 | **Brand closer** | The last ~5 s (`end_hold_s` 5.0 in `brand.yaml`; Ep01 pins 3.0): soft **Scrim**, then a stacked text **Tagline** → **CTA** ("FOLLOW FOR EPISODE N") → **Handle**, each landing with one quiet tock. No boxes or pills | `BrandCloser` |
 
 ### Focus rule (Ghost vs Solid)
 

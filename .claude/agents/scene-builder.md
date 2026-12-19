@@ -1,6 +1,6 @@
 ---
 name: scene-builder
-description: Turns an approved coba-video episode script (beats) into the episode composition and choreography (camera, Ghost/solid states, cards, callouts timed to spoken words), and proves it with stills. Use after narration exists for an approved script.
+description: Turns an approved coba-video episode script (beats) into the episode composition and choreography (camera, Ghost/solid states, cards, callouts timed to spoken words), and proves it with a storyboard (real key frames). Use after narration exists for an approved script.
 model: sonnet
 effort: high
 tools: Read, Write, Edit, Bash, Grep, Glob
@@ -26,5 +26,5 @@ Rules:
 
 Proof (stop here unless told otherwise): `npx tsx scripts/choreo-report.ts --ep=<series>/<epNN>` passes (the episode folder exports `module.ts`, contract in
 `shared/episodeModule.ts`, copy `ep01/module.ts`),
-then 6–10 key stills (`scripts/stills.ts`) that you look at yourself. Report in under 200 words: files changed,
+then a storyboard of 6–10 key frames (`scripts/stills.ts`) that you look at yourself. Report in under 200 words: files changed,
 report numbers, still paths, open issues. Don't commit, don't render full videos.

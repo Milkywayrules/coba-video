@@ -8,7 +8,7 @@ description: Run coba-video's automatic checks and Claude's own visual review on
 ## 1. Automatic (no tokens)
 
 ```bash
-scripts/qa-video.sh <video.mp4> [--final]     # size/fps/pix_fmt/audio/duration, -14 LUFS ±0.5, TP ≤ -1 dBTP, file < 100 MiB, spikes
+scripts/qa-video.sh <video.mp4> [--final]     # size/fps/pix_fmt/audio/duration, -14 LUFS ±0.5, TP ≤ -1 dBTP, duration 15–170 s (hard cap), file < 100 MiB, spikes
 npx tsx scripts/choreo-report.ts --ep=road-bike/ep02   # camera moves vs bible look.camera limits, card + callout read times, callout anchors
 ```
 `choreo-report.ts` loads the episode's `remotion/<epNN>/module.ts` (contract: `shared/episodeModule.ts`); default ep01.

@@ -39,15 +39,18 @@ teaches something new, and log the lesson in `docs/LESSONS.md`.
 ## Review levels (never skip a level; see docs/SYSTEM.md)
 
 1. **Script + shot list** (text) → human approves.
-2. **Look**: 2a parts sheet (each new part solid / ghost / highlight), then 2b stills panel (key frames) →
-   automatic checks + Claude review → human approves the look.
-3. **Draft video** (half resolution, full fps) → automatic checks (camera smoothness, spin aliasing,
+2. **Look**: 2a model sheet (each new part solid / ghost / highlight; script `parts-sheet.ts`), then 2b storyboard
+   (real key frames from the 3D scene; scripts `stills.ts`, `review-stills.ts`) → automatic checks + Claude review →
+   human approves the look. The storyboard heard with the narration is the animatic.
+3. **Rough cut** (half-resolution draft, full fps) → automatic checks (camera smoothness, spin aliasing,
    contrast, safe zones, caption sync) + Claude reviews consecutive-frame strips → human approves motion.
-4. **Final** (full resolution, loudness −14 LUFS) → automatic checks → human approves to publish.
+4. **Final cut / picture lock** (full resolution, loudness −14 LUFS) → automatic checks → human approves to publish.
 Feedback on one beat → re-render only that beat.
+We use industry names so freelancers and search results match; the level numbers give the order
+(`docs/PRODUCTION-GLOSSARY.md`).
 
 **Every review hand-off to the human ends with two short lists** (human, 2026-12-19), after Claude's own final review of
-that level's result (script, parts sheet, stills panel, rough cut, final):
+that level's result (script, model sheet, storyboard, rough cut, final):
 1. *Fixed before you saw it*: one line each, what Claude's review caught and fixed.
 2. *Proposals*: corrections (anything untrue or misleading, e.g. "every bike clicks" ignores fixed gears) and upgrades
    (hook, clarity, retention, look), at most 3, each with its cost (time, length, re-render) and Claude's pick.
@@ -62,7 +65,7 @@ that level's result (script, parts sheet, stills panel, rough cut, final):
 | Research / fact-check | sonnet | medium |
 | Planning, script writing, final reviews | main session | — |
 
-Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g. "stills only, no full render").
+Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g. "storyboard only, no full render").
 
 ## Repo hygiene
 

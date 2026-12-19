@@ -1,6 +1,6 @@
 ---
 name: render
-description: Render coba-video review material and videos - parts sheets (level 2a), stills panels (level 2b), half-resolution drafts (level 3), single beats after feedback, and the full-resolution final (level 4). Use for "render the draft", "re-render beat X", "make the final", "show me stills".
+description: Render coba-video review material and videos - model sheets (level 2a), storyboards (level 2b), rough cuts = half-resolution drafts (level 3), single beats after feedback, and the full-resolution final cut (level 4). Use for "render the draft", "re-render beat X", "make the final", "show me stills".
 ---
 
 # /render `<what>`
@@ -10,11 +10,11 @@ Times on this machine: a draft ~10–15 min, the final ~15–25 min, one beat ~1
 
 | Level | Command | Output |
 |---|---|---|
-| 2a parts sheet | `npx tsx scripts/parts-sheet.ts --only=<group> --out=out/review_rNN` | `sheet_<group>.jpg`: each new part solid / ghost / highlight, 3 views |
-| 2b stills | `npx tsx scripts/stills.ts --frames=a,b,c --out=out/review_rNN [--id=<Comp>]` or `scripts/review-stills.ts jobs.json` | key frames |
-| 3 draft | `npm run render:ep -- --id=<Comp> --episode=<ep> --draft --concurrency=3` | `<ep>_en_draft.mp4` (540x960, -14 LUFS) |
+| 2a model sheet | `npx tsx scripts/parts-sheet.ts --only=<group> --out=out/review_rNN` | `sheet_<group>.jpg`: each new part solid / ghost / highlight, 3 views |
+| 2b storyboard (real key frames) | `npx tsx scripts/stills.ts --frames=a,b,c --out=out/review_rNN [--id=<Comp>]` or `scripts/review-stills.ts jobs.json` | key frames from the 3D scene (`f<frame>.png`) |
+| 3 rough cut (draft) | `npm run render:ep -- --id=<Comp> --episode=<ep> --draft --concurrency=3` | `<ep>_en_draft.mp4` (540x960, -14 LUFS) |
 | feedback on beats | `npm run render:ep -- --id=<Comp> --episode=<ep> --draft --beats=id1,id2 --no-pace` | `_beat_<id>.mp4` |
-| 4 final | see below | `<NNN>_<slug>_epNN_en_final_vNNN.mp4` |
+| 4 final cut | see below | `<NNN>_<slug>_epNN_en_final_vNNN.mp4` |
 
 Version every file the human sees: rename drafts to `..._draft_vNNN.mp4`, never overwrite a version the human reviewed.
 

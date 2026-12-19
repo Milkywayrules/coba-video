@@ -26,16 +26,16 @@ same run: the human approves the script first (CLAUDE.md "Review levels").
      and every card must end up either sourced or cut. Put the sources in `sources:` with a note on what each one backs.
 3. **Script** (English only unless the bible says otherwise; keep the `id:` keys if the series has them):
    - Follow the series story pattern and the episode template: hook ≤ 16 words / ≤ 6 s with the promise, one idea per beat,
-     "But…" problems with breathing room, one history card at most, payoff, recap (a staggered checklist of 3-5 things this video covered, facts already stated only, ~5-12 s; human 2026-12-19), teaser pointing to a real roadmap episode (a concrete open question, not a bare title).
+     "But…" problems with breathing room, one history card at most, payoff, recap (a staggered checklist of 3-5 things this video covered, facts already stated only, ~5-12 s; human 2026-12-19; every episode has one before the teaser), teaser pointing to a real roadmap episode (a concrete open question, not a bare title).
    - `say` spells numbers as spoken; cards use digits. Round, defensible numbers with "about"/"~".
    - Spec tags must teach something the narration doesn't already say (LESSONS: no restating the caption).
-   - Up to 140 s total (bible `target_length_s`, soft; `max_length_s` 170 is the hard cap). If the research needs more than
+   - Up to 140 s total including recap, teaser and brand closer (bible `target_length_s`, soft; `max_length_s` 170 is the hard cap). If the research needs more than
      140 s, ask the human (case by case): keep it in this episode (up to 170 s), or split the extra into a new episode
      (or one where it fits) and update the roadmap. Give the estimate for both options; don't decide alone. Give every beat a `mood` from the bible `voice.anchors` (default explain; hype for the
      hook punchline, payoff and teaser) so the episode has an energy arc, not one flat level.
-   - Length is estimated at the narrator's pace (~2.6 words/s for S2 before pacing; pacing adds ~15 %).
+   - Length is estimated at the narrator's pace (S2 after voice conversion: ~3.1 words/s raw; pacing adds ~13 %, so ~2.75 words/s paced; Ep02 measured).
    - `closer_cta` names the next episode ("FOLLOW FOR EPISODE N+1").
-   - Per beat: `visual`, `camera`, `parts_added`, `cards`, `callouts`, optional `pause_after_ms` / `reveal` (see the
+   - Per beat: `visual`, `camera`, `parts_added`, `cards`, `callouts`, optional `pause_before_ms` (cold open) / `pause_after_ms` / `reveal` (see the
      previous episode for the exact shape).
 4. **Canon:** check every fact against `bible/canon.md`; no contradictions. Do not append to canon yet (that happens
    after approval of the final).

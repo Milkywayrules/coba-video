@@ -22,6 +22,6 @@ repo-wide brand layer (`brand.yaml`: watermark `@dioilham`, brand closer, taglin
    - `episode-template.md`, `canon.md` (empty facts list + reference spec of the thing), `roadmap.md` (6 episode ideas,
      status `idea`), `voices/` (reference clip, `S#_<voice_name>`).
 4. `series/<slug>/remotion/index.tsx` exporting `compositions` (`src/Root.tsx` finds it automatically via `require.context`).
-5. `npm run bible`, `npx tsc --noEmit`, a Hero still of the main object for the look review (review level 2 starts with it).
+5. `npm run bible`, `npx tsc --noEmit`, a Hero still of the main object for the look review (review level 2, model sheet and storyboard, starts with it).
 6. Delegate the 3D parts to the `parts-modeler` agent only after the human approves the bible.
 7. Add the series to `README.md`'s layout and anything new you learned to `docs/STORY-PATTERNS.md`.

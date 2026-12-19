@@ -1,6 +1,7 @@
 # coba-video
 
-AI-made short-form explainer videos (YouTube Shorts, TikTok, Reels), up to about 120 s (soft limit; hard cap 150 s), vertical 9:16.
+AI-made short-form explainer videos (YouTube Shorts, TikTok, Reels), target 140 s (soft), hard cap 170 s, recap, teaser and brand closer included; vertical 9:16.
+Over the soft cap the human decides case by case.
 A human picks the topics and approves the work. AI does the rest: script, voice, 3D animation, captions, assembly.
 
 ## Layout
@@ -13,8 +14,8 @@ coba-video/
 │       ├── episodes/        one folder per episode (episode.yaml = script + beats)
 │       └── remotion/        series-specific 3D parts and scenes
 ├── shared/                  Remotion components reused by every series (captions, cards, camera, toon look, brand layer)
-├── pipeline/                Python: voice.py (TTS + ASR check → manifest), pace.py (breathing room, no re-TTS)
-├── scripts/                 render, stills, parts sheets, QA checks, release staging, bible → JSON
+├── pipeline/                Python: voice.py (TTS + ASR check → manifest), vc.py (voice conversion), pace.py (breathing room, no re-TTS)
+├── scripts/                 render, stills (storyboard), parts sheets (model sheets), QA checks, release staging, bible → JSON
 ├── docs/                    SYSTEM (how it works), GLOSSARY, LESSONS, STORY-PATTERNS, PRODUCTION-GLOSSARY
 ├── src/                     Remotion entry: Root auto-registers every series/<slug>/remotion/index.tsx
 ├── public/                  fonts (OFL) and self-generated SFX
@@ -27,8 +28,10 @@ A new series = a new folder under `series/` with its own `bible/`. Nothing in on
 ## Pipeline (per episode, per language)
 
 1. `episode.yaml` holds the beats: narration per language, what is on screen, on-screen cards.
-2. TTS each beat (cloned narrator voice) → audio clips + beat durations (the timing manifest).
-3. ASR (faster-whisper) on each take → word timestamps for the captions + a word-error check against the script.
+2. TTS each beat (VoxCPM2, cloned from the casting sample) → audio clips + beat durations (the timing manifest).
+   Then voice conversion (`pipeline/vc.py`, Chatterbox VC) re-voices each beat to the same casting sample (`voice.convert` in the bible).
+   Order: `voice.py` → `vc.py` → `pace.py` → render.
+3. ASR (faster-whisper) on each take (re-run on the converted audio by `vc.py`) → word timestamps for the captions + a word-error check against the script.
 4. Pacing adds breathing room (no re-TTS). Remotion renders the visuals; each beat stretches to its narration.
 5. Remotion encodes video + voice + sparse SFX (no music); loudness → -14 LUFS. The publish kit (one caption,
    YouTube title, hashtags, cover) is written next to the episode (`publish.md`). No AI-disclosure line (human decision).
@@ -38,7 +41,7 @@ A new series = a new folder under `series/` with its own `bible/`. Nothing in on
 | Part | Tool |
 |---|---|
 | Visuals | Remotion 4.x + React Three Fiber (toon-shaded 3D, code-built parts) |
-| Voice | VoxCPM2 (Apache-2.0), cloned from a reference clip in the series bible |
+| Voice | VoxCPM2 (Apache-2.0) TTS, cloned from the casting sample in the series bible, then Chatterbox voice conversion (MIT) |
 | Captions / ASR check | faster-whisper word timestamps |
 | SFX | self-generated (`scripts/make-sfx.py`), no samples |
 | Assembly / loudness | Remotion encoder + ffmpeg (loudnorm, checks) |
@@ -62,9 +65,9 @@ An episode composition (e.g. `RoadBike-Ep01`, `series/road-bike/remotion/ep01/`)
 `out/<series>/<episode>/<lang>/manifest.json` (+ `beats/*.wav`): `calculateMetadata` sets the length, every beat starts when its
 narration starts, the Captions use the word timings, and the actions inside a beat hang on spoken words (`cueFrame` in
 `shared/narration.tsx`). Without a manifest it falls back to estimated durations. **Pacing:** `pipeline/pace.py` (run by
-`render-episode.ts`, no TTS) adds silence after sentences and beats (bible `pacing:`, per-beat `pause_after_ms` / `reveal` in
+`render-episode.ts`, no TTS) adds silence after sentences and beats (bible `pacing:`, per-beat `pause_before_ms` (cold open) / `pause_after_ms` / `reveal` in
 `episode.yaml`) and writes `paced/<beat>.wav` + `paced_manifest.json`, which the composition prefers over `manifest.json`
-(only the plain manifest uses `pause_between_beats_ms`). **Brand layer** (all series): `brand.yaml` at the repo root -> `shared/brand.tsx` (`Watermarks` from frame 0, `BrandCloser` (tagline -> CTA -> handle, staggered stack push, no boxes, soft scrim, one landing tock each) in an extra `end_hold_s` at the end; self-generated SFX: `python3 scripts/make-sfx.py`; `npm run bible` generates `shared/brand.generated.json`). `scripts/spike-check.py <video>` runs the per-second frame-difference spike check. `npx tsx scripts/choreo-report.ts [--ep=road-bike/ep02]` prints camera moves vs the bible
+(only the plain manifest uses `pause_between_beats_ms`). **Brand layer** (all series): `brand.yaml` at the repo root -> `shared/brand.tsx` (`Watermarks` from frame 0, `BrandCloser` (tagline -> CTA -> handle, staggered stack push, no boxes, soft scrim, one landing tock each) in an extra `end_hold_s` at the end (5.0 s; Ep01 pins 3.0 s in its own module); self-generated SFX: `python3 scripts/make-sfx.py`; `npm run bible` generates `shared/brand.generated.json`). `scripts/spike-check.py <video>` runs the per-second frame-difference spike check. `npx tsx scripts/choreo-report.ts [--ep=road-bike/ep02]` prints camera moves vs the bible
 `look.camera` limits, read times of tags/callouts and the beat timeline.
 
 ```
@@ -82,8 +85,10 @@ never copied or committed) so `staticFile()` can reach it, regenerates the bible
 Beat ranges come from the narration manifest with the same timing code as the composition (`scripts/beat-timing.ts`), so a
 beat re-render matches the same frames of the full render. `--beats` also works without `--draft` (full resolution, no loudnorm).
 
-Asset review: `npx tsx scripts/parts-sheet.ts [--only=wheels,brakes]` renders `RoadBike-PartsSheet` stills (one isolated part each)
-and lays them out as `out/review_r5/sheet_<group>.jpg` (rows = parts; columns = solid side / three-quarter / close-up, ghost, highlight).
+Model sheet (review level 2a; the script keeps the name `parts-sheet.ts`): `npx tsx scripts/parts-sheet.ts [--only=wheels,brakes] [--out=out/review]` renders `RoadBike-PartsSheet` stills (one isolated part each)
+and lays them out as `<out>/sheet_<group>.jpg` (rows = parts; columns = solid side / three-quarter / close-up, ghost, highlight).
+
+Storyboard (review level 2b; real key frames from the 3D scene, made by `scripts/stills.ts --frames=a,b,c --out=out/review_rNN [--id=<Comp>]` or `scripts/review-stills.ts jobs.json`).
 
 A series registers compositions by exporting `compositions` from `series/<slug>/remotion/index.tsx`;
 `src/Root.tsx` picks every series up automatically. Shared building blocks (toon material + outlines, stage,

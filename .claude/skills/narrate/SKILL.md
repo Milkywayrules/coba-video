@@ -5,7 +5,7 @@ description: Generate an approved episode's narration in coba-video with the ser
 
 # /narrate `<series-slug> <episode-folder> [--only beat ...]`
 
-Requires `status: script_approved` (or later, when re-doing a beat). CPU only: about 1–2 min per beat per take.
+Order: `voice.py` → `vc.py` → `pace.py` → render. Requires `status: script_approved` (or later, when re-doing a beat). CPU only: about 1–2 min per beat per take.
 
 ## Setup (once per container; the venv is not in git)
 
@@ -30,6 +30,9 @@ uv pip install --python .venv-vc/bin/python chatterbox-tts faster-whisper num2wo
    beat:take), so a re-run reproduces the same audio.
 2. Read `out/<slug>/<ep>/en/manifest.json`: every beat with `flag: true` (ASR word error rate > 15 %) gets a re-take
    with `--only`. Listen-check is the human's job; report flagged beats and WER numbers.
+   Take picking (voice.py): word check, unsure words, then distance to the mood's profile: pitch, brightness, pace and
+   clarity (presence vs body, compared with the reference clip; a deficit over 2.5 dB means muffled). Tweak scoring
+   and re-pick without new TTS with `--rescore`; try changes on a few beats with `--out <folder>` first.
 3. Voice conversion, when the bible has `voice.convert` (road-bike since 2026-12-19):
    `.venv-vc/bin/python pipeline/vc.py series/<slug>/episodes/<ep> --lang en` re-voices every chosen beat to the casting
    sample (timing and emotion kept; the TTS take is kept in `beats_tts/`), re-times the caption words with ASR on the
@@ -37,10 +40,7 @@ uv pip install --python .venv-vc/bin/python chatterbox-tts faster-whisper num2wo
    (`--all` forces every beat). Never run voice.py and vc.py at the same time: both write manifest.json.
    Check the converted beats yourself (spectrogram: no thin horizontal tone lines on the words) before the human hears them.
 4. Pacing (no TTS): `python3 pipeline/pace.py series/<slug>/episodes/<ep> --lang en` → `paced/*.wav` +
-   `paced_manifest.json` (bible `pacing:` + per-beat `pause_after_ms` / `reveal`). `render-episode.ts` also runs it.
-   Take picking (voice.py): word check, unsure words, then distance to the mood's profile: pitch, brightness, pace and
-   clarity (presence vs body, compared with the reference clip; a deficit over 2.5 dB means muffled). Tweak scoring
-   and re-pick without new TTS with `--rescore`; try changes on a few beats with `--out <folder>` first.
+   `paced_manifest.json` (bible `pacing:` + per-beat `pause_before_ms` / `pause_after_ms` / `reveal`). `render-episode.ts` also runs it.
 5. Make `out/<slug>/<ep>/en/narration_preview.wav` (concat of paced beats, loudnorm -14) for the human to listen to.
    Review files: one short file per question (one per beat pair or comparison, e.g. `hook_old-new.wav`), not one long
    merged file; the human found long merged A/B files hard to review. Say in the caption what plays in which order.

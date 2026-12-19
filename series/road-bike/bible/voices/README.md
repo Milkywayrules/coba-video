@@ -8,7 +8,8 @@ Generation settings: `cfg_value=2.0`, `inference_timesteps=20`.
 
 | Field | Value |
 |---|---|
-| Reference clip | `S2_sarcastic_buddy.wav` |
+| Reference clip | `S2_sarcastic_buddy_casting.wav` (12 s, since Ep02; Ep01 used the 2.4 s seed clip `S2_sarcastic_buddy.wav`) |
+| Voice conversion | after TTS, Chatterbox VC re-voices every beat to the casting sample (`series.yaml` `voice.convert`, `pipeline/vc.py`) |
 | Style prompt | young American man, playful and lightly sarcastic, quick comedic timing |
 | Speed | 1.0 |
 | Character | excited, playful "bro" energy |

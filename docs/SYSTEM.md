@@ -8,9 +8,9 @@ subagents in `.claude/agents/`:
 | /new-series | folder, bible, number, story pattern, voice | `npm run bible` |
 | /voice-casting | design, rank and lock a narrator voice | `pipeline/voice.py` |
 | /new-episode | script + shot list + research gate (level 1), stops for approval | `npm run bible` |
-| /narrate | cloned voice per beat, Whisper check, pacing | `pipeline/voice.py`, `pipeline/pace.py` |
-| /render | parts sheet, stills, draft, beats, final | `scripts/render-episode.ts`, `parts-sheet.ts`, `stills.ts` |
-| /qa | automatic checks + Claude's frame review | `scripts/qa-video.sh`, `choreo-report.ts`, `spike-check.py` |
+| /narrate | cloned voice per beat, Whisper check, voice conversion, pacing | `pipeline/voice.py`, `pipeline/vc.py`, `pipeline/pace.py` |
+| /render | model sheet, storyboard, rough cut (draft), beats, final | `scripts/render-episode.ts`, `parts-sheet.ts` (model sheet), `stills.ts` (storyboard) |
+| /qa | automatic checks (hard cap 170 s, −14 LUFS) + Claude's frame review | `scripts/qa-video.sh`, `choreo-report.ts`, `spike-check.py` |
 | /publish-kit | one mirrored caption + YouTube title + cover | — |
 | /release | draft GitHub release via the staging branch | `scripts/stage-release.sh` |
 
@@ -31,7 +31,7 @@ flowchart TD
     isNew -- no --> newEp["/new-episode<br/>script → episode.yaml<br/>checked against canon"]
     newEp --> ok1{You approve<br/>the script?}
     ok1 -- edits --> newEp
-    ok1 -- yes --> narrate["/narrate<br/>voice per beat, 2 takes,<br/>Whisper check"]
+    ok1 -- yes --> narrate["/narrate<br/>voice per beat, 4 takes,<br/>Whisper check, voice conversion"]
     narrate --> render["/render<br/>scenes + full video"]
     render --> qa["/qa<br/>facts, safe zones, contrast,<br/>caption sync, audio"]
     qa -- fails --> render
@@ -86,13 +86,14 @@ flowchart LR
         ep[(episodes/epNN/<br/>episode.yaml)]
         skills[(.claude/skills/<br/>.claude/agents/)]
         shared[shared/<br/>Ghost + focus, toon look,<br/>cards, captions, camera]
-        parts[series/road-bike/remotion/bike/<br/>54 code-built part ids + the high-wheeler]
+        parts[series/road-bike/remotion/bike/<br/>about 50 code-built part ids + the high-wheeler]
     end
 
-    subgraph VOICE [pipeline/voice.py · Python 3.12]
-        tts[VoxCPM2<br/>clone S2_sarcastic_buddy.wav]
+    subgraph VOICE [pipeline/voice.py → vc.py → pace.py · Python]
+        tts[VoxCPM2<br/>clone S2_sarcastic_buddy_casting.wav]
         asr[faster-whisper<br/>check words + timings]
-        tts --> asr
+        vc[Chatterbox VC<br/>re-voice to the casting sample]
+        tts --> asr --> vc
     end
 
     subgraph VIDEO [Remotion 4 · Node 22]
@@ -104,7 +105,7 @@ flowchart LR
     hf[(Hugging Face<br/>model weights)] -. first run .-> VOICE
     ep --> VOICE
     bible --> VOICE
-    VOICE -- "manifest.json<br/>beat durations + word times<br/>beats/*.wav" --> comp
+    VOICE -- "paced_manifest.json (pace.py)<br/>beat durations + word times<br/>paced/*.wav" --> comp
     ep --> comp
     bible -- "npm run bible → JSON" --> comp
     shared --> comp
@@ -125,8 +126,8 @@ Each `episode.yaml` has `status` (where the episode is now), `status_log` (each 
 | idea | listed on the roadmap only | roadmap written |
 | scripting | script + shot list in progress | work starts |
 | script_approved | review level 1 passed | human approves script |
-| look_approved | review level 2 (2a parts sheet + 2b stills) passed | human approves look |
-| draft_approved | review level 3 (half-res draft) passed | human approves motion |
+| look_approved | review level 2 (2a model sheet + 2b storyboard) passed | human approves look |
+| draft_approved | review level 3 (rough cut, half-res draft) passed | human approves motion |
 | final | full-res final rendered, checks running | final render done |
 | ready_to_publish | final approved, publish kit written, draft release has final assets | human approves final |
 | published | posted; URLs in `published` | human posts |

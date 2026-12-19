@@ -7,8 +7,9 @@ The viewer should always be one question ahead of the narration.
 |---|---|---|
 | 1. Hook | Title card + the bare starting part on the road slab. Promise: "let's build X from zero". | ≤ 6 s, ≤ 16 words |
 | 2..n-2. Problem → part | "But …" (problem, often an alert card) → "So add …" (part drops in, callout tag) → one stat card when a number makes it click. | 4–10 s each |
-| n-1. Payoff | Camera pulls back to the whole assembly working. | 3–5 s |
-| n. Outro | Signature line ("Congratulations! You built …") + teaser for next episode. | ≤ 5 s |
+| n-2. Payoff | Camera pulls back to the whole assembly working. | 3–5 s |
+| n-1. Recap | Staggered checklist (3–5 items) of facts already stated in this episode; every episode has one before the teaser. | ~5–12 s |
+| n. Outro | Signature line ("Congratulations! You built …") + teaser for next episode. The brand closer (`brand.yaml`, 5 s) follows. | ≤ 5 s |
 
 Rules:
 - One idea per beat. If a beat needs two stat cards, split it.
@@ -39,9 +40,10 @@ beats:
     caption: { en: "..." }               # optional, if on-screen text differs from say
     visual: "plain-language description of what happens on screen"
     parts_added: [wheel_front, wheel_rear]
-    cards: [{ type: title, text: { en: "LINE 1 | LINE 2" } }]   # types: title, stat, alert
+    cards: [{ type: title, text: { en: "LINE 1 | LINE 2" } }]   # types: title, stat, alert, recap
     callouts: [{ part: hub, text: { en: HUB } }]
     camera: "slow orbit left, start wide"
+    pause_before_ms: 1000                # optional: silence BEFORE the first word (cold open; pipeline/pace.py `lead_s`)
     pause_after_ms: 1000                 # optional: silence after this beat (overrides pacing.beat_pause_ms)
     reveal: true                         # optional: after_reveal pause (a number or finished build to take in)
 ```

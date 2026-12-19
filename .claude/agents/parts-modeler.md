@@ -1,6 +1,6 @@
 ---
 name: parts-modeler
-description: Builds new code-made 3D parts (React Three Fiber, toon look) for a coba-video series and proves them with a parts sheet. Use after a script is approved and it lists parts or props that don't exist yet.
+description: Builds new code-made 3D parts (React Three Fiber, toon look) for a coba-video series and proves them with a model sheet. Use after a script is approved and it lists parts or props that don't exist yet.
 model: sonnet
 effort: high
 tools: Read, Write, Edit, Bash, Grep, Glob
@@ -21,6 +21,6 @@ Rules:
 - Moving teeth/spokes: check spin aliasing at 30 fps (keep per-frame rotation per tooth well under half a pitch, or blur).
 - Keep `npx tsc --noEmit` clean.
 
-Proof (stop here, do not render videos): `npx tsx scripts/parts-sheet.ts --only=<group> --out=out/review_rNN` and look at
+Proof = the model sheet (stop here, do not render videos; the script is still called `parts-sheet.ts`): `npx tsx scripts/parts-sheet.ts --only=<group> --out=out/review_rNN` and look at
 the sheet yourself: silhouette reads at phone size, contrast against the backdrop, Ghost readable but quiet. Report in
 under 200 words: files changed, part ids, the sheet path, anything you are unsure about. Don't commit.

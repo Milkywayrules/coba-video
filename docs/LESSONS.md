@@ -25,7 +25,7 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - Ghost settings: body opacity barely matters; what the eye sees is the ghost's edges. Tuning ghost numbers in stills
   was a dead end: judge the ghost in motion.
 - Ghost is context, never the subject: **the part being explained, or pointed at, is always solid.** Ghost is fluid:
-  show it only when it helps, and it can switch between parts. (bible `ghost.focus_rule`, GLOSSARY)
+  show it only when it helps, and it can switch between parts (any parts, any sequence: A->B->A, A->B->C->D...). (bible `ghost.focus_rule`, GLOSSARY)
 - Ghost → solid must materialise in the real color; blending through the ghost color makes the part flash white.
   Ghost parts right in front of the lens must fade out.
 - Tires vanished against asphalt (both near-black); the fix was a lighter road, not a light outline. Check with a
@@ -38,8 +38,8 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - Automatic check worth keeping: per-second consecutive-frame difference, flag spikes > 2.5× neighbours, then look.
 
 ### Process
-- Review levels that saved the most rework: parts sheet (one part alone, three angles, three modes) before stills;
-  stills panels before video; half-resolution draft before final.
+- Review levels that saved the most rework: model sheet (one part alone, three angles, three modes) before the storyboard;
+  storyboard (real key frames) before video; half-resolution rough cut before final.
 - Subagents at maximum effort for every task wasted budget. Use the policy table in CLAUDE.md.
 - Uncloned TTS voices are a lottery: clone from a vetted reference clip, make several takes, pick by ASR, and seed each
   take so narration can be regenerated.
@@ -53,14 +53,13 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - The "first pedal bikes" gag put pedals and a giant wheel on the modern frame: physically incoherent. **Rule:** a historical object is its own asset (`bike/HighWheeler.tsx`) and the current build steps back as Ghost; never deform the modern bike into it.
 - A drivetrain shown without its chain looks wrong: show the chain as Ghost (context) when it is not the subject.
 - A teaser that opens on a wide all-ghost bike with a tiny marker is weak. Continue from the payoff's solid bike and dive smoothly to the target. A floating marker was rejected too ("floating is not an AHA"): the teaser is a reveal instead, an x-ray cutaway (hub + cassette turn Ghost, the hidden ratchet and pawls appear inside, teeth light teal with a self-generated tick each). Ghost the spokes there: coasting spokes smear into streaks in a close-up.
+
 ### Round 10 (v004 review)
 - A swap of two objects in the same spot (high-wheeler over a Ghost bike) reads as confusion. **Rule:** hide the first object completely, let the new one ROLL IN along the road (wheel spin follows the distance), stand alone, then roll out as the first returns. No drops from the air.
 - A cutaway must read at a glance: pawls INSIDE a clean round ratchet ring (never sticking out like spikes), unlit teeth dark teal, lit teeth bright teal. The reveal should fill the frame (give the camera a taller stage rect via `top` / `bottom`), but the dive speed limit decides how close it can get in time.
 - A deep dive to a point (shot option `panLead`) must lead with the pan: with the default weighting the destination swings out of frame first and returns only at the end. The same option keeps the bike in frame during the ratio pull-back.
 - The closer is the headline: tagline ~80 px, CTA in the caption font (Montserrat 900) ~112 px on two lines, handle 48 px; the layout measures the line count (`measureText`) so the stack stays centred.
 - SFX levels are measured, not guessed: ffmpeg `astats` on the final mix (voice peak about -3 dBFS); ticks and tocks sit 12-15 dB below it.
-
-- Ghost is a tool, not a pattern: any parts, any sequence (A->B->A, A->B->C->D...), only when it serves the explanation (GLOSSARY, bible `ghost.focus_rule`).
 
 ### Round 11 (Ep01 final)
 - A pull-back towards a target that sits ahead of the subject (the ruler in front of the bike) pushes the subject out
@@ -108,7 +107,7 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - Casting pack: one narrator = a few approved clips of the same cloned speaker in different moods (explain, hype).
   Episodes clone from the pack, never from each other. Beats carry `mood`, so each episode has an energy arc
   (Ep01 had one flat excited level). The hook goes low and curious, then lifts on the punchline.
-- Length: soft limit 120 s, hard cap 150 s (human). Past the soft limit the human decides case by case: keep it
+- Length: soft limit 120 s, hard cap 150 s (human; raised to 140 / 170 in Round 15). Past the soft limit the human decides case by case: keep it
   (e.g. 134 s) or move the extra to another episode.
 - Review files: one short file per comparison, not one long merged A/B file.
 - Release workflow bug found when Ep01 went public: `jq '.draft // true'` reads `false` as missing, so every release
@@ -129,7 +128,7 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - The TTS cannot say some words ("derailleur": 4 of 4 takes wrong). Bible `voice.lexicon` respells them for the TTS
   only; the script, captions and cards keep the real word.
 
-## Round 15 (2026-12-19): the VoxCPM "beep", voice conversion, recap beat
+### Round 15 (2026-12-19): the VoxCPM "beep", voice conversion, recap beat
 
 - Ep02 narration had a faint "beep" on every word (human), worst on some takes, absent in Ep01 and in the casting
   sample. A low-pass test settled it: cutting above 15 kHz changed nothing, above 11 kHz only made it fainter, so it sits
@@ -149,7 +148,7 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   corrections and upgrade ideas at every level, not only fixes of what broke.
 
 
-## Round 16 (2026-12-19): hook cold open
+### Round 16 (2026-12-19): hook cold open
 
 - The hook said "tick... tick... tick" but the viewer never heard the real sound. Fix: a 1 s cold open (`pause_before_ms: 1000` on the hook beat, `pipeline/pace.py`,
   `lead_s` in the paced manifest, `BeatTiming.leadS`) with only the real freehub click. **Rule:** a sound effect is the picture's physics: the click times are

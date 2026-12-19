@@ -18,7 +18,8 @@ Start there: a ranked voice may already fit. Don't retry rejected directions.
    **Never clone from a clone:** every line clones from that human-approved reference in one step, never from a
    generated clip (a mood sample, an earlier episode's line). Each extra step loses presence and adds boom (Ep02:
    "talking in a bottle"). Moods are style prompts + target profiles in the bible, not audio clips. Prefer a reference
-   of 10 s or more (a 2.4 s clip drifted in pitch).
+   of 10 s or more (a 2.4 s clip drifted in pitch). The same casting sample is the target of the voice conversion
+   after TTS (bible `voice.convert`, `pipeline/vc.py`), so keep it clean.
 4. **Speed:** post-TTS atempo 1.0–1.2 only; above 1.1 voices start sounding wrong (S7 at 1.2).
 
 ## Rounds

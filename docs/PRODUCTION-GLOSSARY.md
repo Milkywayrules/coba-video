@@ -37,6 +37,18 @@ directing every approval gate, facts checked. AI is our crew, not our substitute
 
 So our style in one line: **"cel-shaded 3D technical animation with phantom views."**
 
+## Our review levels, by industry name
+
+| Level | Name | What it is |
+|---|---|---|
+| 1 | Script + shot list | the words and the shots, as text |
+| 2a | Model sheet | each new part alone, solid / ghost / highlight |
+| 2b | Storyboard | real key frames from the 3D scene (animatic = storyboard heard with the narration) |
+| 3 | Rough cut | half-resolution draft |
+| 4 | Final cut / picture lock | full resolution, −14 LUFS |
+
+We use industry names so freelancers and search results match; level numbers give the order.
+
 ## Pipeline stages (how studios organize the work)
 
 | Stage | Studio term | Ours |
@@ -51,12 +63,12 @@ So our style in one line: **"cel-shaded 3D technical animation with phantom view
 - **Beat**: one story moment. Same word in our pipeline.
 - **Beat sheet**: the list of beats with their job (hook, problem, payoff). Our `episode-template.md`.
 - **Shot list**: per shot: framing, camera move, what happens. Ours: the `visual` + `camera` lines of each beat in `episode.yaml`, approved with the script.
-- **Storyboard**: drawings of each shot in order (the manga panels of film). Our **stills panel**.
-- **Animatic**: storyboard frames or rough animation timed to the voice track. Closest to our **stills panel** heard with the narration.
-- **Rough cut**: the whole video edited and animated, not yet polished. Our **draft video** (review level 3, half resolution).
-- **Final cut / picture lock**: the approved final edit, no more picture changes. Our **final** (level 4).
+- **Storyboard**: drawings of each shot in order (the manga panels of film). Ours is made of real key frames from the 3D scene (review level 2b; scripts `stills.ts`, `review-stills.ts`).
+- **Animatic**: storyboard frames or rough animation timed to the voice track. Our storyboard heard with the narration.
+- **Rough cut**: the whole video edited and animated, not yet polished. Our half-resolution draft (review level 3; the flag stays `--draft`).
+- **Final cut / picture lock**: the approved final edit, no more picture changes. Our full-resolution final (level 4).
 - **Style guide / bible / show bible**: the rules of a series. Same word: `bible/`.
-- **Model sheet / turnaround**: a character or prop drawn from all angles so every artist draws it the same. Our reference bike + `canon.md`.
+- **Model sheet / turnaround**: a character or prop shown alone from several angles so every artist draws it the same. Ours (review level 2a): each new part solid / ghost / highlight in three views (script `parts-sheet.ts`). The reference bike + `canon.md` play the same role for the whole bike.
 - **Continuity**: consistency of facts and looks between shots and episodes. `canon.md`.
 
 ### Production
@@ -73,7 +85,7 @@ So our style in one line: **"cel-shaded 3D technical animation with phantom view
 - **Framing / composition**: what is in the frame and where. **Rule of thirds**, **headroom**, **safe zones** (title safe / action safe on TV; platform UI zone for us).
 - **Render**: computing the final frames. **Render farm** = many machines (we have one CPU).
 - **Frame rate (fps)**, **resolution**, **aspect ratio (9:16)**.
-- **Proxy**: a low-resolution stand-in used for fast review. Our draft video is a proxy render.
+- **Proxy**: a low-resolution stand-in used for fast review. Our rough cut is a proxy render.
 
 ### Post-production
 - **Compositing**: combining layers (3D render + cards + captions) into one image. Remotion does it live.
@@ -99,7 +111,7 @@ So our style in one line: **"cel-shaded 3D technical animation with phantom view
 - **Brightness**: how much high-frequency energy the voice has (spectral centroid, Hz). Too bright = thin, shrill, "cempreng".
   Our target is ~1810 Hz.
 - **Energy / delivery**: how excited the read is (loudness, speed and swing together). **Read** = one way of delivering a line.
-- **Pace / speaking rate**: words (or syllables) per second. Ours ≈ 3.4 words/s, before pauses.
+- **Pace / speaking rate**: words (or syllables) per second. Ours ≈ 3.1 words/s raw, ≈ 2.75 words/s after pacing (Ep02 measured: 338 words, 108.2 s raw, 122.3 s paced).
 - **Breathing room / beats / pauses**: silence between sentences and beats so the viewer can think. Written in the script
   with "..." (pipeline/pace.py adds the silence).
 - **Take**: one generated attempt at a line. **Seed**: the random number that makes a take reproducible.

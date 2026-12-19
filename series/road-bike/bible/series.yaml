@@ -20,9 +20,9 @@ format:
 voice:
   engine: voxcpm2
   narrator: S2               # see bible/voices/README.md
-  # Casting pack: fixed, human-approved clips of the SAME cloned speaker in different moods. Every episode clones
-  # from these (never from an earlier episode; published episodes are only a fallback reference if something breaks).
-  # A beat picks its anchor with `mood:` (default_mood when absent). Each anchor has the style prompt it was made with
+  # Casting pack = the human-approved casting sample (`reference` below) + one style prompt and measured profile per mood. Every episode clones
+  # from the casting sample (never from an earlier episode; published episodes are only a fallback reference if something breaks).
+  # A beat picks its anchor with `mood:` (default_mood when absent). Each anchor has the style prompt it uses
   # and its own measured profile; takes are picked by distance to the anchor of their mood.
   # 2026-12-18: the anchors no longer have their own audio. Cloning from a clip that was itself a clone (casting ->
   # anchor -> line) made every line duller and boomier ("talking in a bottle", the human; an EQ could not fix it).
@@ -40,7 +40,7 @@ voice:
   # mispronounces it (Ep02: "derailleur" came out as "Adira Yura", "deer", "Adiria" in 4 of 4 takes).
   lexicon:
     derailleur: derailer
-  reference: bible/voices/S2_sarcastic_buddy_casting.wav   # original 12 s casting sample, the anchors were cloned from it
+  reference: bible/voices/S2_sarcastic_buddy_casting.wav   # original 12 s casting sample the human picked: the clone reference AND the voice-conversion target
   persona: young American man, playful and lightly sarcastic, quick comedic timing; excited "bro" energy
   style_prompt:
     en: "young American man, playful and lightly sarcastic, quick comedic timing"
