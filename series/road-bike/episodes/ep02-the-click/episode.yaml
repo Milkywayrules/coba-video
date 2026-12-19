@@ -5,7 +5,7 @@ id: ep02
 title:
   en: Why Your Back Wheel Clicks
 thing: { en: a freehub }
-status: script_approved  # production status, see docs/SYSTEM.md "Episode status"
+status: look_approved  # production status, see docs/SYSTEM.md "Episode status"
 status_log:
   - { status: scripting, date: 2026-12-17, note: draft r1 by /new-episode; r2 wording from fact-check r1 }
   - { status: scripting, date: 2026-12-17, note: r3 after fact-check r2 with sources; research gate closed, awaiting human approval }
@@ -14,6 +14,7 @@ status_log:
   - { status: script_approved, date: 2026-12-18, note: "r5 human idea: name the fixed-gear bike as the opposite of the freehub in problem-chain (card FIXED GEAR | NO RATCHET, NO COASTING)" }
   - { status: script_approved, date: 2026-12-18, note: "r6 human asked for 3 beats: backpedal, loud hubs, freewheel vs freehub; fact-checked (springs and shell claims cut, see research notes)" }
   - { status: script_approved, date: 2026-12-18, note: "r7 voice moods (casting pack): hook split into hook (explain) + hook-title (hype) for a low-to-excited arc; payoff and teaser hype; same words" }
+  - { status: look_approved, date: 2026-12-19, note: "2b stills panel approved (human: \"very nice\"); recap fly-out + checklist, teaser/closer reframed, contact shadow kept" }
   - { status: script_approved, date: 2026-12-19, note: "narration v004 approved by ear (human: full preview \"very nice\"; accents vary, drive \"Pedal\" ok): VoxCPM takes + Chatterbox VC to S2, 120.1 s paced" }
   - { status: script_approved, date: 2026-12-19, note: "r9 (human): recap beat before the teaser (facts already stated only); longer teaser (a derailleur shifts only while the chain moves); brand closer 5 s; caps 140/170; narration re-voiced to S2 by voice conversion (VoxCPM beep)" }
   - { status: script_approved, date: 2026-12-18, note: "r8 card layout only: loud card 'MORE TEETH = MORE CLICKS PER SECOND' was one long line shrunk unreadable; now big line + sub line, same words" }
