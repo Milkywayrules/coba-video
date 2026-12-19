@@ -5,7 +5,7 @@ id: ep02
 title:
   en: Why Your Back Wheel Clicks
 thing: { en: a freehub }
-status: look_approved  # production status, see docs/SYSTEM.md "Episode status"
+status: rough_cut_approved  # production status, see docs/SYSTEM.md "Episode status"
 status_log:
   - { status: scripting, date: 2026-12-17, note: draft r1 by /new-episode; r2 wording from fact-check r1 }
   - { status: scripting, date: 2026-12-17, note: r3 after fact-check r2 with sources; research gate closed, awaiting human approval }
@@ -20,6 +20,7 @@ status_log:
   - { status: look_approved, date: 2026-12-19, note: "2b storyboard approved (human: \"very nice\"); recap fly-out + checklist, teaser/closer reframed, contact shadow kept" }
   - { status: look_approved, date: 2026-12-19, note: "rough-cut review: hook upgraded (cold open with the real click, pulse ring, TICK pop); hook line B chosen (human: \"Hear that? ... on most bikes ...\"), A rejected; paced 122.3 s, total 128.3 s" }
   - { status: look_approved, date: 2026-12-19, note: "rough-cut review: TICK pop retimed to the spoken tick; cranks stay still (drivetrain math: pedaling forces ~49 km/h); pedal-then-buzz cold open rejected for Ep02 (line says tick, a buzz would contradict), idea kept for a later episode; every hub sound from one crisp self-made tick (human pick 1crisp after slow/fast/spin-down tests; no clean CC0 recording exists)" }
+  - { status: rough_cut_approved, date: 2026-12-19, note: "rough cut v002 approved (human: \"that was sooooo goooodddd\"); 128.3 s, QA pass" }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 3"
 research:
