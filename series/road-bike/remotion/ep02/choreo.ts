@@ -455,7 +455,9 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const recapLock = (f: number): number => V_RECAP + (1.6 - V_RECAP) * (1 - smooth(prog(f, recapStart, recapStart + sec(1.2))));
   // body speed: follows the wheel (locked) or stands still (coast) or runs backwards (backpedal) or turns forward from a stop (engagement)
   const bodyV = (f: number): number => {
-    if (f < chainLock) return 0; // hook: the cranks are still, the wheel coasts (cold open)
+    // hook: the cranks are still, the wheel coasts (cold open). Turning the cranks before "Stop" was tried on paper and rejected as untrue: pedaling at 80-90 rpm in the 50x11 gear
+    // spins the freehub body at ~6.4 turn/s and the wheel can never be slower than the body (the pawls would lock), while the spoken ticks need a wheel at ~0.1 turn/s (2 clicks/s x 15 deg).
+    if (f < chainLock) return 0;
     if (f < coastStop) return wheelV(f); // locked: fixed gear, ratchet (rest), drive
     if (f < coastStop + sec(0.4)) return V_DRIVE * (1 - smooth(prog(f, coastStop, coastStop + sec(0.4)))); // "now stop pedaling": the cranks stop
     if (f < bpStart) return 0;

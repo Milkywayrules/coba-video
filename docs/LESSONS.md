@@ -156,3 +156,12 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   (monotone cubic), so one click = exactly 15 degrees of wheel turn relative to the freehub body. ASR word STARTS after a pause are early (they include the silence),
   word ENDS are right: place sounds from the ends. Cold open click level was measured (ebur128 on the render, -20 LUFS in the first second; the plain tick only reached
   -25 at 6 clicks/s, hence `freehub_tick_close.wav`).
+
+### Round 17 (2026-12-19): hook B, TICK timing, cranks, tick sound
+- ASR word starts after a pause are early (they swallow the silence): anything keyed to `start` (highlight, pop) leads by up to 0.3 s.
+  Key such visuals to the word end minus a measured length (Ep02 `retimeTicks()`, within 1 frame).
+- Check motion requests against the drivetrain before building them: cranks at 85 rpm in 50×11 force the wheel to ~49 km/h, so
+  "pedals turn, then stop on 'Stop'" cannot lead into slow coasting ticks. Kept the cranks still (true for a coast) and said why.
+- Sound-design A/Bs: loudness-match every option (louder always sounds "better"); very sharp ticks hit the peak ceiling first,
+  so a crisp tick can't reach −20 LUFS at 6 clicks/s without more body or a limiter. Test at slow, fast and spin-down speeds.
+- The human may break continuity with earlier episodes when a better option exists: the series is meant to improve.

@@ -76,6 +76,25 @@ export const ep02Metadata: CalculateMetadataFunction<Ep02Props> = async ({ props
 const cardsByBeat = Object.fromEntries(episode.beats.map((b) => [b.id, (b.cards ?? []).map((c) => ({ type: c.type, text: cardText(c.text.en) }))]));
 const calloutsByBeat = Object.fromEntries(episode.beats.map((b) => [b.id, Object.fromEntries((b.callouts ?? []).map((c) => [c.part, cardText(c.text.en)]))]));
 
+/** bible `overlays.tick_pop`: the spoken "tick" words of the hook pop when they are said. */
+const isTickWord = (w: CaptionWord): boolean => /^tick$/i.test(w.word.replace(/[^\p{L}]/gu, ""));
+/** Audible length of a spoken "tick" (measured on the paced hook: bursts of 0.13 to 0.16 s) and how late the ASR ends the SENTENCE-FINAL word (it clips the closing "k": measured 0.09 s). */
+const TICK_SPOKEN_S = 0.165;
+const LAST_WORD_END_LATE_S = 0.09;
+/**
+ * The ASR START of a word that follows a pause ("goes... tick") is early: it swallows the silence (measured on the paced hook: 0.31, 0.30 and 0.23 s before the audible
+ * onset; ordinary words after no pause are within one frame). The word END is right, so the spoken "tick"s of the hook get the start `burst end - 0.165 s` (the pop, the
+ * highlight and the appearance of the word all hang on `start`). Every other word is returned untouched (global caption timing is unchanged).
+ */
+const retimeTicks = (words: CaptionWord[], hook: { words: CaptionWord[] }): CaptionWord[] => {
+  const last = hook.words[hook.words.length - 1];
+  return words.map((w) => {
+    if (!isTickWord(w) || !hook.words.includes(w)) return w;
+    const burstEnd = w.end + (w === last ? LAST_WORD_END_LATE_S : 0);
+    return { ...w, start: Math.max(w.start, burstEnd - TICK_SPOKEN_S), end: burstEnd };
+  });
+};
+
 const choreoCache = new Map<string, Ep02Choreo>();
 const choreoFor = (timing: EpisodeTiming): Ep02Choreo => {
   const key = `${timing.totalFrames}:${timing.beats.map((b) => b.startFrame).join(",")}:${timing.beats.map((b) => b.words.length).join(",")}`;
@@ -99,7 +118,7 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
   const timing = useMemo(() => timingProp ?? timingFor(null), [timingProp]);
   const ch = choreoFor(timing);
   const closerStart = timing.totalFrames - Math.round(BRAND_END_HOLD_S * EP02_FPS);
-  const words: CaptionWord[] = useMemo(() => timing.beats.flatMap((b) => b.words), [timing]);
+  const words: CaptionWord[] = useMemo(() => retimeTicks(timing.beats.flatMap((b) => b.words), timing.byId.hook), [timing]);
 
   const f = frame;
   // the hub close-ups are mostly Ghost (x-ray): the near-camera ghost fade (which hides ghosts close to the lens) is off there
@@ -111,8 +130,6 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
   const hookEnd = ch.hookClicks.length ? ch.hookClicks[ch.hookClicks.length - 1].frame + 10 : 0;
   const hubRing = f <= hookEnd && ch.hookClicks.some((c) => f >= c.frame && f < c.frame + 10) ? { screen: ch.calloutAnchor("freehub_body", f, width, height).screen, radius: ch.calloutAnchor("hub_rear", f, width, height).radius } : null;
   const hookTitleStartS = timing.byId["hook-title"].startS;
-  /** bible `overlays.tick_pop`: the spoken "tick" words of the hook pop when they are said; the ASR start of a word after a pause is early, a tick is ~0.2 s long and ends where the ASR says. */
-  const tickPulseAt = (w: CaptionWord): number | undefined => (/^tick$/i.test(w.word.replace(/[^\p{L}]/gu, "")) && w.start < hookTitleStartS ? Math.max(w.start, w.end - 0.2) : undefined);
 
   return (
     <BibleProvider bible={bible}>
@@ -179,7 +196,7 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
             })}
             <ToothCounter n={st.fx.counter} total={24} age={st.fx.counterAge} alpha={st.fx.counterAlpha} />
             {hubRing ? <TickRings clicks={ch.hookClicks} frame={f} center={hubRing.screen} radius={hubRing.radius} /> : null}
-            <Captions words={words} pulseAt={tickPulseAt} />
+            <Captions words={words} pulseAt={(w) => (isTickWord(w) && w.start < hookTitleStartS ? w.start : undefined)} />
             <Watermarks closerStartFrame={closerStart} />
             <BrandCloser startFrame={closerStart} tagline={brandTagline(taglineVariant)} cta={episode.closer_cta} />
             <NarrationAudio timing={timing} narrationDir={narrationDir} />
