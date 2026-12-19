@@ -23,7 +23,7 @@
     },
     "fade_out_s": 0.4
   },
-  "end_hold_s": 3,
+  "end_hold_s": 5,
   "closer": {
     "tagline_default": "a",
     "tagline_case": "sentence",

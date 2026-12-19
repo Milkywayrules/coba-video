@@ -9,7 +9,6 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
 import {
-  BRAND_END_HOLD_S,
   BackdropGrain,
   BibleProvider,
   BrandCloser,
@@ -49,7 +48,7 @@ export const EP01_FPS = FPS;
 export const EP01_ID = "RoadBike-Ep01";
 /** Narration folder inside the Remotion public dir (see scripts/render-episode.ts). */
 export const EP01_NARRATION_DIR = "narration/road-bike/ep01-build-a-road-bike/en";
-import { TAIL_S } from "./module"; // seconds after the last word, shared with the review scripts
+import { EP01_END_HOLD_S, TAIL_S } from "./module"; // seconds after the last word, shared with the review scripts
 
 export type Ep01Props = {
   /** Folder (inside the public dir) with manifest.json and beats/*.wav. */
@@ -91,7 +90,7 @@ const choreoFor = (timing: EpisodeTiming): Choreo => {
   const key = `${timing.totalFrames}:${timing.beats.map((b) => b.startFrame).join(",")}:${timing.beats.map((b) => b.words.length).join(",")}`;
   let c = choreoCache.get(key);
   if (!c) {
-    c = buildChoreo({ timing, bible: baseBible, cards: cardsByBeat, callouts: calloutsByBeat, endHoldS: BRAND_END_HOLD_S });
+    c = buildChoreo({ timing, bible: baseBible, cards: cardsByBeat, callouts: calloutsByBeat, endHoldS: EP01_END_HOLD_S });
     choreoCache.set(key, c);
   }
   return c;
@@ -111,7 +110,7 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
   const timing = useMemo(() => timingProp ?? timingFor(null), [timingProp]);
   const ch = choreoFor(timing);
   /** The brand closer fades in at the start of the end hold (the watermarks fade out then). */
-  const closerStart = timing.totalFrames - Math.round(BRAND_END_HOLD_S * EP01_FPS);
+  const closerStart = timing.totalFrames - Math.round(EP01_END_HOLD_S * EP01_FPS);
   const words: CaptionWord[] = useMemo(() => timing.beats.flatMap((b) => b.words), [timing]);
 
   const f = frame;

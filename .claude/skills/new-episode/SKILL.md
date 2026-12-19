@@ -26,11 +26,11 @@ same run: the human approves the script first (CLAUDE.md "Review levels").
      and every card must end up either sourced or cut. Put the sources in `sources:` with a note on what each one backs.
 3. **Script** (English only unless the bible says otherwise; keep the `id:` keys if the series has them):
    - Follow the series story pattern and the episode template: hook ≤ 16 words / ≤ 6 s with the promise, one idea per beat,
-     "But…" problems with breathing room, one history card at most, payoff, teaser pointing to a real roadmap episode.
+     "But…" problems with breathing room, one history card at most, payoff, recap (a staggered checklist of 3-5 things this video covered, facts already stated only, ~5-12 s; human 2026-12-19), teaser pointing to a real roadmap episode (a concrete open question, not a bare title).
    - `say` spells numbers as spoken; cards use digits. Round, defensible numbers with "about"/"~".
    - Spec tags must teach something the narration doesn't already say (LESSONS: no restating the caption).
-   - Up to 120 s total (bible `target_length_s`, soft; `max_length_s` 150 is the hard cap). If the research needs more than
-     120 s, ask the human (case by case): keep it in this episode (up to 150 s), or split the extra into a new episode
+   - Up to 140 s total (bible `target_length_s`, soft; `max_length_s` 170 is the hard cap). If the research needs more than
+     140 s, ask the human (case by case): keep it in this episode (up to 170 s), or split the extra into a new episode
      (or one where it fits) and update the roadmap. Give the estimate for both options; don't decide alone. Give every beat a `mood` from the bible `voice.anchors` (default explain; hype for the
      hook punchline, payoff and teaser) so the episode has an energy arc, not one flat level.
    - Length is estimated at the narrator's pace (~2.6 words/s for S2 before pacing; pacing adds ~15 %).

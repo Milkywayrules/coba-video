@@ -12,7 +12,7 @@ watermark:                     # two quiet copies of the handle, present from fr
   bottom: { align: left,  x: 0.06, y: 0.86 }    # left edge at 6% of the width, vertical centre at 86% of the height
   fade_out_s: 0.4              # both fade out while the closer fades in
 
-end_hold_s: 3.0                # the episode lasts this much longer than its last narration + 1 s: the closer lives in it (no narration); the finished stack holds ~1.7 s
+end_hold_s: 5.0                # the episode lasts this much longer than its last narration + 1 s: the closer lives in it (no narration); the finished stack holds ~3.7 s (human, 2026-12-19; was 3.0, Ep01 keeps 3.0)
 
 closer:                        # the brand closer: three text lines, no boxes, centred, appearing staggered ("stack push"); the teaser stays visible above a soft scrim
   # Order of appearance: tagline (A) -> CTA (B) -> handle (C). One entry slot at `slot_y`:

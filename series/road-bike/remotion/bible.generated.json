@@ -20,8 +20,8 @@
       1920
     ],
     "fps": 30,
-    "target_length_s": 120,
-    "max_length_s": 150,
+    "target_length_s": 140,
+    "max_length_s": 170,
     "structure": "build-from-zero"
   },
   "voice": {
@@ -55,6 +55,10 @@
       "en": "young American man, playful and lightly sarcastic, quick comedic timing"
     },
     "speed": 1,
+    "convert": {
+      "engine": "chatterbox-vc",
+      "target": "bible/voices/S2_sarcastic_buddy_casting.wav"
+    },
     "cfg_value": 2,
     "inference_timesteps": 20,
     "takes_per_beat": 4,
@@ -202,6 +206,17 @@
     "alert": {
       "style": "spec-tag-alert",
       "position": "top"
+    },
+    "recap": {
+      "style": "spec-tag checklist",
+      "position": "top",
+      "items": [
+        3,
+        5
+      ],
+      "stagger": "one item per phrase it names",
+      "mark": "✓ in accent, pops as the item lands",
+      "rule": "only facts already stated in this episode"
     },
     "callout": {
       "style": "leader-line",

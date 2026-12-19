@@ -1,11 +1,13 @@
 // Ep01's entry for the review scripts (shared/episodeModule.ts). Ep01.tsx reads TAIL_S from here, so they cannot drift.
-import { BRAND_END_HOLD_S } from "../../../../shared/brand";
 import type { EpisodeModule } from "../../../../shared/episodeModule";
 import { buildChoreo, FPS } from "./choreo";
 import { beatScript, cardText, episode } from "./episode";
 
-/** Seconds after the last word: 1 s of last frame + the brand end hold (slow push-in, the closer; brand.yaml `end_hold_s`). */
-export const TAIL_S = 1.0 + BRAND_END_HOLD_S;
+/** Ep01 is published with a 3 s closer: pinned here so a later brand.yaml `end_hold_s` change (5 s from 2026-12-19) cannot alter a re-render. */
+export const EP01_END_HOLD_S = 3.0;
+
+/** Seconds after the last word: 1 s of last frame + the closer hold (slow push-in). */
+export const TAIL_S = 1.0 + EP01_END_HOLD_S;
 
 export const episodeModule: EpisodeModule = {
   series: "road-bike",

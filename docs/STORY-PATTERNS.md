@@ -14,7 +14,7 @@ does the chain jump? → derailleur → how do you stop? → brakes → done".
 - **Why it works:** every beat opens a small question ("But…") and closes it a few seconds later, so there is always a
   reason to keep watching. The viewer ends up knowing *why* each part exists, not just its name.
 - **Shape:** hook (promise) → base parts → 3–4 problem/solution pairs, each starting with "But…" → payoff
-  ("you built it") → teaser (open question for the next episode).
+  ("you built it") → recap (staggered checklist of what this video covered) → teaser (open question for the next episode).
 - **Rules learned:** the part being explained is always solid; history facts must be exact ("the first *pedal* bikes");
   leave breathing room before every "But…".
 - **Fits:** machines with a clear history of add-ons (bike, car, printer, aircraft).

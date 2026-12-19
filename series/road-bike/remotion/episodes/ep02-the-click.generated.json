@@ -48,6 +48,11 @@
     },
     {
       "status": "script_approved",
+      "date": "2026-12-19",
+      "note": "r9 (human): recap beat before the teaser (facts already stated only); longer teaser (a derailleur shifts only while the chain moves); brand closer 5 s; caps 140/170; narration re-voiced to S2 by voice conversion (VoxCPM beep)"
+    },
+    {
+      "status": "script_approved",
       "date": "2026-12-18",
       "note": "r8 card layout only: loud card 'MORE TEETH = MORE CLICKS PER SECOND' was one long line shrunk unreadable; now big line + sub line, same words"
     }
@@ -341,9 +346,26 @@
       "camera": "wide pull-back, slow orbit"
     },
     {
+      "id": "recap",
+      "say": {
+        "en": "Quick recap. A ring of teeth. Pawls that catch when you pedal, and slide, clicking, when you coast. That's the whole trick."
+      },
+      "mood": "explain",
+      "visual": "The freehub in exploded view; each part lights up (solid) as its recap item lands; everything else stays Ghost.",
+      "cards": [
+        {
+          "type": "recap",
+          "text": {
+            "en": "RING OF TEETH | PAWLS CATCH = DRIVE | PAWLS SLIDE = CLICK | FREEHUB = RATCHET IN THE HUB"
+          }
+        }
+      ],
+      "camera": "slow orbit on the exploded freehub"
+    },
+    {
       "id": "teaser",
       "say": {
-        "en": "In the next episode: how does a derailleur actually move the chain?"
+        "en": "Next episode: the derailleur. How does it throw your chain onto another cog, while you're still pedaling? See you there."
       },
       "mood": "hype",
       "visual": "Dive to the rear derailleur; its parallelogram glows as Ghost.",

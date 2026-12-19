@@ -12,9 +12,9 @@ format:
   aspect: "9:16"
   resolution: [1080, 1920]
   fps: 30
-  target_length_s: 120       # soft limit. Over it: the human decides case by case: keep it in this episode (up to the
+  target_length_s: 140       # raised from 120 (human, 2026-12-19: room for the recap beat + 5 s closer). soft limit. Over it: the human decides case by case: keep it in this episode (up to the
                              # hard cap), or split the extra into a new/other episode (update roadmap.md). Never decide alone.
-  max_length_s: 150          # hard cap (human, 2026-12-18). ep01 final: 96 s.
+  max_length_s: 170          # hard cap (human, 2026-12-19; was 150). Includes recap, teaser and brand closer. ep01 final: 96 s.
   structure: build-from-zero # see episode-template.md
 
 voice:
@@ -45,6 +45,9 @@ voice:
   style_prompt:
     en: "young American man, playful and lightly sarcastic, quick comedic timing"
   speed: 1.0                 # post-TTS atempo
+  convert:                   # voice conversion after TTS (pipeline/vc.py, human 2026-12-19): VoxCPM2 takes carried a faint "beep" on every
+    engine: chatterbox-vc    # word that no filter removes; Chatterbox VC (MIT code + weights) keeps timing and emotion and re-voices each beat
+    target: bible/voices/S2_sarcastic_buddy_casting.wav   # to the casting sample (it reads the first 10 s). Output is 24 kHz (nothing above 12 kHz).
   cfg_value: 2.0
   inference_timesteps: 20
   takes_per_beat: 4          # 4 takes; keep the one closest to `profile` among those passing the word check
@@ -166,6 +169,7 @@ cards:
   title:  { style: spec-tag, position: top, text_case: upper }
   stat:   { style: spec-tag, position: top, lines: 2 }    # big line + small subline
   alert:  { style: spec-tag-alert, position: top }        # "PROBLEM" moments
+  recap:  { style: spec-tag checklist, position: top, items: [3, 5], stagger: one item per phrase it names, mark: "✓ in accent, pops as the item lands", rule: only facts already stated in this episode }   # recap beat before the teaser (human, 2026-12-19)
   callout: { style: leader-line, max_words: 2, font_px: 64, line_px: 5 }   # tag pointing at a part
   min_read:                  # READ TIME of every spec tag (both lines count) and callout: it stays on screen at least max(min_s, per_word_s * words + plus_s)
     min_s: 1.5               # and it appears no later than the word it refers to. Words = whitespace tokens with a letter or digit ("=", "÷" do not count)

@@ -128,3 +128,19 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   are kept where the words match ("1885"). Ep01 was checked: nothing misheard reached its captions.
 - The TTS cannot say some words ("derailleur": 4 of 4 takes wrong). Bible `voice.lexicon` respells them for the TTS
   only; the script, captions and cards keep the real word.
+
+## Round 15 (2026-12-19): the VoxCPM "beep", voice conversion, recap beat
+
+- Ep02 narration had a faint "beep" on every word (human), worst on some takes, absent in Ep01 and in the casting
+  sample. A low-pass test settled it: cutting above 15 kHz changed nothing, above 11 kHz only made it fainter, so it sits
+  partly inside the voice band and no filter fixes it. Averaged-spectrum "tonality" scores did not match the human's picks:
+  don't trust a metric for this before it agrees with the ears.
+- Fix: voice conversion (Chatterbox VC, MIT) after TTS, towards the same casting sample: timing within 2 %, words intact,
+  the beep gone (human: "so much better"). TTS still gives the performance; VC gives the clean voice. Output is 24 kHz.
+- Pitch-shifting the target clip to make an "in-between" voice sounded bad (human: M3/M5 rejected). To change a voice,
+  use a real new target clip, not a shifted one.
+- Recap beat before the teaser (human): a staggered checklist of what this video covered, only facts already stated.
+  Recap length depends on the episode (about 5-12 s), so caps went up 20 s: soft 140 s, hard 170 s, closer included.
+- Brand closer 3 s -> 5 s (stack holds ~3.7 s to read and follow). A published episode pins its old value in its module
+  (Ep01 `EP01_END_HOLD_S = 3.0`), so a brand change never alters a re-render of it.
+

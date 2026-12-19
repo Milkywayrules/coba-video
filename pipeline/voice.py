@@ -28,6 +28,7 @@ def _spell(m: re.Match) -> str:
 
 def norm_words(s: str) -> list[str]:
     s = re.sub(r"\([^)]*\)", " ", s.lower())          # drop style prompt if echoed
+    s = re.sub(r"\b(1[1-9]|20)(\d)0s\b", lambda m: re.sub(r"y$", "ies", _spell(re.match(r"\d+", m.group())) ), s)  # "1980s" -> "nineteen eighties"
     s = re.sub(r"\d[\d,]*", _spell, s)                 # ASR writes "1885"/"22"; scripts spell them out
     s = re.sub(r"[^a-z' ]+", " ", s.replace("-", " "))
     return s.split()
