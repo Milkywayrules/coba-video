@@ -1,7 +1,7 @@
 # Publish kit: Ep02 "Why Your Back Wheel Clicks" (EN)
 
 Video: `001_road-bike_ep02_en_final_v001.mp4` (GitHub draft release `001-road-bike-ep02-v1`).
-Cover: YouTube Shorts = candidate B (ratchet, frame 0:42.0; human, 2026-12-20). TikTok/Reels: TBD (B frame, or the on-brand cover template once built).
+Cover: YouTube Shorts = candidate B (pick frame 0:42.0 in the app; human, 2026-12-20). TikTok/Reels: upload `001_road-bike_ep02_en_cover_v001.png` (composition `RoadBike-Ep02-Cover`, frame 1260: same ratchet moment, title + EP 2 tags inside the 3:4 profile-grid crop).
 AI disclosure: not added (human decision, 2026-12-17).
 
 One caption is used everywhere; only YouTube has a separate title field.

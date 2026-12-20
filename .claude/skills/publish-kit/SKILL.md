@@ -28,9 +28,15 @@ real debate or a question with an easy answer ("team loud or team silent?"); nev
 
 ## Cover
 
-Pick 3 candidate frames (title card moment, the most surprising visual, the finished thing), export them at full
-resolution, send them to the human, use their pick. Note the timestamp: YouTube Shorts only lets you choose a frame
-from the video; TikTok and Reels also accept the PNG. Name it `<NNN>_<slug>_epNN_en_cover_vNNN.png`.
+Covers may differ per platform (human, 2026-12-20).
+- **YouTube Shorts**: a frame of the video. Pick 3 candidate frames (title card moment, the most surprising visual, the
+  finished thing), send them full-resolution, note the human's pick and its timestamp in `publish.md`.
+- **TikTok / Reels**: an uploaded PNG from the episode's cover composition (`shared/EpisodeCover.tsx`; Ep02 example
+  `series/road-bike/remotion/ep02/Cover.tsx`): the episode's own scene at one frame (`sceneOnly`), a title spec tag and an
+  `EP N | <SERIES TITLE>` stat tag, everything inside the 3:4 profile-grid crop (rows 240..1680), no new styles. Check it
+  with `--props='{"showCrop":true}'` and a 3:4 crop preview; the scene must not touch the cards.
+  Render: `npx tsx scripts/storyboard.ts --id=<Comp>-Cover --frames=<N> --out=...`.
+Name: `<NNN>_<slug>_epNN_en_cover_vNNN.png`.
 
 ## After
 

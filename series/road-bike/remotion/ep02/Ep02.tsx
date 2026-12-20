@@ -52,6 +52,8 @@ export type Ep02Props = {
   timing?: EpisodeTiming;
   /** Debug: flat unique color per part id, no overlays (scripts/part-ids.ts). */
   idPass?: boolean;
+  /** Cover only: the real 3D scene with no overlays, captions or audio (series Cover composition). */
+  sceneOnly?: boolean;
   /** Brand closer tagline variant, a key of brand.yaml `closer.taglines`. */
   brandTagline?: string;
   /** Review only: replace some bible look / ghost keys (comparison panels). The real render never sets it. */
@@ -111,7 +113,7 @@ const ROAD_DEPTH = 7;
 const STAGE = { depth: ROAD_DEPTH, dashLength: 6, dashGap: 4.5, dashWidth: 0.45, cornerRadius: 0.02 } as const;
 const GRID_Y = -0.402;
 
-export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, idPass = false, bibleOverride, brandTagline: taglineVariant }) => {
+export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, idPass = false, sceneOnly = false, bibleOverride, brandTagline: taglineVariant }) => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const timing = useMemo(() => timingProp ?? timingFor(null), [timingProp]);
@@ -177,7 +179,7 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
           ) : null}
         </Scene3D>
 
-        {idPass ? null : (
+        {idPass || sceneOnly ? null : (
           <>
             {ch.cards.map((c, i) =>
               c.variant === "recap" ? (

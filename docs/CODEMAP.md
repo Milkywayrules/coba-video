@@ -43,4 +43,5 @@ timing into per-frame state (camera, focus, cards, callouts).
 - **Render flags**: `scripts/render-episode.ts` header; encode defaults `remotion.config.ts`.
 - **QA**: `scripts/qa-video.sh` (+ `spike-check.py`), `choreo-report.ts`, `edge-contrast.py` + `part-ids.ts`, regression gate.
 - **Pacing / voice**: bible `pacing:` / `voice:`, per-beat `pause_*_ms`; code in `pipeline/`.
+- **Cover (TikTok/Reels)**: `shared/EpisodeCover.tsx` + `ep0N/Cover.tsx` (registered in `index.tsx`); see `/publish-kit`.
 - **Publish / release**: `publish.md` via `/publish-kit`; `scripts/stage-release.sh` via `/release`.

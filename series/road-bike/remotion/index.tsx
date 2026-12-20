@@ -3,6 +3,7 @@ import { HERO_ID, Hero } from "./Hero";
 import { MODEL_SHEET_ID, MODEL_SHEET_SIZE, RoadBikeModelSheet } from "./ModelSheet";
 import { EP01_FPS, EP01_ID, EP01_NARRATION_DIR, Ep01, ep01Metadata } from "./ep01/Ep01";
 import { EP02_FPS, EP02_ID, EP02_NARRATION_DIR, Ep02, ep02Metadata } from "./ep02/Ep02";
+import { EP02_COVER_ID, Ep02Cover, ep02CoverMetadata } from "./ep02/Cover";
 
 export const compositions: SeriesComposition[] = [
   {
@@ -35,6 +36,17 @@ export const compositions: SeriesComposition[] = [
     durationInFrames: 115 * EP02_FPS,
     defaultProps: { narrationDir: EP02_NARRATION_DIR },
     calculateMetadata: ep02Metadata,
+  },
+  {
+    // Episode 2 cover (TikTok / Reels thumbnail): a still of this at EP02_COVER_FRAME = the episode scene + title and episode tags, laid out for the 3:4 profile grid.
+    id: EP02_COVER_ID,
+    component: Ep02Cover,
+    width: 1080,
+    height: 1920,
+    fps: EP02_FPS,
+    durationInFrames: 115 * EP02_FPS,
+    defaultProps: { narrationDir: EP02_NARRATION_DIR },
+    calculateMetadata: ep02CoverMetadata,
   },
   {
     // Asset review: one isolated part per still (props: partId, view, mode). See scripts/model-sheet.ts.
