@@ -21,6 +21,15 @@ After many rounds, decisions live in different places at different ages. /unify 
   LESSONS rounds and `status_log` lines added since.
 - Write a short list of decisions/terms/numbers that changed (e.g. caps 140/170, closer 5 s, "storyboard" not "stills").
 
+## Scope (everything, not only docs)
+
+- AI-facing files: `CLAUDE.md`, `.claude/skills/**`, `.claude/agents/**`, `.claude/settings.json` hooks, prompts inside
+  scripts.
+- Diagrams: every mermaid block in docs must match the real pipeline (files, order, tools); check against the code.
+- Code: file and folder names, flags, identifiers, types, constants, comments, CLI help, log messages, default paths.
+- Data: bible YAML comments, `episode.yaml` status/status_log, generated JSON (regenerate, never hand-edit).
+- Docs: README, docs/*.md, bible *.md, roadmap.
+
 ## 2. Sweep (a sonnet subagent, medium effort, with the list from step 1 and the order above)
 
 - **Wording and glossary**: one term per thing (`docs/GLOSSARY.md`, `docs/PRODUCTION-GLOSSARY.md`); grep old terms in

@@ -14,9 +14,18 @@ Why Your Back Wheel Clicks When You Stop Pedaling
 
 ## Caption (TikTok, Instagram Reels, YouTube Shorts description, Threads)
 
+Debate version (human pick, 2026-12-20). Short paragraphs; the question stands alone.
+
 ```
-That tick-tick-tick when you stop pedaling? We build the tiny part inside the hub that makes it.
-Our hub's 24 teeth click nearly 100 times a second at 30 km/h. Is your bike quiet or loud?
+Loud freehub: satisfying or annoying? 🐝
+
+Some riders love that buzz. Others think it's rude.
+
+Here's the tiny part inside your back hub that makes it, built from zero.
+
+Our hub has 24 teeth: at 30 km/h, that's nearly 100 clicks a second.
+
+Team loud or team silent?
 
 Episode 2 of How a Road Bike Works. Follow for episode 3: how the derailleur throws your chain onto another cog while you pedal.
 
@@ -24,7 +33,8 @@ Episode 2 of How a Road Bike Works. Follow for episode 3: how the derailleur thr
 ```
 
 Notes
-- Every claim is from the approved script (24 teeth on our hub, "nearly a hundred clicks a second" at 30 km/h).
+- Every claim is from the approved script (24 teeth on our hub, "nearly a hundred clicks a second" at 30 km/h); "some think it's rude" is the loud-hub debate in the research sources (BikeRadar opinion piece).
+- Questions, not "comment YES if" lines: Meta demotes engagement bait.
 - `#shorts` only matters on YouTube; harmless elsewhere. `#learnontiktok` only matters on TikTok.
 - Cover: YouTube Shorts lets you pick a frame from the video; TikTok and Reels let you pick a frame or upload the PNG.
 - After posting, add each link to `episode.yaml: published` and set `status: published`.

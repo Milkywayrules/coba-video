@@ -16,6 +16,9 @@ Writes `series/<slug>/episodes/<ep>/publish.md`. Copy the shape of the previous 
 
 ## Caption
 
+Short paragraphs, one idea each; the comment question stands alone on its own line (human, 2026-12-20). Prefer a
+real debate or a question with an easy answer ("team loud or team silent?"); never "comment YES if" engagement bait.
+
 1. Line 1: the hook as a promise (what the viewer gets), not clickbait. Must be true to the video.
 2. Line 2: one concrete detail from the episode + a question that invites comments.
 3. Line 3: "Episode N of <series name>. Follow for episode N+1: <the teaser question>."
