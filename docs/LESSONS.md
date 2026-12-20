@@ -235,3 +235,11 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   (`001-01-v1`, `001-02-v1`) are burned: a tag of an immutable release can never be reused. The workflow now always
   creates a draft, uploads, then publishes, and refuses to touch a published release. Rename a published release by
   editing its title and notes only.
+
+### Round 23 (2026-12-20): Ep03 rough cut (level 3)
+- **True peak over 0 dBTP at -14 LUFS.** The paced narration beats peak at about -0.2 dBFS (about -14.5 LUFS), so the +0.5 dB to -14 LUFS has no room under TP -1.5:
+  linear loudnorm silently falls back to dynamic mode and the rough cut came out at +2.1 dBTP. A -3 dBFS peak limiter in front of the loudness pass
+  (`PEAK_LIMIT` in render-episode.ts, same chain in the /render final steps) gives -14.0 LUFS / -2.7 dBTP; loudness moves < 0.1 LU, so it only touches transients.
+- **A rule change is shown, not argued.** Before changing a bible rule (Ep03: hard cuts in the index beat), render the beat both ways (a temporary choreo edit,
+  `--beats=<ids> --no-pace`, then restore the file) and give the human one side-by-side file.
+- **QA spikes on a cut-heavy episode are mostly caption flips and card entrances.** Check each with a 6-frame strip; on Ep03 all 18 were intended.

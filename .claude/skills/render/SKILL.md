@@ -25,10 +25,12 @@ Version every file the human sees: rename rough cuts to `..._roughcut_vNNN.mp4`,
 The full-resolution render does NOT normalise loudness. Do:
 ```bash
 npm run render:ep -- --ep=<series>/<epNN> --no-pace --concurrency=3 --out=<dir>/final_raw.mp4 --crf=18 --x264-preset=medium
-ffmpeg -i <dir>/final_raw.mp4 -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null -     # pass 1: read measured_*
-ffmpeg -y -i <dir>/final_raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=..:measured_TP=..:measured_LRA=..:measured_thresh=..:offset=..:linear=true \
+ffmpeg -i <dir>/final_raw.mp4 -af alimiter=limit=0.708:attack=2:release=50:level=0,loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null -     # pass 1 (after the -3 dBFS peak limiter): read measured_*
+ffmpeg -y -i <dir>/final_raw.mp4 -c:v copy -af alimiter=limit=0.708:attack=2:release=50:level=0,loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=..:measured_TP=..:measured_LRA=..:measured_thresh=..:offset=..:linear=true \
   -ar 48000 -c:a aac -b:a 192k -movflags +faststart <dir>/<NNN>-<NN>_<slug>_en_final_vNNN.mp4
 rm <dir>/final_raw.mp4
+# The limiter is the same one render-episode.ts puts in front of the rough cut's loudness pass (PEAK_LIMIT): the narration beats peak at about
+# -0.2 dBFS, so without it the linear gain has no room under TP -1.5 (Ep03 rough cut: +2.1 dBTP).
 # If pass 1 says normalization_type "dynamic" (not enough peak room for the gain), skip loudnorm and apply the gain
 # linearly instead: -af volume=<X>dB with X = whatever keeps true peak <= -1.5 dBTP (Ep02: +0.3 dB -> -14.2 LUFS, in QA range).
 ```

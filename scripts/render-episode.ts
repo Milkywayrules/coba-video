@@ -114,14 +114,20 @@ export const linkNarration = (): void => {
   console.log(`[render-episode] public/narration/${series}/${episode}/${lang} -> ${path.relative(root, narrationSrc)}`);
 };
 
-/** Two-pass loudnorm filter for `file`: pass 1 measures, the returned filter applies a linear gain to -14 LUFS / TP -1.5. */
+/**
+ * Peak limiter in front of the loudness pass: the narration beats are peak-normalised to about -0.2 dBFS at about -14.5 LUFS, so the
+ * +0.5 dB to -14 LUFS has no room under TP -1.5 and linear loudnorm falls back to dynamic mode (Ep03 rough cut: +2.1 dBTP). A -3 dBFS
+ * ceiling (0.708) only touches the transients (loudness moves < 0.1 LU) and leaves the linear gain its headroom.
+ */
+const PEAK_LIMIT = "alimiter=limit=0.708:attack=2:release=50:level=0";
+/** Two-pass loudnorm filter for `file`: pass 1 measures (after the limiter), the returned chain applies a linear gain to -14 LUFS / TP -1.5. */
 const loudnorm2 = (file: string): string => {
   const base = "loudnorm=I=-14:TP=-1.5:LRA=11";
-  const r = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-af", `${base}:print_format=json`, "-f", "null", "-"], { cwd: root, encoding: "utf8" });
+  const r = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-af", `${PEAK_LIMIT},${base}:print_format=json`, "-f", "null", "-"], { cwd: root, encoding: "utf8" });
   const m = /\{[^{}]*"input_i"[^{}]*\}/.exec(r.stderr ?? "");
   if (!m) throw new Error(`loudnorm pass 1 failed for ${file}`);
   const j = JSON.parse(m[0]) as Record<string, string>;
-  return `${base}:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
+  return `${PEAK_LIMIT},${base}:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
 };
 const run = (cmd: string, cmdArgs: string[]): void => {
   const r = spawnSync(cmd, cmdArgs, { cwd: root, stdio: "inherit" });
