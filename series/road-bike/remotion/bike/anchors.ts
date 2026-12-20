@@ -18,7 +18,8 @@ import {
   SADDLE_T,
 } from "./dims";
 import { FRONT_CALIPER } from "./Brakes";
-import { GUIDE_POS, TENSION_POS } from "./driveline";
+import { GUIDE_POS, TENSION_POS, rdLinkAt } from "./driveline";
+import { RD_CABLE_ENTRY } from "./RearDerailleur";
 import type { GroupId, PartId } from "./parts";
 
 const w = (x: number, y: number, z = 0): Vec3 => [x * MM, y * MM, z * MM];
@@ -31,11 +32,22 @@ export interface PartAnchor {
 }
 
 /** Anchors keyed by part id, group, or a named spot on a part (e.g. jockey_wheels). */
-export const PART_ANCHORS: Partial<Record<PartId | GroupId | "jockey_wheels", PartAnchor>> = {
+export const PART_ANCHORS: Partial<Record<PartId | GroupId | "jockey_wheels" | "rd_cable_entry", PartAnchor>> = {
   chainring_big: { at: w(BB[0], BB[1], Z_CHAIN), radius: 1.08 },
   chainring_small: { at: w(BB[0], BB[1], 38.5), radius: 0.74 },
   cassette: { at: w(REAR_AXLE[0], REAR_AXLE[1], 30), radius: 0.66 },
   derailleur_rear: { at: w((TENSION_POS[0] + GUIDE_POS[0]) / 2, (TENSION_POS[1] + GUIDE_POS[1]) / 2, Z_CHAIN), radius: 0.62 },
+  // Ep03 detailed derailleur (positions with the chain on cog 11; the parts move with the cog, ask rdLinkAt for the others)
+  guide_pulley: { at: w(GUIDE_POS[0], GUIDE_POS[1], Z_CHAIN + 8), radius: 0.28 },
+  tension_pulley: { at: w(TENSION_POS[0], TENSION_POS[1], Z_CHAIN + 8), radius: 0.28 },
+  rd_cage: { at: w((TENSION_POS[0] + GUIDE_POS[0]) / 2, (TENSION_POS[1] + GUIDE_POS[1]) / 2, Z_CHAIN + 7), radius: 0.5 },
+  rd_parallelogram: { at: w((rdLinkAt(0).pins[0][0] + rdLinkAt(0).pins[3][0]) / 2, (rdLinkAt(0).pins[0][1] + rdLinkAt(0).pins[3][1]) / 2, (rdLinkAt(0).pins[0][2] + rdLinkAt(0).pins[3][2]) / 2), radius: 0.4 },
+  rd_knuckles: { at: w(REAR_AXLE[0] - 38, REAR_AXLE[1] - 13, 70), radius: 0.3 },
+  rd_springs: { at: w(rdLinkAt(0).cage[0], rdLinkAt(0).cage[1], rdLinkAt(0).cage[2] + 4), radius: 0.3 },
+  limit_screws: { at: w(REAR_AXLE[0] - 50, REAR_AXLE[1] - 5, 30), radius: 0.2 },
+  shifter_right: { at: w(BAR_CLAMP[0] + 120, BAR_CLAMP[1] - 60, BAR_WIDTH / 2), radius: 0.25 },
+  /** Where the shift cable ends on the derailleur (the barrel adjuster tip): route cable_shift's last point here. */
+  rd_cable_entry: { at: w(RD_CABLE_ENTRY[0], RD_CABLE_ENTRY[1], RD_CABLE_ENTRY[2]), radius: 0.1 },
   derailleur_front: { at: w(-66, BB[1] + 100, Z_CHAIN), radius: 0.4 },
   saddle: { at: w(seatPoint(SADDLE_T)[0], seatPoint(SADDLE_T)[1] + 25, 0), radius: 1.3 },
   handlebar: { at: w(BAR_CLAMP[0] + 40, BAR_CLAMP[1] - 30, BAR_WIDTH / 2), radius: 0.9 },

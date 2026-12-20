@@ -36,7 +36,8 @@ import {
   seatPoint,
   type P2,
 } from "./dims";
-import { CAGE_ANGLE, DEFAULT_DRIVE, GUIDE_POS, RD, TENSION_POS, getDrive, type Drive, type DriveSpec } from "./driveline";
+import { CAGE_ANGLE, DEFAULT_DRIVE, GUIDE_POS, RD, TENSION_POS, getDrive, withSwing, type Drive, type DriveSpec } from "./driveline";
+import { RearDerailleurDetail } from "./RearDerailleur";
 import { ball, band, box, cylZ, extrude, merge, roundBox, slot, tube, type V3 } from "./geom";
 import { PART_TAGS, type PartId } from "./parts";
 import { useGeometry } from "./hooks";
@@ -278,6 +279,8 @@ export interface DrivetrainProps {
   cogAngle?: number;
   /** Absolute angle of the chainring/cranks (rad), likewise. Default: from the pedal turns. */
   ringAngle?: number;
+  /** Ep03: draw the detailed rear derailleur (RearDerailleur.tsx) instead of the simplified `derailleur_rear`; the drives then use the parallelogram swing (driveline `withSwing`). Default false: nothing changes. */
+  rdDetail?: boolean;
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -334,10 +337,11 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({
   chainReveal = 1,
   cogAngle,
   ringAngle,
+  rdDetail = false,
 }) => {
   const { materials } = useBible();
-  const A = getDrive(drive);
-  const B = driveTo ? getDrive(driveTo) : undefined;
+  const A = getDrive(rdDetail ? withSwing(drive) : drive);
+  const B = driveTo ? getDrive(rdDetail ? withSwing(driveTo) : driveTo) : undefined;
   const t = B ? Math.min(1, Math.max(0, blend)) : 0;
   const cur = B && t > 0.5 ? B : A;
   const curSpec = cur.spec;
@@ -481,6 +485,9 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({
         </group>
       </BikePart>
 
+      {rdDetail ? (
+        <RearDerailleurDetail A={A} B={B} t={t} guideAngle={a.guide} tensionAngle={a.tension} />
+      ) : (
       <BikePart id="derailleur_rear">
         <group position={[0, 0, dz * MM * 0.4]}>
           <ToonMesh geometry={rdBlack} color={materials.anodized_black} outline={0.014} />
@@ -503,6 +510,7 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({
           </group>
         </group>
       </BikePart>
+      )}
 
       <BikePart id="derailleur_front">
         <ToonMesh geometry={fdClamp} color={materials.anodized_black} outline={0.016} />

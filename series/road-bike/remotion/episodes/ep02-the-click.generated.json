@@ -8,7 +8,7 @@
   "thing": {
     "en": "a freehub"
   },
-  "status": "ready_to_publish",
+  "status": "published",
   "status_log": [
     {
       "status": "scripting",
@@ -90,6 +90,11 @@
       "status": "ready_to_publish",
       "date": "2026-12-20",
       "note": "draft release 001-road-bike-ep02-v1: final_v001.mp4, narration_v001.zip, cover_v001.png (sizes verified)"
+    },
+    {
+      "status": "published",
+      "date": "2026-12-20",
+      "note": "human posted it; release 001-road-bike-ep02-v1 made public"
     }
   ],
   "published": {},

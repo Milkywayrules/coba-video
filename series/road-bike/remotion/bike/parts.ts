@@ -26,6 +26,7 @@ export const PART_TAGS = {
   handlebar: ["cockpit"],
   brake_lever_left: ["cockpit"],
   brake_lever_right: ["cockpit"],
+  shifter_right: ["cockpit", "derailleur"], // Ep03: drawn only with `rdDetail`
   // seating
   saddle: ["seating"],
   seatpost: ["seating"],
@@ -51,6 +52,15 @@ export const PART_TAGS = {
   cog_30: ["cassette", "drivetrain"],
   derailleur_rear: ["drivetrain"],
   derailleur_front: ["drivetrain"],
+  // detailed rear derailleur (Ep03, bike/RearDerailleur.tsx): drawn only when Bike gets `rdDetail`, in place of derailleur_rear. All carry the
+  // tag "derailleur_rear" too (a state / highlight / motion on that old id reaches the whole derailleur) and the group "derailleur".
+  guide_pulley: ["derailleur_rear", "derailleur", "drivetrain"],
+  tension_pulley: ["derailleur_rear", "derailleur", "drivetrain"],
+  rd_cage: ["derailleur_rear", "derailleur", "drivetrain"],
+  rd_parallelogram: ["derailleur_rear", "derailleur", "drivetrain"],
+  rd_knuckles: ["derailleur_rear", "derailleur", "drivetrain"],
+  rd_springs: ["derailleur_rear", "derailleur", "drivetrain"],
+  limit_screws: ["derailleur_rear", "derailleur", "drivetrain"],
   // freehub internals (Ep02 "The click", bike/Freehub.tsx): drawn only when Bike gets the `freehub` prop; hub_rear stays the whole-bike hub
   hub_shell_rear: ["wheel_rear", "wheels"],
   ratchet_ring: ["freehub"],
@@ -68,7 +78,7 @@ export const PART_TAGS = {
 export type PartId = keyof typeof PART_TAGS;
 export const PART_IDS = Object.keys(PART_TAGS) as PartId[];
 /** Groups usable as state / highlight keys. */
-export const GROUPS = ["wheels", "wheel_front", "wheel_rear", "frameset", "frame", "cockpit", "seating", "drivetrain", "crankset", "cassette", "freehub", "brakes", "cables"] as const;
+export const GROUPS = ["wheels", "wheel_front", "wheel_rear", "frameset", "frame", "cockpit", "seating", "drivetrain", "crankset", "cassette", "freehub", "derailleur", "brakes", "cables"] as const;
 export type GroupId = (typeof GROUPS)[number];
 
 // The high-wheeler (penny-farthing) of the "first pedal bikes" gag (bike/HighWheeler.tsx): its own part ids, never part of the reference road bike.

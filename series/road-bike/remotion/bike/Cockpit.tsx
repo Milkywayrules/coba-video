@@ -112,6 +112,30 @@ const bladeGeometry = (side: 1 | -1) => {
   return merge(parts);
 };
 
+/**
+ * Generic shift paddle (Ep03, `shifter_right`): a slim black lever hinged behind the brake blade, swept the same way but shorter, with a
+ * silver pivot pin and a small black mounting boss on the back of the hood. No brand shape cues: a plain stadium bar.
+ */
+const shifterGeometry = (side: 1 | -1) => {
+  const [cx, cy] = BAR_CLAMP;
+  const o: P2 = [cx + CORNER, cy];
+  const path: P2[] = [
+    [66, -30],
+    [80, -56],
+    [82, -88],
+    [72, -112],
+  ].map(([x, y]) => [o[0] + x, o[1] + y] as P2);
+  const z0 = side * HOOD_Z;
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < path.length - 1; i++) parts.push(slot(path[i], path[i + 1], 3.8, z0 - 3, z0 + 6));
+  parts.push(slot([o[0] + 54, o[1] - 22], [o[0] + 68, o[1] - 32], 6, z0 - 6, z0 + 8)); // mounting boss on the back of the hood
+  return merge(parts);
+};
+const shifterPin = (side: 1 | -1) => {
+  const [cx, cy] = BAR_CLAMP;
+  return cylZ(cx + CORNER + 66, cy - 30, side * HOOD_Z - 7, side * HOOD_Z + 9.2, 2.6, 14);
+};
+
 /** Where each brake cable leaves its lever (bike frame, mm): nose of the hood on the outer side. */
 export const hoodCableExit = (side: 1 | -1): V3 => [BAR_CLAMP[0] + CORNER + 28, BAR_CLAMP[1] + 38, side * (HOOD_Z - 10)];
 
@@ -196,9 +220,11 @@ const BLADE_PULL = 0.42;
 export interface CockpitProps {
   /** 0..1: how far the brake levers are pulled. */
   lever?: number;
+  /** Ep03: also draw the right shift paddle (`shifter_right`). Default false: nothing extra is drawn (Ep01/Ep02 unchanged). */
+  shifter?: boolean;
 }
 
-export const Cockpit: React.FC<CockpitProps> = ({ lever = 0 }) => {
+export const Cockpit: React.FC<CockpitProps> = ({ lever = 0, shifter = false }) => {
   const { materials } = useBible();
   const headset = useGeometry(headsetGeometry);
   const stem = useGeometry(stemGeometry);
@@ -207,6 +233,8 @@ export const Cockpit: React.FC<CockpitProps> = ({ lever = 0 }) => {
   const hoodL = useGeometry(() => hoodGeometry(-1));
   const bladeR = useGeometry(() => bladeGeometry(1));
   const bladeL = useGeometry(() => bladeGeometry(-1));
+  const paddle = useGeometry(() => shifterGeometry(1));
+  const paddlePin = useGeometry(() => shifterPin(1));
   return (
     <>
       <BikePart id="headset">
@@ -226,6 +254,12 @@ export const Cockpit: React.FC<CockpitProps> = ({ lever = 0 }) => {
           </group>
         </group>
       </BikePart>
+      {shifter ? (
+        <BikePart id="shifter_right">
+          <ToonMesh geometry={paddle} color={materials.anodized_black} outline={0.014} />
+          <ToonMesh geometry={paddlePin} color={materials.polished_silver} metal={1} outline={0.01} highlightHull={false} />
+        </BikePart>
+      ) : null}
       <BikePart id="brake_lever_left">
         <ToonMesh geometry={hoodL} color={materials.rubber_black} />
         <group position={[BLADE_PIVOT[0] * MM, BLADE_PIVOT[1] * MM, 0]} rotation={[0, 0, -lever * BLADE_PULL]}>
