@@ -56,7 +56,7 @@ export const GROUPS: Record<string, [string, string, Record<string, unknown>?][]
     ["engagement, pawls down", "ratchet_ring,pawls,pawl_springs", { pawlPose: 0 }],
     ["internals (ring, body, pawls, springs)", "ratchet_ring,freehub_body,pawls,pawl_springs"],
   ],
-  // Ep03 "The Shift": the detailed rear derailleur (bike/RearDerailleur.tsx) + the shift paddle. props.rdCog = the cog the chain is on (24+ uses the small chainring).
+  // Ep03 "The Shift": the detailed rear derailleur (bike/RearDerailleur.tsx) + the shift paddle. props.rdCog = the cog the chain is on (always the 50 ring, 108-link chain).
   derailleur: [
     ["guide_pulley", "guide_pulley"],
     ["tension_pulley", "tension_pulley"],
@@ -72,7 +72,7 @@ export const GROUPS: Record<string, [string, string, Record<string, unknown>?][]
     ["cage + pulleys + spring", "rd_cage,guide_pulley,tension_pulley,rd_springs"],
     // in context: the derailleur on its hanger tab with the cassette, the chain, the hub and the stays (framed on the derailleur + the cassette, like the Ep01 close-up)
     ["derailleur on bike, cog 11 (50 ring)", `${RD_ALL},${CASSETTE_ALL},chain,hub_rear,chain_stays`, { rdCog: 11, frame: `${RD_ALL},cog_21` }],
-    ["derailleur on bike, cog 30 (34 ring, 102 links)", `${RD_ALL},${CASSETTE_ALL},chain,hub_rear,chain_stays`, { rdCog: 30, frame: `${RD_ALL},cog_21` }],
+    ["derailleur on bike, cog 30 (50 ring)", `${RD_ALL},${CASSETTE_ALL},chain,hub_rear,chain_stays`, { rdCog: 30, frame: `${RD_ALL},cog_21` }],
   ],
   brakes: ["brake_front", "brake_rear", "cable_brake", "cable_shift"].map((p) => [p, p]),
 };

@@ -7,7 +7,8 @@
 //   rd_cage                        the two cage plates (black), swinging about the P-knuckle
 //   rd_parallelogram               the two link plates (black; the outer one is the wide "face" of the body) + four small silver pins on slanted axes
 //   rd_knuckles                    the frame's hanger tab (alloy), the B-knuckle (hanger boss, neck, pin bosses, barrel adjuster) and the P-knuckle (pin bosses, cage pivot)
-//   rd_springs                     the parallelogram return spring (diagonal coil behind the links) and the cage spring (coil round the P-knuckle's pivot)
+//   rd_springs                     the parallelogram return spring (a coil between the two link plates, diagonal from the inner link's fixed pin to the outer link's moving pin, so mostly
+//                                  hidden from the side) and the cage spring (coil round the P-knuckle's pivot)
 //   limit_screws                   the two limit screws (H, L) side by side on the back of the B-knuckle neck
 // Pose: one number from the drive, `dz` (sideways offset of the chain plane), gives the linkage (driveline.ts rdLinkAt: pins, cage pivot);
 // the cage angle phi and the pulley angles are the Drive's own (the same ones the chain was solved with), so the pulleys sit exactly where
@@ -103,8 +104,6 @@ const linkPlate = (len: number, r: number, z0: number, z1: number) => slot([0, 0
 const pinGeometry = () => merge([cylZ(0, 0, -3.3, 13.8, 2.3, 14), cylZ(0, 0, -3.4, PLATE[0], 4.0, 16), cylZ(0, 0, 12.6, 14.4, 3.3, 6)]);
 
 /** One pin boss of a knuckle: a short solid cylinder round the pin axis, behind the link plate (axis = the pin axis). */
-/** Anchor post of the return spring: a short silver stud on the outboard face of a link plate (on pin B2 and pin P1; axis = the pin axis). */
-const springPost = () => cylZ(0, 0, -7.6, -3.2, 2.0, 12);
 const pinBoss = (p: V3, r: number) => tube(along(p, BOSS[0]), along(p, BOSS[1]), r, r, 22);
 
 /** P-knuckle in the cage frame (origin = cage pivot): pin bosses of both pins, the web between them, and the lug down to the cage pivot housing. */
@@ -171,7 +170,8 @@ const coilAlongY = (coilR: number, wireR: number, turns: number, length: number)
   return world(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24 * Math.ceil(turns), wireR, 7, false));
 };
 const RETURN_SPRING_LEN = 40;
-const returnSpring = () => coilAlongY(3.5, 1.0, 7.5, RETURN_SPRING_LEN);
+/** The return spring is slim: it lies in the gap between the two link plates (the plates are 24 mm apart, minus their widths). */
+const returnSpring = () => coilAlongY(2.7, 0.8, 9, RETURN_SPRING_LEN);
 /** The cage spring: a coil about the cage pivot axis (z), between the plate and the knuckle's cap. */
 const cageSpring = () => {
   const turns = 4.5;
@@ -241,7 +241,6 @@ export const RearDerailleurDetail: React.FC<RdPoseInput> = (input) => {
   const flanges = useGeometry(pulleyFlanges);
   const bolt = useGeometry(pulleyBolt);
   const pin = useGeometry(pinGeometry);
-  const post = useGeometry(springPost);
   const bBlack = useGeometry(bKnuckleBlack);
   const bSilver = useGeometry(bKnuckleSilver);
   const pBody = useGeometry(() => pKnuckleBody(sVec), [sVec]);
@@ -257,10 +256,11 @@ export const RearDerailleurDetail: React.FC<RdPoseInput> = (input) => {
   const qLink1 = basisQ(link1.clone().normalize(), axis);
   const qLink2 = basisQ(link2.clone().normalize(), axis);
 
-  // parallelogram return spring: the short diagonal B2 -> P1, lifted off the link plates along the pin axis
-  const lift = axis.clone().multiplyScalar(-7.4); // in front of the link plates, between the two links: the one spring you can see from the side
-  const sA = vec3(b2).add(lift);
-  const sB = vec3(p1).add(lift);
+  // parallelogram return spring: the short diagonal from the inner link's fixed pin B2 to the outer link's moving pin P1, in the plane of the link plates
+  // (halfway through their thickness), between the two links, its ends on the pins. The outer plate hides most of it from the side.
+  const mid = axis.clone().multiplyScalar((PLATE[0] + PLATE[1]) / 2);
+  const sA = vec3(b2).add(mid);
+  const sB = vec3(p1).add(mid);
   const sDir = sB.clone().sub(sA);
   const sLen = sDir.length();
   const qSpring = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), sDir.clone().normalize());
@@ -302,7 +302,6 @@ export const RearDerailleurDetail: React.FC<RdPoseInput> = (input) => {
         {[b1, b2, p1, p2].map((p, i) => (
           <group key={i} position={tupleMM(p)} quaternion={quatTuple(qAxis)}>
             <ToonMesh geometry={pin} color={materials.polished_silver} metal={1} extrusionAxis="z" outline={0.012} highlightHull={false} />
-            {i === 1 || i === 2 ? <ToonMesh geometry={post} color={materials.polished_silver} metal={1} extrusionAxis="z" outline={0.01} highlightHull={false} /> : null}
           </group>
         ))}
       </BikePart>

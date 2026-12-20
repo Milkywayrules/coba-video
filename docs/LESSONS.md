@@ -185,7 +185,7 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - Beat break (pattern interrupt): at most one per episode, at the "aha", ~1.5 s with no voice: the picture (and its one
   real sound) explains. Ep03: the chain climbing in the guide beat.
 
-### Round 20 (2026-12-20): Ep03 detailed rear derailleur (model sheet, r01 -> r02)
+### Round 20 (2026-12-20): Ep03 detailed rear derailleur (model sheet, r01 -> r03)
 - The old simplified derailleur has a FIXED cage pivot, so the chain cannot close on cogs 19+ (`getDrive` throws). Ep03's "guide follows the cog" needs the
   pivot to move with the cog: `DriveSpec.swing` + `rdLinkAt(dz)` in driveline.ts, one place for the chain, the pulleys and the parallelogram (opt-in via `rdDetail`).
 - r01 hid the fixed pins inboard behind the cassette (not how a derailleur is built; the human lead caught it). r02 is built like a real one: the B-knuckle on the hanger tab
@@ -193,8 +193,19 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   parallelogram CAN lower the guide: the pin axes are tilted ~33 degrees from vertical towards the spokes, so the swing is a circle in a tilted plane (inboard AND down/back).
   Found by a numeric search (random multi-start + refine) on the real chain solver, not by eye. The whole-derailleur rotation about the hanger bolt was tried and
   was not needed (it moved the gap by about 1 mm), so it is not modelled.
-- Acceptance is a number, not a look: guide-pulley tooth tip to cog tooth tip, cogs 11..30, 4.8-10.2 mm (one 5.4 mm band) with 50 ring on 11-15 and 34 ring on 17-30.
-  Ring matters: 50x17..21 pulls the cage far forward and the gap collapses (4 / 1 / -3 mm), 50x24..30 does not close. Episode choreography must use 34 from cog 17.
+- Acceptance is a number, not a look: guide-pulley tooth tip to cog tooth tip, cogs 11..30. r02 got 4.8-10.2 mm only by putting cogs 17-30 on the 34 ring, because the
+  detailed derailleur used the 102-link chain of Ep01/Ep02. That chain is 6 links too short for this frame (50x30 plain wrap = 104.9 links; chainstay 410 mm).
+  **Chain-length rule (r03):** big ring + big cog wrap, plus 2 links, rounded to an even count = **108 links**. It is opt-in: `CHAIN_LINKS_RD_DETAIL` (dims.ts), used
+  only when `DriveSpec.swing` is true (so Ep01/Ep02 keep 102 and stay byte-identical; the Chain instance capacity follows `rdDetail`). With 108 links every cog 11-30
+  closes on the 50 ring, as on a real bike (no more `RD_SMALL_RING_FROM`; the model sheet shows 50x11 and 50x30). 34x30 also closes; 34x11 does not (the chain is too long
+  for the small-small combination, which a real bike also avoids).
+  r03 slant parameters (one place, driveline.ts): pin axis 38 deg from vertical (rear view), 34 deg (side view); link 54.1 mm; cage hangs 15.8 mm below the P-knuckle pins.
+  Guide gap on the 50 ring: 5.9 / 6.3 / 7.0 / 8.1 / 9.5 / 9.0 / 8.8 / 8.9 / 6.8 / 5.5 / 9.1 mm for cogs 11..30 (band 5.5-9.5 = 4.1 mm). Cage angle -8.7 deg (50x11, tilted back)
+  to +61.2 deg (50x30): 70 deg of cage rotation. Searching again after a chain change: seed from the old parameters, keep a trust region round them (pin height, link length),
+  and add the pin-vs-cassette clearance to the cost (it moved the P-knuckle pins lower and cut the worst boss/cog overlap from -11.5 to -6.7 mm).
+- **Return spring placement (r03):** the parallelogram return spring is NOT a coil in front of the outer link plate (r02 mistake: real road derailleurs hide it). It lies between the
+  inner and the outer link plate, in the plates' own layer, diagonal from the inner link's fixed pin (B2) to the outer link's moving pin (P1), ends on the pins, slim enough for
+  the gap between the plates; the outer plate covers most of it from the side. It stays its own part id `rd_springs` (with the cage spring, which coils round the P-knuckle's pivot).
 - Check collisions of swept parts numerically (pins vs cog tips at every z they pass), and check the shading at the real viewing angle: a slanted black plate gets
   a strong fresnel rim and reads grey (fix: `rimScale` / `rimStart` on that mesh).
 - A model-sheet tile of a tiny part (screws, 15 mm) is framed from inside the camera's 0.5-unit near plane and drawn half-clipped (black hull blobs): `ModelSheet`

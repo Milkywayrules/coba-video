@@ -26,6 +26,7 @@ import {
   BB,
   CASSETTE,
   CHAIN_LINKS,
+  CHAIN_LINKS_RD_DETAIL,
   CRANK_LENGTH,
   RING_BIG,
   RING_SMALL,
@@ -476,7 +477,7 @@ export const Drivetrain: React.FC<DrivetrainProps> = ({
             slopeB={B ? slopeOf(B) : undefined}
             blend={t}
             reveal={chainReveal}
-            capacity={CHAIN_LINKS}
+            capacity={rdDetail ? CHAIN_LINKS_RD_DETAIL : CHAIN_LINKS}
             gearThicknessMm={RING_THICK}
             plateMm={0.9}
             plateHalfHeightMm={3.6}
