@@ -176,9 +176,12 @@ cards:
     per_word_s: 0.3
     plus_s: 0.5
 
-captions:
-  words_per_chunk: [1, 3]
-  position_y: 0.72           # fraction of height, center of caption block
+captions:                    # from Ep03 (human, 2026-12-20): up to 2 lines so a whole phrase reads at once; Ep01-Ep02 pin the old 1-line look in their module.ts
+  lines: 2                   # a chunk wraps into 2 balanced lines when it is longer than ~14 characters
+  anchor: top                # position_y is the TOP of the first line: one line or two, the caption always starts at the same height
+  words_per_chunk: [1, 7]
+  max_chars: 30              # all lines together; chunks still break after punctuation and pauses
+  position_y: 0.698          # fraction of height; the second line hangs below, into the top of the app overlay (fine on the real posts)
   size_px: 78
   fill: "#FFFFFF"
   stroke: "#0A1220"
@@ -193,13 +196,14 @@ overlays:                    # small explainer graphics drawn over / around the 
   grease_drop: { color: gold, style: toon blob with the ink outline }
   count_up: { where: stat cards with numbers, duration_s: 0.6, ease: out, rule: the final text is exactly the episode text }
   tick_ring: { color: accent, style: thin flat ring (5 px, no fill) drawn over the hub, one per real freehub click, grows from ~1.4x to ~3.2x the hub radius in 0.3 s (ease out) and fades, use: Ep02 hook cold open + the spoken ticks (the picture of the sound), fades out with the click sound after the title card lands }
+  progress_bar: { y: 0.045, from: ep03, style: "one segment per build beat (title card to payoff); done = card_bg, current fills in accent; big accent step number + small '/ N' at the right end, no word STEP", fades: in with the title card, out under the closer }   # human pick F, 2026-12-20
   tick_pop: { target: the caption word TICK in the Ep02 hook, scale: 1.15, duration_s: 0.15, style: one sine pulse (up and back) on top of the current-word scale, starts at the spoken onset of the word }
 
 safe_zones:                  # fractions of frame height; see docs/GLOSSARY.md
   top_zone: [0.08, 0.24]     # Spec tags
   stage_zone: [0.24, 0.66]   # 3D subject must sit here
-  caption_zone: [0.66, 0.76]
-  platform_ui: [0.76, 1.0]   # covered by app buttons/text on TikTok/Reels/Shorts: nothing important
+  caption_zone: [0.69, 0.80]  # from Ep03: 2-line captions top-aligned at 0.698 (Ep01-Ep02: [0.66, 0.76])
+  platform_ui: [0.80, 1.0]   # covered by app buttons/text on TikTok/Reels/Shorts: nothing important (lowered from 0.76 after the human checked the real Ep01/Ep02 posts)
   side_margin: 0.06          # right edge also has like/comment buttons on TikTok/Reels
 
 sfx:                         # sparse, low, under the voice; SELF-GENERATED only (numpy synthesis, scripts/make-sfx.py), no samples or downloads
@@ -211,6 +215,9 @@ sfx:                         # sparse, low, under the voice; SELF-GENERATED only
     license: self-generated (ours, commercial use ok)
   freehub_crisp:
     file: public/sfx/freehub_crisp_{1..6}.wav   # ep02 (all hub sounds): crisp high-end freehub tick, 6 variants cycled (Ep02.tsx `crispTick`), loudness-matched at -25.5 LUFS; cold open ~-18 LUFS, under the voice `HOOK_CLICK_VOL.voice`. Replaced freehub_tick_close (human, 2026-12-19: "crisp" won)
+    license: self-generated (ours, commercial use ok)
+  chain_clunk:
+    file: public/sfx/chain_clunk.wav   # ep03 beat break: the chain seating on the bigger cog, one soft clunk (TO MAKE in scripts/make-sfx.py at level 2b)
     license: self-generated (ours, commercial use ok)
   buzz_crisp_loop:
     file: public/sfx/buzz_crisp_loop.wav   # ep02 buzz / loud: the crisp tick at 96 clicks/s, seamless 1.25 s loop (Ep02.tsx `buzzVolume`). Replaced buzz_loop (one hub sound per episode)

@@ -171,3 +171,16 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   number. Text only inside the 3:4 profile-grid crop. Platforms may differ (YouTube = a video frame). → `/publish-kit`.
 - Remotion `<Freeze>` did not reach the R3F scene: render the cover as a still of a full-length composition at the frame.
 - Any code change: `npm test`; shared code or published episodes: `npm run regress` too (`.claude/skills/qa`).
+
+### Round 19 (2026-12-20): Ep03 script, progress bar, 2-line captions
+- Fact-check before review again paid off: 4 rewordings, 0 cuts (guide moves up OR down; slack appears on the SMALLER cog;
+  "one fixed step" of cable; name what each limit screw prevents). Re-verify the key quotes yourself (curl + exact phrase).
+- Progress bar: the human picked "F" (segments per build step + big orange step number, no word STEP) after 3 rounds.
+  Show options on real frames, next to a spec tag, at early / middle / end. "Variations" can mean other STYLES, not
+  only other layouts: ask or show both.
+- Captions: the human wants whole phrases (up to 2 lines) and a FIXED top: one line or two, the first line starts at the
+  same height (`captions.anchor: top`). Their check of the real posts moved the platform-UI line from 76% to 80%.
+- Look changes go in the bible; published / approved episodes pin the old look in `module.ts` (like the closer hold), and
+  `npm run regress` proves they did not change. Delete rejected preview variants once the human picks.
+- Beat break (pattern interrupt): at most one per episode, at the "aha", ~1.5 s with no voice: the picture (and its one
+  real sound) explains. Ep03: the chain climbing in the guide beat.

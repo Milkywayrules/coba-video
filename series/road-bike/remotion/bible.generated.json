@@ -231,11 +231,14 @@
     }
   },
   "captions": {
+    "lines": 2,
+    "anchor": "top",
     "words_per_chunk": [
       1,
-      3
+      7
     ],
-    "position_y": 0.72,
+    "max_chars": 30,
+    "position_y": 0.698,
     "size_px": 78,
     "fill": "#FFFFFF",
     "stroke": "#0A1220",
@@ -291,6 +294,13 @@
       "use": "Ep02 hook cold open + the spoken ticks (the picture of the sound)",
       "fades out with the click sound after the title card lands": null
     },
+    "progress_bar": {
+      "y": 0.045,
+      "from": "ep03",
+      "style": "one segment per build beat (title card to payoff); done = card_bg, current fills in accent; big accent step number + small '/ N' at the right end, no word STEP",
+      "fades": "in with the title card",
+      "out under the closer": null
+    },
     "tick_pop": {
       "target": "the caption word TICK in the Ep02 hook",
       "scale": 1.15,
@@ -309,11 +319,11 @@
       0.66
     ],
     "caption_zone": [
-      0.66,
-      0.76
+      0.69,
+      0.8
     ],
     "platform_ui": [
-      0.76,
+      0.8,
       1
     ],
     "side_margin": 0.06
@@ -329,6 +339,10 @@
     },
     "freehub_crisp": {
       "file": "public/sfx/freehub_crisp_{1..6}.wav",
+      "license": "self-generated (ours, commercial use ok)"
+    },
+    "chain_clunk": {
+      "file": "public/sfx/chain_clunk.wav",
       "license": "self-generated (ours, commercial use ok)"
     },
     "buzz_crisp_loop": {

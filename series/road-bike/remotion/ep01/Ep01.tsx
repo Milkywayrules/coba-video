@@ -48,7 +48,7 @@ export const EP01_FPS = FPS;
 export const EP01_ID = "RoadBike-Ep01";
 /** Narration folder inside the Remotion public dir (see scripts/render-episode.ts). */
 export const EP01_NARRATION_DIR = "narration/road-bike/ep01-build-a-road-bike/en";
-import { EP01_END_HOLD_S, TAIL_S } from "./module"; // seconds after the last word, shared with the review scripts
+import { CAPTIONS, EP01_END_HOLD_S, TAIL_S } from "./module"; // seconds after the last word, shared with the review scripts
 
 export type Ep01Props = {
   /** Folder (inside the public dir) with manifest.json and beats/*.wav. */
@@ -183,7 +183,7 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
               return <Callout key={i} anchor={a.screen} offset={c.offset} label={c.label} markerRadius={a.radius} marker={c.marker} fade={fade} startFrame={c.start} endFrame={c.end} />;
             })}
             <DotsGrid from={ch.dots.from} to={ch.dots.to} top={0.255} endFrame={ch.dots.end} />
-            <Captions words={words} />
+            <Captions words={words} layout={CAPTIONS} />
             <Watermarks closerStartFrame={closerStart} />
             <BrandCloser startFrame={closerStart} tagline={brandTagline(taglineVariant)} cta={episode.closer_cta} />
             <NarrationAudio timing={timing} narrationDir={narrationDir} />

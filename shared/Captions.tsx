@@ -1,5 +1,5 @@
-// Captions: word-timestamped chunks (bible `captions`: 1-3 words on one line), current word highlighted.
-// `layout` (review preview 2026-12-20) overrides the bible: up to 2 balanced lines, more words per chunk, another height.
+// Captions: word-timestamped chunks, current word highlighted. Layout from the bible `captions` (from Ep03: up to 2 balanced
+// lines whose FIRST line always starts at the same height, human 2026-12-20); a published episode pins its own `layout`.
 import React, { useMemo } from "react";
 import { spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { fitText } from "@remotion/layout-utils";
@@ -55,7 +55,7 @@ export interface CaptionLayout {
 }
 
 export interface CaptionsProps {
-  /** Review only: override the bible layout (see CaptionLayout). Absent = the bible. */
+  /** A published episode's pinned layout (Ep01/Ep02: CAPTIONS in module.ts). Absent = the bible. */
   layout?: CaptionLayout;
   words: CaptionWord[];
   /** Uppercase the captions (default true: punchy short-form look). */
@@ -76,10 +76,15 @@ export const Captions: React.FC<CaptionsProps> = ({ words, layout, uppercase = t
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const fontsReady = useFontsReady();
-  const chunks = useMemo(
-    () => (layout ? chunkWords(words, [1, layout.maxWords], layout.maxChars) : chunkWords(words, captions.words_per_chunk)),
-    [words, captions.words_per_chunk, layout],
-  );
+  const lay: CaptionLayout = layout ?? {
+    lines: captions.lines ?? 1,
+    maxWords: captions.words_per_chunk[1],
+    maxChars: captions.max_chars ?? 20,
+    positionY: captions.position_y,
+    anchor: captions.anchor ?? "center",
+  };
+  const { lines, maxWords, maxChars } = lay;
+  const chunks = useMemo(() => chunkWords(words, [1, maxWords], maxChars), [words, maxWords, maxChars]);
   if (!fontsReady) return null;
 
   const t = frame / fps;
@@ -100,7 +105,7 @@ export const Captions: React.FC<CaptionsProps> = ({ words, layout, uppercase = t
   // Always one line inside the side margins: shrink the chunk's font if the bible size would not fit.
   const sideMargin = Math.round(safe.side_margin * width);
   const family = fontFamily(typography.captions);
-  const rows = balanceLines(chunk, layout?.lines ?? 1);
+  const rows = balanceLines(chunk, lines);
   const text = rows
     .map((r) => r.map((w) => (uppercase ? w.word.toUpperCase() : w.word)).join(" "))
     .reduce((a, b) => (b.length > a.length ? b : a));
@@ -113,9 +118,9 @@ export const Captions: React.FC<CaptionsProps> = ({ words, layout, uppercase = t
         position: "absolute",
         left: 0,
         right: 0,
-        top: height * (layout?.positionY ?? captions.position_y),
-        transform: `${layout?.anchor === "top" ? "" : "translateY(-50%) "}scale(${0.82 + 0.18 * Math.min(pop, 1.15)})`,
-        transformOrigin: layout?.anchor === "top" ? "50% 0" : undefined,
+        top: height * lay.positionY,
+        transform: `${lay.anchor === "top" ? "" : "translateY(-50%) "}scale(${0.82 + 0.18 * Math.min(pop, 1.15)})`,
+        transformOrigin: lay.anchor === "top" ? "50% 0" : undefined,
         display: "flex",
         justifyContent: "center",
         flexWrap: rows.length > 1 ? "wrap" : "nowrap",

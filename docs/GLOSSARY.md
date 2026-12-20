@@ -7,6 +7,7 @@ code (component names match) and feedback. Applies to every series; a series bib
 
 ```
 ┌──────────────────────────┐
+│ ▬▬▬▬▬▬▬▬▬░░░░░░░░   6 /11│  ← Progress bar (from Ep03)
 │  TOP ZONE                │  ← Spec tag (Title / Stat / Alert)
 │  ┌────────────────────┐  │
 │  │ 50 ÷ 11 = 4.5 TURNS│  │
@@ -15,10 +16,10 @@ code (component names match) and feedback. Applies to every series; a series bib
 │  STAGE ZONE              │  ← the 3D world: Ghost + Focus parts, Highlight, Callouts
 │     ◯══════⚙   [COG]     │
 │                          │
-│  CAPTION ZONE            │  ← Captions (Live word highlight)
-│     TINY COG IN          │
-│ ░░░░░░░░░░░░░░░░░░░░░░░░ │
-│ ░ PLATFORM UI ZONE ░░░░░ │  ← bottom ~25-30%: app buttons/descriptions cover this. Nothing important here.
+│  CAPTION ZONE            │  ← Captions (Live word highlight); first line always starts at the same height
+│    MORE TEETH MEAN       │
+│ ░░░FASTER CLICKS░░░░░░░░ │  ← from Ep03 the 2nd caption line may hang into the top of the app zone
+│ ░ PLATFORM UI ZONE ░░░░░ │  ← bottom ~20%: app buttons/descriptions cover this. Nothing important here.
 └──────────────────────────┘
 ```
 
@@ -31,7 +32,8 @@ code (component names match) and feedback. Applies to every series; a series bib
 | 5 | **Highlight** | Orange glowing rim on the part being talked about *right now* | `Highlight` |
 | 6 | **Callout** | A label tag + leader line pointing at a part, e.g. `COG` | `Callout` |
 | 7 | **Spec tag** | The card at the top. Three kinds: **Title tag** (episode name, outro), **Stat tag** (a number that makes it click, big line + **Subline**), **Alert tag** (orange, a problem: `TOO HEAVY`) | `SpecTagCard` |
-| 8 | **Captions** | Spoken words, 1–3 at a time, with **Live highlight** (current word in gold) | `Captions` |
+| 8 | **Captions** | Spoken words with **Live highlight** (current word in gold). From Ep03: up to 7 words on up to 2 lines, **top-aligned** (the first line always starts at the same height). Ep01–Ep02: 1–3 words on one line | `Captions` |
+| 8b | **Progress bar** | From Ep03: a thin bar at the very top, one segment per build step (done = off-white, current fills orange) and the big orange step number `6 / 11` at its right end | `ProgressBar` |
 | 9 | **X-ray cutaway** | Everything except the subject turns Ghost so we can see inside a part (Ep01 teaser: the ratchet ring inside the hub). Ghost parts near the lens are hidden, never a pale slab | per-episode choreography |
 | 10 | **Watermarks** | `@dioilham`, small and quiet: top-right and bottom-left, outside the important zones, on every frame of every series (`brand.yaml`) | `Watermarks` |
 | 11 | **Brand closer** | The last ~5 s (`end_hold_s` 5.0 in `brand.yaml`; Ep01 pins 3.0): soft **Scrim**, then a stacked text **Tagline** → **CTA** ("FOLLOW FOR EPISODE N") → **Handle**, each landing with one quiet tock. No boxes or pills | `BrandCloser` |

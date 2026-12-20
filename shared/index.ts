@@ -8,7 +8,7 @@ export * from "./camera";
 export { Chain, type ChainProps, type ChainSlope } from "./Chain";
 export { Stage, FloorGrid, BackdropGrain, ContactShadow } from "./Stage";
 export { Scene3D } from "./Scene3D";
-export { ProgressBar, type ProgressVariant, type ProgressSegment } from "./ProgressBar";
+export { ProgressBar, type ProgressSegment } from "./ProgressBar";
 export { SpecTagCard, type CardVariant, type SpecTagCardProps } from "./SpecTagCard";
 export { EpisodeCover, gridCrop, type EpisodeCoverProps } from "./EpisodeCover";
 export { RecapCard, type RecapCardProps } from "./RecapCard";

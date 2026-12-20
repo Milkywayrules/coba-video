@@ -9,7 +9,7 @@ Read before touching code. Each file has a header comment saying what it does; u
 - Generated JSON (`*.generated.json`) comes from `npm run bible`; never hand-edit.
 - Every script takes `--ep=<series>/<epNN>` (`scripts/lib/episodeArgs.ts`); there is no default episode. `--dry-run` on
   `render:ep` prints the resolved paths.
-- A published or approved episode pins its closer hold in its `module.ts` (Ep01 3 s, Ep02 5 s).
+- A published or approved episode pins its closer hold and caption layout in its `module.ts` (Ep01 3 s, Ep02 5 s; both 1-line captions).
 - **Regression gate**: `npm test` (numeric golden, ~2 s) after any code change; `npm run regress` (pixel stills vs the
   commit in `tests/regress-base.txt`, ~2 min) before committing shared-code or published-episode changes. `--update` or a
   new base commit only with the human's OK. Details: `.claude/skills/qa/SKILL.md`.
@@ -33,7 +33,7 @@ timing into per-frame state (camera, focus, cards, callouts).
   road-bike-specific: `scripts/model-sheet.ts` (GROUPS, composition id) and `scripts/part-ids.ts`.
 - **New SFX**: synthesize in `scripts/make-sfx.py` → `public/sfx/*.wav`; play in `Ep0N.tsx` (volumes live there);
   list under `sfx:` in `series.yaml`. One hub sound per episode.
-- **Captions / cards / callouts look**: `series.yaml` (`captions`, `cards`, `overlays`) + `shared/Captions.tsx`,
+- **Captions / cards / callouts / progress bar look**: `series.yaml` (`captions`, `cards`, `overlays`) + `shared/Captions.tsx` (Ep01/Ep02 pin `CAPTIONS` in `module.ts`), `ProgressBar.tsx`,
   `SpecTagCard.tsx`, `RecapCard.tsx`, `Callout.tsx`, `calloutLayout.ts`. Content in `episode.yaml`; timing in `choreo.ts`.
 - **Camera move**: a `Shot` in `ep0N/choreo.ts`; limits from `series.yaml look.camera`; check with `choreo-report.ts`.
   The rig (orbitOf/moveNeeds/movePlan) is still copied in both choreo files: extract to `shared/` the next time it

@@ -11,6 +11,8 @@ status_log:
   - { status: scripting, date: 2026-12-20, note: "draft r1 by /new-episode (research brief docs/research/road-bike-roadmap as the starting source list)" }
   - { status: scripting, date: 2026-12-20, note: "r2: fact-check applied (0 false, 4 rewordings), sources S1-S6" }
   - { status: script_approved, date: 2026-12-20, note: "human: script + shot list approved; detailed derailleur parts wanted. Open: beat break, progress bar look" }
+  - { status: scripting, date: 2026-12-20, note: "reopened for the human-approved beat break: guide beat sentences reordered so it ends on 'lift it up', then ~1.5 s silent slow-motion climb + one clunk" }
+  - { status: script_approved, date: 2026-12-20, note: "beat break in (human OK); look from Ep03: progress bar F + 2-line top-aligned captions (bible)" }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 4"
 research:
@@ -56,9 +58,9 @@ beats:
 
   - id: guide
     say:
-      en: "So add a guide: a small wheel that nudges the chain towards the next cog. Here's the trick. The chain only climbs while it's moving. Specially shaped teeth catch it and lift it up. That's why you shift while pedaling."
-    pause_after_ms: 700
-    visual: "A single guide pulley drops in just under the cassette and slides sideways; the moving chain is pushed off line, shaped teeth on the next cog catch it and it climbs over a few links. A ghosted replay with the cranks still: the pulley moves, the chain stays put."
+      en: "So add a guide: a small wheel that nudges the chain towards the next cog. Here's the trick. The chain only climbs while it's moving. That's why you shift while pedaling. Specially shaped teeth catch it and lift it up."
+    pause_after_ms: 2200   # BEAT BREAK (human OK 2026-12-20): ~1.5 s with no voice after "lift it up", the one per episode
+    visual: "A single guide pulley drops in just under the cassette and slides sideways. A ghosted replay with the cranks still: the pulley moves, the chain stays put (never a completed shift). Then the BEAT BREAK on 'lift it up': slow motion, close on the next cog, the shaped teeth catch the moving chain and it climbs over a few links, one soft self-made 'clunk' as it seats; normal speed again for the next beat."
     parts_added: [guide_pulley]
     callouts: [{ part: guide_pulley, text: { en: GUIDE } }]
     cards: [{ type: stat, text: { en: "CHAIN MUST MOVE | NO PEDALING, NO SHIFT" } }]

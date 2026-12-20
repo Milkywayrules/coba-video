@@ -205,8 +205,17 @@ export const BibleSchema = z
         stroke: hex,
         stroke_px: z.number(),
         highlight_current_word: hex,
+        /** Lines per chunk (1 or 2) and where position_y points: the block's centre or its first line's top. Absent = 1 / center (Ep01-Ep02 look). */
+        lines: z.union([z.literal(1), z.literal(2)]).optional(),
+        anchor: z.enum(["center", "top"]).optional(),
+        /** Max characters in one chunk (all lines together). Absent = 20. */
+        max_chars: z.number().optional(),
       })
       .loose(),
+    overlays: z
+      .object({ progress_bar: z.object({ y: z.number() }).loose().optional() })
+      .loose()
+      .optional(),
     safe_zones: SafeZonesSchema,
     signature: z.record(z.string(), z.unknown()).optional(),
   })
