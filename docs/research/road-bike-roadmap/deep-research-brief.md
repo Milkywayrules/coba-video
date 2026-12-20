@@ -17,7 +17,7 @@ Keep Ep03 as the rear derailleur, then:
 | 08 | Wider tyres: faster or myth? | at equal pressure wider rolls easier; at the lower pressures riders use, the gap mostly disappears | medium, contested [S13][S14] |
 | later | Wheel tension follow-up; aero drag share; electronic shifting | only after primary sources | weak |
 
-Changes vs the current roadmap: chain wear is new (Ep05); stability moves up from 06 to 06 but ahead of brakes; brakes become hydraulic-first (modern road groups are disc-only, rim calipers are legacy); tyres added as Ep08. Frame and bottom bracket dropped as standalone episodes (thin, marketing-prone).
+Changes vs the current roadmap: chain wear is new (Ep05); stability stays at 06; brakes move from 05 to 07; brakes become hydraulic-first (modern road groups are disc-only, rim calipers are legacy); tyres added as Ep08. Frame and bottom bracket dropped as standalone episodes (thin, marketing-prone).
 
 ## reasoning
 
