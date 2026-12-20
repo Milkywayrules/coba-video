@@ -8,7 +8,7 @@
   "thing": {
     "en": "a rear derailleur"
   },
-  "status": "script_approved",
+  "status": "look_approved",
   "status_log": [
     {
       "status": "scripting",
@@ -39,6 +39,11 @@
       "status": "script_approved",
       "date": "2026-12-20",
       "note": "level 2a approved (human): detailed rear derailleur model sheet r03 (108-link chain, all 11 cogs on the 50 ring, return spring between the plates); look_approved waits for 2b"
+    },
+    {
+      "status": "look_approved",
+      "date": "2026-12-20",
+      "note": "level 2b approved (human): storyboard r02 + lead fixes (limit-screw framing), animatic with the take-4 teaser; open for level 3: index cuts vs bible no-hard-cut rule, thicker cable/spring arrows, clunk A/B/C pick, P-knuckle vs cog 11 check"
     }
   ],
   "published": {},
