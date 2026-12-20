@@ -36,6 +36,8 @@ Covers may differ per platform (human, 2026-12-20).
   `EP N | <SERIES TITLE>` stat tag, everything inside the 3:4 profile-grid crop (rows 240..1680), no new styles. Check it
   with `--props='{"showCrop":true}'` and a 3:4 crop preview; the scene must not touch the cards.
   Render: `npx tsx scripts/storyboard.ts --id=<Comp>-Cover --frames=<N> --out=...`.
+Pick the moment that shows **the part the episode is about**, big and close (human, 2026-12-20: the ratchet + pawls beat
+the whole bike, "the whole bike is less interesting"), and always show the episode number.
 Name: `<NNN>_<slug>_epNN_en_cover_vNNN.png`.
 
 ## After

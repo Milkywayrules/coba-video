@@ -8,7 +8,7 @@
   "thing": {
     "en": "a freehub"
   },
-  "status": "rough_cut_approved",
+  "status": "ready_to_publish",
   "status_log": [
     {
       "status": "scripting",
@@ -80,6 +80,11 @@
       "status": "rough_cut_approved",
       "date": "2026-12-19",
       "note": "rough cut v002 approved (human: \"that was sooooo goooodddd\"); 128.3 s, QA pass"
+    },
+    {
+      "status": "ready_to_publish",
+      "date": "2026-12-20",
+      "note": "final v001 (1080x1920, 128.3 s, -14.2 LUFS, -1.5 dBTP) + covers approved (human: \"its fucking great! it shows the actual part we talk about\"); YT frame 0:42.0, TikTok/Reels cover_v001.png"
     }
   ],
   "published": {},

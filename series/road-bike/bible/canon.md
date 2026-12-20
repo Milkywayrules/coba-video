@@ -7,7 +7,7 @@ Append facts here only after an episode is approved. Later episodes must stay co
 
 - Road bike, diamond frame, 700c wheels with 25 mm tires (wheel circumference about 2.1 m).
 - Drivetrain: 2 × 11. Chainrings 50 / 34 teeth. Cassette 11–30 teeth.
-- Rim brakes in ep01 (ep05 introduces discs).
+- Rim brakes in ep01 (the hydraulic disc episode, ep07 in the roadmap, introduces discs).
 - Colors: burgundy frame, black anodized chainrings/cranks, silver cassette/chain/derailleurs, black tires and saddle (bible materials).
 - This exact bike is the Ghost in every episode.
 
@@ -26,3 +26,16 @@ Append facts here only after an episode is approved. Later episodes must stay co
 - Rim brakes: two pads squeeze the rim; wet rims mean longer stops.
 - Teaser: the rear hub hides a ratchet ring (teal) with spring-loaded pawls; it clicks when you stop pedaling.
 - Reference hub model (Ep01 teaser): ratchet ring with 24 teeth, 3 pawls.
+
+### Ep02 "Why Your Back Wheel Clicks" (final approved 2026-12-20)
+
+- On most bikes the back wheel ticks when you stop pedaling (coasting).
+- Penny-farthing: pedals fixed to the wheel; wheel turns, pedals turn. Fixed-gear bikes still work this way: cog fixed to the hub, no coasting.
+- To coast you need a one-way link. One common design: a ring of slanted teeth inside the hub shell, and spring-loaded hinged pawls on the part the cassette sits on.
+- Pedaling: pawls dig into the teeth and drag the wheel (no clicks). Coasting: teeth slide over the pawls, push them down, the springs snap them back up = click. Backpedaling: pawls slide, nothing drives the wheel.
+- Reference hub: 24 teeth = 24 clicks per wheel turn; at 30 km/h (about 4 wheel turns/s) nearly 100 clicks a second (card: ≈ 95 clicks/s).
+- More teeth = faster clicks that blur into a buzz; less grease = louder; many high-end hubs are known for a loud, crisp buzz.
+- Engagement: in our hub the cassette turns at most 15° (360° ÷ 24) before the pawls catch. More teeth, less slack.
+- Freewheel = ratchet inside the screw-on cog cluster (older bikes). Since the 1980s most road bikes moved it into the hub (freehub); the cassette slides on.
+- Teaser: next is the derailleur, shifting while you pedal.
+- Hub sound of Ep02: the "crisp" tick (one hub sound per episode; later episodes may improve it).

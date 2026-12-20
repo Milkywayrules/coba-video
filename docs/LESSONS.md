@@ -165,3 +165,9 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - Sound-design A/Bs: loudness-match every option (louder always sounds "better"); very sharp ticks hit the peak ceiling first,
   so a crisp tick can't reach −20 LUFS at 6 clicks/s without more body or a limiter. Test at slow, fast and spin-down speeds.
 - The human may break continuity with earlier episodes when a better option exists: the series is meant to improve.
+
+### Round 18 (2026-12-20): covers, regression gate
+- Covers: show the part the episode is about, big and close (the ratchet + pawls beat the whole bike), plus the episode
+  number. Text only inside the 3:4 profile-grid crop. Platforms may differ (YouTube = a video frame). → `/publish-kit`.
+- Remotion `<Freeze>` did not reach the R3F scene: render the cover as a still of a full-length composition at the frame.
+- Any code change: `npm test`; shared code or published episodes: `npm run regress` too (`.claude/skills/qa`).
