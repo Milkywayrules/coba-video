@@ -1,7 +1,7 @@
 # Publish kit: Ep02 "Why Your Back Wheel Clicks" (EN)
 
 Video: `001_road-bike_ep02_en_final_v001.mp4` (GitHub draft release `001-road-bike-ep02-v1`).
-Cover: TBD (human picks from 3 candidates; `001_road-bike_ep02_en_cover_v001.png`).
+Cover: YouTube Shorts = candidate B (ratchet, frame 0:42.0; human, 2026-12-20). TikTok/Reels: TBD (B frame, or the on-brand cover template once built).
 AI disclosure: not added (human decision, 2026-12-17).
 
 One caption is used everywhere; only YouTube has a separate title field.

@@ -157,7 +157,7 @@ export interface Ep02Choreo {
   buzzSfx: { from: number; to: number }[];
   /** Spacing (mm) of the denser ring from ours in `loud`. */
   denseDx: number;
-  /** Key frames of the phase-2 actions (for review scripts / stills): cues, the counted turn, the engagement sweep, the freewheel steps. */
+  /** Key frames of the phase-2 actions (for review scripts / storyboard): cues, the counted turn, the engagement sweep, the freewheel steps. */
   marks: Record<string, number>;
   /** From this frame to `noNearFadeTo` the Ghost near-camera fade is off (the hub close-ups are mostly Ghost x-ray). */
   noNearFadeFrom: number;

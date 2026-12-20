@@ -1,0 +1,8 @@
+# Old term -> new term. /unify greps every `old` outside history files (LESSONS, status_log, docs/research).
+# Add a pair whenever a name changes.
+terms:
+  - {old: "stills", new: "storyboard", since: 2026-12-19, note: "only as the name of review level 2b; a Remotion still image and user trigger phrases are fine"}
+  - {old: "draft_v", new: "roughcut_v", since: 2026-12-19, note: "deliverable suffix"}
+  - {old: "--draft", new: "--rough-cut", since: 2026-12-19}
+  - {old: "draft_approved", new: "rough_cut_approved", since: 2026-12-19}
+  - {old: "parts sheet", new: "model sheet", since: 2026-12-19}
