@@ -22,7 +22,7 @@ import soundfile as sf
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from voice import ROOT, apply_lexicon, norm_words, script_words, wer  # noqa: E402
+from voice import ROOT, apply_lexicon, asr_wer, script_words  # noqa: E402
 
 SR = 48000
 
@@ -83,7 +83,7 @@ def main():
         segs, _ = asr.transcribe(audio16, language=a.lang, word_timestamps=True, beam_size=5)
         words = [{"word": x.word.strip(), "start": round(x.start, 3), "end": round(x.end, 3), "p": round(x.probability, 3)}
                  for s in segs for x in s.words]
-        score = wer(norm_words(apply_lexicon(text, lexicon)), norm_words(" ".join(x["word"] for x in words)))
+        score = asr_wer(apply_lexicon(text, lexicon), words, lexicon)
         f0, vf, _ = librosa.pyin(audio16, fmin=70, fmax=500, sr=16000, frame_length=1024)
         dur, dur_src = len(wav) / SR, len(w_src) / sr_src
         ratio = dur / dur_src
