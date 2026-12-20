@@ -12,7 +12,9 @@
     "still": "npm run bible && remotion still src/index.ts",
     "render:ep": "tsx scripts/render-episode.ts",
     "link:narration": "tsx scripts/render-episode.ts --link-only",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx scripts/choreo-golden.ts --all",
+    "regress": "tsx scripts/regress-stills.ts --all"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",

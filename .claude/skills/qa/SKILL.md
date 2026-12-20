@@ -15,6 +15,19 @@ npx tsx scripts/choreo-report.ts --ep=road-bike/ep02   # camera moves vs bible l
 
 Spikes are not failures: look at each flagged second; intended reveals are fine (Ep01's 0.5, 10.5, 23.5, 37.5 s are).
 
+## Regression gate (code changed, published episodes must not)
+
+Ep01 (published) and Ep02 (approved) must render exactly the same after any refactor of shared code, choreo, bible or brand.
+
+```bash
+npm test            # Tier 0, seconds: numeric golden of every episode's choreography (tests/golden/<series>/<ep>.json) vs the code now
+npm run regress     # Tier 1, minutes: ~40 stills per episode at 540x960 vs a baseline rendered from the commit in tests/regress-base.txt
+```
+- Run `npm test` after **any** code change. Run `npm run regress` before committing changes to `shared/`, `bike/`, an episode's `choreo.ts`/composition, `series.yaml` or `brand.yaml`.
+- Both exit non-zero on a difference and print where (first frame + path / diff PNGs in `out/regress/<ep>/diff/`). A diff is a bug until the human says the change is intended.
+- `--update` (golden) and a new `tests/regress-base.txt` / `--base=<commit>` (stills) rewrite what "correct" means: only with the human's OK, and in the same commit as the intended change.
+- Inputs are committed (`series/*/episodes/*/fixtures/paced_manifest.json`; refresh it with the golden when the narration is re-paced). Baseline stills stay in `out/` (not in git) and are rebuilt from a temporary git worktree.
+
 ## 2. Visual review (Claude)
 
 - Contact sheet of the whole video (one frame per 4 s) and consecutive-frame strips (6 frames) for every changed beat.

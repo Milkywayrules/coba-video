@@ -1,22 +1,15 @@
 // Review report for the pacing / comfort rules of an episode (no render): camera moves vs the bible look.camera limits, measured peak camera
 // speed per frame, read time of every spec tag and callout (bible cards.min_read), and the beat timeline.
 //   npx tsx scripts/choreo-report.ts [--ep=road-bike/ep02]   (default road-bike/ep01; uses out/.../paced_manifest.json when it exists)
-import fs from "node:fs";
 import path from "node:path";
-import { anchorStageFade, boxesOverlap, calloutTagBox, calloutTagCentre, estimateLabelWidth, loadBible, type Box } from "../shared";
+import { anchorStageFade, boxesOverlap, calloutTagBox, calloutTagCentre, estimateLabelWidth, type Box } from "../shared";
 import { BRAND_END_HOLD_S } from "../shared/brand";
-import { epArg, loadEpisodeModule } from "../shared/episodeModule";
-import { buildTiming } from "./beat-timing";
+import { epArg } from "../shared/episodeModule";
+import { loadEpisodeContext } from "./episode-context";
 
 const root = path.resolve(import.meta.dirname, "..");
-const mod = await loadEpisodeModule(epArg());
-const { episode, cardText, fps: FPS } = mod;
-const timing = buildTiming(path.join(root, "out", mod.series, mod.slug, "en/manifest.json"), mod);
-const bibleJson = JSON.parse(fs.readFileSync(path.join(root, "series", mod.series, "remotion/bible.generated.json"), "utf8"));
-const bible = loadBible(bibleJson, "bible");
-const cards = Object.fromEntries(episode.beats.map((b) => [b.id, (b.cards ?? []).map((c) => ({ type: c.type, text: cardText(c.text.en) }))]));
-const callouts = Object.fromEntries(episode.beats.map((b) => [b.id, Object.fromEntries((b.callouts ?? []).map((c) => [c.part, cardText(c.text.en)]))]));
-const ch = mod.buildChoreo({ timing, bible, cards, callouts, endHoldS: BRAND_END_HOLD_S });
+const { mod, timing, bible, ch } = await loadEpisodeContext(epArg(), (m) => path.join(root, "out", m.series, m.slug, "en/manifest.json"), BRAND_END_HOLD_S);
+const FPS = mod.fps;
 const W = 1080;
 const H = 1920;
 const t = (f: number) => (f / FPS).toFixed(2).padStart(6);

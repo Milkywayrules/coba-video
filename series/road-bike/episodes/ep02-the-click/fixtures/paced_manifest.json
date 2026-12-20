@@ -1,0 +1,2005 @@
+{
+  "paced": true,
+  "pacing": {
+    "sentence_pause_ms": 350,
+    "ellipsis_pause_ms": 500,
+    "beat_pause_ms": 500,
+    "before_problem_pause_ms": 800,
+    "after_reveal_pause_ms": 700
+  },
+  "sample_rate": 48000,
+  "order": [
+    "hook",
+    "hook-title",
+    "problem-fixed",
+    "problem-chain",
+    "ratchet",
+    "pawls",
+    "drive",
+    "coast",
+    "backpedal",
+    "buzz",
+    "loud",
+    "engagement",
+    "freewheel",
+    "payoff",
+    "recap",
+    "teaser"
+  ],
+  "beats": {
+    "hook": {
+      "file": "paced/hook.wav",
+      "duration_s": 6.97,
+      "speech_s": 6.47,
+      "pause_after_ms": 500,
+      "lead_s": 1.0,
+      "source_duration_s": 5.24,
+      "inserts": [
+        {
+          "t": 0.69,
+          "add_s": 0.07
+        },
+        {
+          "t": 4.51,
+          "add_s": 0.08
+        },
+        {
+          "t": 4.9,
+          "add_s": 0.08
+        }
+      ],
+      "words": [
+        {
+          "word": "Hear",
+          "start": 1.0,
+          "end": 1.22
+        },
+        {
+          "word": "that?",
+          "start": 1.22,
+          "end": 1.52
+        },
+        {
+          "word": "Stop",
+          "start": 1.89,
+          "end": 2.25
+        },
+        {
+          "word": "pedaling",
+          "start": 2.25,
+          "end": 2.75
+        },
+        {
+          "word": "and",
+          "start": 2.75,
+          "end": 3.09
+        },
+        {
+          "word": "on",
+          "start": 3.09,
+          "end": 3.23
+        },
+        {
+          "word": "most",
+          "start": 3.23,
+          "end": 3.47
+        },
+        {
+          "word": "bikes",
+          "start": 3.47,
+          "end": 3.75
+        },
+        {
+          "word": "the",
+          "start": 3.75,
+          "end": 3.97
+        },
+        {
+          "word": "back",
+          "start": 3.97,
+          "end": 4.27
+        },
+        {
+          "word": "wheel",
+          "start": 4.27,
+          "end": 4.49
+        },
+        {
+          "word": "goes",
+          "start": 4.49,
+          "end": 4.97
+        },
+        {
+          "word": "tick",
+          "start": 4.97,
+          "end": 5.47
+        },
+        {
+          "word": "tick",
+          "start": 5.47,
+          "end": 5.93
+        },
+        {
+          "word": "tick",
+          "start": 6.01,
+          "end": 6.31
+        }
+      ]
+    },
+    "hook-title": {
+      "file": "paced/hook-title.wav",
+      "duration_s": 2.1,
+      "speech_s": 1.6,
+      "pause_after_ms": 500,
+      "source_duration_s": 1.6,
+      "inserts": [],
+      "words": [
+        {
+          "word": "Let's",
+          "start": 0.0,
+          "end": 0.32
+        },
+        {
+          "word": "build",
+          "start": 0.32,
+          "end": 0.48
+        },
+        {
+          "word": "the",
+          "start": 0.48,
+          "end": 0.68
+        },
+        {
+          "word": "part",
+          "start": 0.68,
+          "end": 0.86
+        },
+        {
+          "word": "that",
+          "start": 0.86,
+          "end": 1.08
+        },
+        {
+          "word": "clicks!",
+          "start": 1.08,
+          "end": 1.32
+        }
+      ]
+    },
+    "problem-fixed": {
+      "file": "paced/problem-fixed.wav",
+      "duration_s": 8.81,
+      "speech_s": 7.91,
+      "pause_after_ms": 900,
+      "source_duration_s": 7.68,
+      "inserts": [
+        {
+          "t": 1.475,
+          "add_s": 0.14
+        },
+        {
+          "t": 3.21,
+          "add_s": 0.09
+        }
+      ],
+      "words": [
+        {
+          "word": "Remember",
+          "start": 0.0,
+          "end": 0.36
+        },
+        {
+          "word": "the",
+          "start": 0.36,
+          "end": 0.54
+        },
+        {
+          "word": "penny-farthing?",
+          "start": 0.54,
+          "end": 1.28
+        },
+        {
+          "word": "The",
+          "start": 1.72,
+          "end": 1.82
+        },
+        {
+          "word": "pedals",
+          "start": 1.82,
+          "end": 2.08
+        },
+        {
+          "word": "were",
+          "start": 2.08,
+          "end": 2.28
+        },
+        {
+          "word": "fixed",
+          "start": 2.28,
+          "end": 2.52
+        },
+        {
+          "word": "to",
+          "start": 2.52,
+          "end": 2.74
+        },
+        {
+          "word": "the",
+          "start": 2.74,
+          "end": 2.86
+        },
+        {
+          "word": "wheel.",
+          "start": 2.86,
+          "end": 3.12
+        },
+        {
+          "word": "Wheel",
+          "start": 3.67,
+          "end": 3.77
+        },
+        {
+          "word": "turns,",
+          "start": 3.77,
+          "end": 4.15
+        },
+        {
+          "word": "pedals",
+          "start": 4.49,
+          "end": 4.67
+        },
+        {
+          "word": "turn.",
+          "start": 4.67,
+          "end": 5.09
+        },
+        {
+          "word": "Downhill",
+          "start": 5.69,
+          "end": 6.11
+        },
+        {
+          "word": "your",
+          "start": 6.11,
+          "end": 6.29
+        },
+        {
+          "word": "feet",
+          "start": 6.29,
+          "end": 6.53
+        },
+        {
+          "word": "just",
+          "start": 6.53,
+          "end": 6.71
+        },
+        {
+          "word": "go",
+          "start": 6.71,
+          "end": 6.93
+        },
+        {
+          "word": "along",
+          "start": 6.93,
+          "end": 7.19
+        },
+        {
+          "word": "for",
+          "start": 7.19,
+          "end": 7.39
+        },
+        {
+          "word": "the",
+          "start": 7.39,
+          "end": 7.49
+        },
+        {
+          "word": "ride.",
+          "start": 7.49,
+          "end": 7.77
+        }
+      ]
+    },
+    "problem-chain": {
+      "file": "paced/problem-chain.wav",
+      "duration_s": 12.35,
+      "speech_s": 11.85,
+      "pause_after_ms": 500,
+      "source_duration_s": 11.68,
+      "inserts": [
+        {
+          "t": 4.22,
+          "add_s": 0.11
+        },
+        {
+          "t": 8.675,
+          "add_s": 0.06
+        }
+      ],
+      "words": [
+        {
+          "word": "A",
+          "start": 0.0,
+          "end": 0.16
+        },
+        {
+          "word": "chain",
+          "start": 0.16,
+          "end": 0.36
+        },
+        {
+          "word": "alone",
+          "start": 0.36,
+          "end": 0.66
+        },
+        {
+          "word": "doesn't",
+          "start": 0.66,
+          "end": 1.24
+        },
+        {
+          "word": "fix",
+          "start": 1.24,
+          "end": 1.38
+        },
+        {
+          "word": "it.",
+          "start": 1.38,
+          "end": 1.68
+        },
+        {
+          "word": "Fixed-gear",
+          "start": 2.22,
+          "end": 2.44
+        },
+        {
+          "word": "bikes",
+          "start": 2.44,
+          "end": 2.68
+        },
+        {
+          "word": "still",
+          "start": 2.68,
+          "end": 2.98
+        },
+        {
+          "word": "work",
+          "start": 2.98,
+          "end": 3.2
+        },
+        {
+          "word": "this",
+          "start": 3.2,
+          "end": 3.42
+        },
+        {
+          "word": "way",
+          "start": 3.42,
+          "end": 3.64
+        },
+        {
+          "word": "today.",
+          "start": 3.64,
+          "end": 4.0
+        },
+        {
+          "word": "The",
+          "start": 4.45,
+          "end": 4.57
+        },
+        {
+          "word": "cog",
+          "start": 4.57,
+          "end": 4.77
+        },
+        {
+          "word": "is",
+          "start": 4.77,
+          "end": 4.99
+        },
+        {
+          "word": "fixed",
+          "start": 4.99,
+          "end": 5.23
+        },
+        {
+          "word": "straight",
+          "start": 5.23,
+          "end": 5.57
+        },
+        {
+          "word": "to",
+          "start": 5.57,
+          "end": 5.81
+        },
+        {
+          "word": "the",
+          "start": 5.81,
+          "end": 5.91
+        },
+        {
+          "word": "hub,",
+          "start": 5.91,
+          "end": 6.17
+        },
+        {
+          "word": "so",
+          "start": 6.47,
+          "end": 6.69
+        },
+        {
+          "word": "the",
+          "start": 6.69,
+          "end": 6.85
+        },
+        {
+          "word": "pedals",
+          "start": 6.85,
+          "end": 7.09
+        },
+        {
+          "word": "turn",
+          "start": 7.09,
+          "end": 7.41
+        },
+        {
+          "word": "whenever",
+          "start": 7.41,
+          "end": 7.73
+        },
+        {
+          "word": "the",
+          "start": 7.73,
+          "end": 7.97
+        },
+        {
+          "word": "wheel",
+          "start": 7.97,
+          "end": 8.15
+        },
+        {
+          "word": "does.",
+          "start": 8.15,
+          "end": 8.51
+        },
+        {
+          "word": "No",
+          "start": 9.01,
+          "end": 9.15
+        },
+        {
+          "word": "coasting.",
+          "start": 9.15,
+          "end": 9.67
+        },
+        {
+          "word": "To",
+          "start": 10.05,
+          "end": 10.17
+        },
+        {
+          "word": "coast,",
+          "start": 10.17,
+          "end": 10.47
+        },
+        {
+          "word": "we",
+          "start": 10.63,
+          "end": 10.71
+        },
+        {
+          "word": "need",
+          "start": 10.71,
+          "end": 10.83
+        },
+        {
+          "word": "a",
+          "start": 10.83,
+          "end": 10.97
+        },
+        {
+          "word": "one-way",
+          "start": 10.97,
+          "end": 11.39
+        },
+        {
+          "word": "link.",
+          "start": 11.39,
+          "end": 11.67
+        }
+      ]
+    },
+    "ratchet": {
+      "file": "paced/ratchet.wav",
+      "duration_s": 7.14,
+      "speech_s": 6.64,
+      "pause_after_ms": 500,
+      "source_duration_s": 6.32,
+      "inserts": [
+        {
+          "t": 2.07,
+          "add_s": 0.19
+        },
+        {
+          "t": 3.09,
+          "add_s": 0.13
+        }
+      ],
+      "words": [
+        {
+          "word": "Here's",
+          "start": 0.0,
+          "end": 0.44
+        },
+        {
+          "word": "one",
+          "start": 0.44,
+          "end": 0.74
+        },
+        {
+          "word": "common",
+          "start": 0.74,
+          "end": 1.2
+        },
+        {
+          "word": "design,",
+          "start": 1.2,
+          "end": 1.8
+        },
+        {
+          "word": "step",
+          "start": 2.55,
+          "end": 2.67
+        },
+        {
+          "word": "one,",
+          "start": 2.67,
+          "end": 3.11
+        },
+        {
+          "word": "inside",
+          "start": 3.56,
+          "end": 3.94
+        },
+        {
+          "word": "the",
+          "start": 3.94,
+          "end": 4.2
+        },
+        {
+          "word": "hub",
+          "start": 4.2,
+          "end": 4.36
+        },
+        {
+          "word": "shell,",
+          "start": 4.36,
+          "end": 4.72
+        },
+        {
+          "word": "a",
+          "start": 5.04,
+          "end": 5.08
+        },
+        {
+          "word": "ring",
+          "start": 5.08,
+          "end": 5.36
+        },
+        {
+          "word": "of",
+          "start": 5.36,
+          "end": 5.6
+        },
+        {
+          "word": "slanted",
+          "start": 5.6,
+          "end": 6.12
+        },
+        {
+          "word": "teeth.",
+          "start": 6.12,
+          "end": 6.44
+        }
+      ]
+    },
+    "pawls": {
+      "file": "paced/pawls.wav",
+      "duration_s": 7.09,
+      "speech_s": 6.59,
+      "pause_after_ms": 500,
+      "source_duration_s": 6.52,
+      "inserts": [
+        {
+          "t": 0.88,
+          "add_s": 0.07
+        }
+      ],
+      "words": [
+        {
+          "word": "Step",
+          "start": 0.0,
+          "end": 0.32
+        },
+        {
+          "word": "2.",
+          "start": 0.32,
+          "end": 0.7
+        },
+        {
+          "word": "On",
+          "start": 1.07,
+          "end": 1.23
+        },
+        {
+          "word": "the",
+          "start": 1.23,
+          "end": 1.35
+        },
+        {
+          "word": "part",
+          "start": 1.35,
+          "end": 1.51
+        },
+        {
+          "word": "the",
+          "start": 1.51,
+          "end": 1.71
+        },
+        {
+          "word": "cassette",
+          "start": 1.71,
+          "end": 2.01
+        },
+        {
+          "word": "sits",
+          "start": 2.01,
+          "end": 2.33
+        },
+        {
+          "word": "on",
+          "start": 2.33,
+          "end": 2.61
+        },
+        {
+          "word": "little",
+          "start": 2.61,
+          "end": 2.81
+        },
+        {
+          "word": "hinged",
+          "start": 2.81,
+          "end": 3.25
+        },
+        {
+          "word": "hooks",
+          "start": 3.25,
+          "end": 3.59
+        },
+        {
+          "word": "called",
+          "start": 3.59,
+          "end": 3.91
+        },
+        {
+          "word": "pawls,",
+          "start": 3.91,
+          "end": 4.53
+        },
+        {
+          "word": "each",
+          "start": 4.83,
+          "end": 4.93
+        },
+        {
+          "word": "pushed",
+          "start": 4.93,
+          "end": 5.21
+        },
+        {
+          "word": "up",
+          "start": 5.21,
+          "end": 5.45
+        },
+        {
+          "word": "by",
+          "start": 5.45,
+          "end": 5.63
+        },
+        {
+          "word": "a",
+          "start": 5.63,
+          "end": 5.79
+        },
+        {
+          "word": "tiny",
+          "start": 5.79,
+          "end": 5.99
+        },
+        {
+          "word": "spring.",
+          "start": 5.99,
+          "end": 6.41
+        }
+      ]
+    },
+    "drive": {
+      "file": "paced/drive.wav",
+      "duration_s": 5.79,
+      "speech_s": 5.29,
+      "pause_after_ms": 500,
+      "source_duration_s": 5.24,
+      "inserts": [
+        {
+          "t": 3.07,
+          "add_s": 0.05
+        }
+      ],
+      "words": [
+        {
+          "word": "Pedal,",
+          "start": 0.0,
+          "end": 0.5
+        },
+        {
+          "word": "And",
+          "start": 1.02,
+          "end": 1.22
+        },
+        {
+          "word": "the",
+          "start": 1.22,
+          "end": 1.34
+        },
+        {
+          "word": "pawls",
+          "start": 1.34,
+          "end": 1.76
+        },
+        {
+          "word": "dig",
+          "start": 1.76,
+          "end": 2.06
+        },
+        {
+          "word": "into",
+          "start": 2.06,
+          "end": 2.34
+        },
+        {
+          "word": "the",
+          "start": 2.34,
+          "end": 2.52
+        },
+        {
+          "word": "teeth.",
+          "start": 2.52,
+          "end": 2.82
+        },
+        {
+          "word": "The",
+          "start": 3.29,
+          "end": 3.39
+        },
+        {
+          "word": "whole",
+          "start": 3.39,
+          "end": 3.65
+        },
+        {
+          "word": "wheel",
+          "start": 3.65,
+          "end": 3.91
+        },
+        {
+          "word": "gets",
+          "start": 3.91,
+          "end": 4.17
+        },
+        {
+          "word": "dragged",
+          "start": 4.17,
+          "end": 4.65
+        },
+        {
+          "word": "along.",
+          "start": 4.65,
+          "end": 4.99
+        }
+      ]
+    },
+    "coast": {
+      "file": "paced/coast.wav",
+      "duration_s": 8.0,
+      "speech_s": 7.3,
+      "pause_after_ms": 700,
+      "source_duration_s": 6.8,
+      "inserts": [
+        {
+          "t": 1.2,
+          "add_s": 0.15
+        },
+        {
+          "t": 6.445,
+          "add_s": 0.35
+        }
+      ],
+      "words": [
+        {
+          "word": "Now",
+          "start": 0.0,
+          "end": 0.16
+        },
+        {
+          "word": "stop",
+          "start": 0.16,
+          "end": 0.52
+        },
+        {
+          "word": "pedaling,",
+          "start": 0.52,
+          "end": 1.02
+        },
+        {
+          "word": "the",
+          "start": 1.49,
+          "end": 1.53
+        },
+        {
+          "word": "wheel",
+          "start": 1.53,
+          "end": 1.65
+        },
+        {
+          "word": "keeps",
+          "start": 1.65,
+          "end": 1.99
+        },
+        {
+          "word": "rolling,",
+          "start": 1.99,
+          "end": 2.45
+        },
+        {
+          "word": "the",
+          "start": 2.73,
+          "end": 2.81
+        },
+        {
+          "word": "teeth",
+          "start": 2.81,
+          "end": 2.97
+        },
+        {
+          "word": "slide",
+          "start": 2.97,
+          "end": 3.31
+        },
+        {
+          "word": "over",
+          "start": 3.31,
+          "end": 3.55
+        },
+        {
+          "word": "the",
+          "start": 3.55,
+          "end": 3.71
+        },
+        {
+          "word": "pawls,",
+          "start": 3.71,
+          "end": 4.09
+        },
+        {
+          "word": "push",
+          "start": 4.19,
+          "end": 4.27
+        },
+        {
+          "word": "them",
+          "start": 4.27,
+          "end": 4.51
+        },
+        {
+          "word": "down",
+          "start": 4.51,
+          "end": 4.81
+        },
+        {
+          "word": "and",
+          "start": 4.81,
+          "end": 5.11
+        },
+        {
+          "word": "the",
+          "start": 5.11,
+          "end": 5.21
+        },
+        {
+          "word": "springs",
+          "start": 5.21,
+          "end": 5.45
+        },
+        {
+          "word": "snap",
+          "start": 5.45,
+          "end": 5.83
+        },
+        {
+          "word": "them",
+          "start": 5.83,
+          "end": 6.07
+        },
+        {
+          "word": "back",
+          "start": 6.07,
+          "end": 6.29
+        },
+        {
+          "word": "up,",
+          "start": 6.29,
+          "end": 6.55
+        },
+        {
+          "word": "click.",
+          "start": 7.08,
+          "end": 7.18
+        }
+      ]
+    },
+    "backpedal": {
+      "file": "paced/backpedal.wav",
+      "duration_s": 5.73,
+      "speech_s": 5.23,
+      "pause_after_ms": 500,
+      "source_duration_s": 4.96,
+      "inserts": [
+        {
+          "t": 1.025,
+          "add_s": 0.04
+        },
+        {
+          "t": 1.88,
+          "add_s": 0.23
+        }
+      ],
+      "words": [
+        {
+          "word": "Pedal",
+          "start": 0.0,
+          "end": 0.26
+        },
+        {
+          "word": "backwards?",
+          "start": 0.26,
+          "end": 0.66
+        },
+        {
+          "word": "Same",
+          "start": 1.22,
+          "end": 1.46
+        },
+        {
+          "word": "thing,",
+          "start": 1.46,
+          "end": 1.76
+        },
+        {
+          "word": "the",
+          "start": 2.21,
+          "end": 2.31
+        },
+        {
+          "word": "pawls",
+          "start": 2.31,
+          "end": 2.63
+        },
+        {
+          "word": "just",
+          "start": 2.63,
+          "end": 2.77
+        },
+        {
+          "word": "slide",
+          "start": 2.77,
+          "end": 3.09
+        },
+        {
+          "word": "over",
+          "start": 3.09,
+          "end": 3.31
+        },
+        {
+          "word": "the",
+          "start": 3.31,
+          "end": 3.47
+        },
+        {
+          "word": "teeth,",
+          "start": 3.47,
+          "end": 3.73
+        },
+        {
+          "word": "so",
+          "start": 3.93,
+          "end": 4.05
+        },
+        {
+          "word": "nothing",
+          "start": 4.05,
+          "end": 4.31
+        },
+        {
+          "word": "drives",
+          "start": 4.31,
+          "end": 4.67
+        },
+        {
+          "word": "the",
+          "start": 4.67,
+          "end": 4.87
+        },
+        {
+          "word": "wheel.",
+          "start": 4.87,
+          "end": 5.07
+        }
+      ]
+    },
+    "buzz": {
+      "file": "paced/buzz.wav",
+      "duration_s": 9.69,
+      "speech_s": 9.19,
+      "pause_after_ms": 500,
+      "source_duration_s": 9.12,
+      "inserts": [
+        {
+          "t": 8.08,
+          "add_s": 0.07
+        }
+      ],
+      "words": [
+        {
+          "word": "Our",
+          "start": 0.0,
+          "end": 0.22
+        },
+        {
+          "word": "hub",
+          "start": 0.22,
+          "end": 0.48
+        },
+        {
+          "word": "has",
+          "start": 0.48,
+          "end": 0.74
+        },
+        {
+          "word": "24",
+          "start": 0.74,
+          "end": 1.28
+        },
+        {
+          "word": "teeth,",
+          "start": 1.28,
+          "end": 1.68
+        },
+        {
+          "word": "24",
+          "start": 2.12,
+          "end": 2.52
+        },
+        {
+          "word": "clicks",
+          "start": 2.52,
+          "end": 2.88
+        },
+        {
+          "word": "every",
+          "start": 2.88,
+          "end": 3.34
+        },
+        {
+          "word": "wheel",
+          "start": 3.34,
+          "end": 3.6
+        },
+        {
+          "word": "turn.",
+          "start": 3.6,
+          "end": 3.94
+        },
+        {
+          "word": "At",
+          "start": 4.34,
+          "end": 4.52
+        },
+        {
+          "word": "30",
+          "start": 4.52,
+          "end": 4.92
+        },
+        {
+          "word": "kilometers",
+          "start": 4.92,
+          "end": 5.24
+        },
+        {
+          "word": "an",
+          "start": 5.24,
+          "end": 5.6
+        },
+        {
+          "word": "hour,",
+          "start": 5.6,
+          "end": 5.84
+        },
+        {
+          "word": "that's",
+          "start": 6.14,
+          "end": 6.3
+        },
+        {
+          "word": "nearly",
+          "start": 6.3,
+          "end": 6.54
+        },
+        {
+          "word": "a",
+          "start": 6.54,
+          "end": 6.76
+        },
+        {
+          "word": "hundred",
+          "start": 6.76,
+          "end": 7.08
+        },
+        {
+          "word": "clicks",
+          "start": 7.08,
+          "end": 7.36
+        },
+        {
+          "word": "a",
+          "start": 7.36,
+          "end": 7.56
+        },
+        {
+          "word": "second.",
+          "start": 7.56,
+          "end": 7.84
+        },
+        {
+          "word": "That's",
+          "start": 8.27,
+          "end": 8.61
+        },
+        {
+          "word": "the",
+          "start": 8.61,
+          "end": 8.73
+        },
+        {
+          "word": "buzz.",
+          "start": 8.73,
+          "end": 8.97
+        }
+      ]
+    },
+    "loud": {
+      "file": "paced/loud.wav",
+      "duration_s": 10.61,
+      "speech_s": 10.11,
+      "pause_after_ms": 500,
+      "source_duration_s": 9.72,
+      "inserts": [
+        {
+          "t": 1.815,
+          "add_s": 0.18
+        },
+        {
+          "t": 4.905,
+          "add_s": 0.1
+        },
+        {
+          "t": 6.75,
+          "add_s": 0.11
+        }
+      ],
+      "words": [
+        {
+          "word": "So",
+          "start": 0.0,
+          "end": 0.2
+        },
+        {
+          "word": "why",
+          "start": 0.2,
+          "end": 0.44
+        },
+        {
+          "word": "are",
+          "start": 0.44,
+          "end": 0.62
+        },
+        {
+          "word": "some",
+          "start": 0.62,
+          "end": 0.8
+        },
+        {
+          "word": "hubs",
+          "start": 0.8,
+          "end": 1.08
+        },
+        {
+          "word": "so",
+          "start": 1.08,
+          "end": 1.28
+        },
+        {
+          "word": "loud?",
+          "start": 1.28,
+          "end": 1.62
+        },
+        {
+          "word": "More",
+          "start": 2.1,
+          "end": 2.3
+        },
+        {
+          "word": "teeth",
+          "start": 2.3,
+          "end": 2.56
+        },
+        {
+          "word": "mean",
+          "start": 2.56,
+          "end": 2.9
+        },
+        {
+          "word": "faster",
+          "start": 2.9,
+          "end": 3.32
+        },
+        {
+          "word": "clicks",
+          "start": 3.32,
+          "end": 3.66
+        },
+        {
+          "word": "that",
+          "start": 3.66,
+          "end": 3.88
+        },
+        {
+          "word": "blur",
+          "start": 3.88,
+          "end": 4.12
+        },
+        {
+          "word": "into",
+          "start": 4.12,
+          "end": 4.42
+        },
+        {
+          "word": "a",
+          "start": 4.42,
+          "end": 4.58
+        },
+        {
+          "word": "buzz,",
+          "start": 4.58,
+          "end": 4.82
+        },
+        {
+          "word": "less",
+          "start": 5.3,
+          "end": 5.52
+        },
+        {
+          "word": "grease",
+          "start": 5.52,
+          "end": 5.76
+        },
+        {
+          "word": "makes",
+          "start": 5.76,
+          "end": 6.02
+        },
+        {
+          "word": "it",
+          "start": 6.02,
+          "end": 6.18
+        },
+        {
+          "word": "louder",
+          "start": 6.18,
+          "end": 6.4
+        },
+        {
+          "word": "too,",
+          "start": 6.4,
+          "end": 6.84
+        },
+        {
+          "word": "and",
+          "start": 7.27,
+          "end": 7.39
+        },
+        {
+          "word": "many",
+          "start": 7.39,
+          "end": 7.65
+        },
+        {
+          "word": "high-end",
+          "start": 7.65,
+          "end": 8.07
+        },
+        {
+          "word": "hubs",
+          "start": 8.07,
+          "end": 8.33
+        },
+        {
+          "word": "are",
+          "start": 8.33,
+          "end": 8.49
+        },
+        {
+          "word": "known",
+          "start": 8.49,
+          "end": 8.67
+        },
+        {
+          "word": "for",
+          "start": 8.67,
+          "end": 8.89
+        },
+        {
+          "word": "a",
+          "start": 8.89,
+          "end": 9.05
+        },
+        {
+          "word": "loud,",
+          "start": 9.05,
+          "end": 9.27
+        },
+        {
+          "word": "crisp",
+          "start": 9.27,
+          "end": 9.57
+        },
+        {
+          "word": "buzz.",
+          "start": 9.57,
+          "end": 9.95
+        }
+      ]
+    },
+    "engagement": {
+      "file": "paced/engagement.wav",
+      "duration_s": 7.86,
+      "speech_s": 7.36,
+      "pause_after_ms": 500,
+      "source_duration_s": 7.36,
+      "inserts": [],
+      "words": [
+        {
+          "word": "And",
+          "start": 0.0,
+          "end": 0.14
+        },
+        {
+          "word": "when",
+          "start": 0.14,
+          "end": 0.3
+        },
+        {
+          "word": "you",
+          "start": 0.3,
+          "end": 0.46
+        },
+        {
+          "word": "pedal",
+          "start": 0.46,
+          "end": 0.7
+        },
+        {
+          "word": "again,",
+          "start": 0.7,
+          "end": 1.12
+        },
+        {
+          "word": "in",
+          "start": 1.48,
+          "end": 1.6
+        },
+        {
+          "word": "our",
+          "start": 1.6,
+          "end": 1.76
+        },
+        {
+          "word": "hub",
+          "start": 1.76,
+          "end": 1.98
+        },
+        {
+          "word": "the",
+          "start": 1.98,
+          "end": 2.2
+        },
+        {
+          "word": "cassette",
+          "start": 2.2,
+          "end": 2.48
+        },
+        {
+          "word": "turns",
+          "start": 2.48,
+          "end": 2.82
+        },
+        {
+          "word": "at",
+          "start": 2.82,
+          "end": 2.98
+        },
+        {
+          "word": "most",
+          "start": 2.98,
+          "end": 3.18
+        },
+        {
+          "word": "15",
+          "start": 3.18,
+          "end": 3.66
+        },
+        {
+          "word": "degrees",
+          "start": 3.66,
+          "end": 4.02
+        },
+        {
+          "word": "before",
+          "start": 4.02,
+          "end": 4.48
+        },
+        {
+          "word": "the",
+          "start": 4.48,
+          "end": 4.66
+        },
+        {
+          "word": "pawls",
+          "start": 4.66,
+          "end": 5.04
+        },
+        {
+          "word": "catch.",
+          "start": 5.04,
+          "end": 5.28
+        },
+        {
+          "word": "More",
+          "start": 5.86,
+          "end": 5.98
+        },
+        {
+          "word": "teeth,",
+          "start": 5.98,
+          "end": 6.28
+        },
+        {
+          "word": "less",
+          "start": 6.6,
+          "end": 6.78
+        },
+        {
+          "word": "slack.",
+          "start": 6.78,
+          "end": 7.12
+        }
+      ]
+    },
+    "freewheel": {
+      "file": "paced/freewheel.wav",
+      "duration_s": 12.83,
+      "speech_s": 12.03,
+      "pause_after_ms": 800,
+      "source_duration_s": 11.64,
+      "inserts": [
+        {
+          "t": 4.065,
+          "add_s": 0.22
+        },
+        {
+          "t": 10.53,
+          "add_s": 0.17
+        }
+      ],
+      "words": [
+        {
+          "word": "Older",
+          "start": 0.0,
+          "end": 0.32
+        },
+        {
+          "word": "bikes",
+          "start": 0.32,
+          "end": 0.7
+        },
+        {
+          "word": "hid",
+          "start": 0.7,
+          "end": 1.06
+        },
+        {
+          "word": "this",
+          "start": 1.06,
+          "end": 1.3
+        },
+        {
+          "word": "ratchet",
+          "start": 1.3,
+          "end": 1.74
+        },
+        {
+          "word": "inside",
+          "start": 1.74,
+          "end": 2.02
+        },
+        {
+          "word": "the",
+          "start": 2.02,
+          "end": 2.2
+        },
+        {
+          "word": "cluster",
+          "start": 2.2,
+          "end": 2.48
+        },
+        {
+          "word": "of",
+          "start": 2.48,
+          "end": 2.72
+        },
+        {
+          "word": "cogs",
+          "start": 2.72,
+          "end": 3.04
+        },
+        {
+          "word": "screwed",
+          "start": 3.04,
+          "end": 3.36
+        },
+        {
+          "word": "onto",
+          "start": 3.36,
+          "end": 3.62
+        },
+        {
+          "word": "the",
+          "start": 3.62,
+          "end": 3.78
+        },
+        {
+          "word": "hub,",
+          "start": 3.78,
+          "end": 3.96
+        },
+        {
+          "word": "that's",
+          "start": 4.42,
+          "end": 4.62
+        },
+        {
+          "word": "a",
+          "start": 4.62,
+          "end": 4.74
+        },
+        {
+          "word": "freewheel.",
+          "start": 4.74,
+          "end": 5.26
+        },
+        {
+          "word": "Since",
+          "start": 5.76,
+          "end": 5.92
+        },
+        {
+          "word": "the",
+          "start": 5.92,
+          "end": 6.08
+        },
+        {
+          "word": "1980s,",
+          "start": 6.08,
+          "end": 6.84
+        },
+        {
+          "word": "most",
+          "start": 7.0,
+          "end": 7.16
+        },
+        {
+          "word": "road",
+          "start": 7.16,
+          "end": 7.42
+        },
+        {
+          "word": "bikes",
+          "start": 7.42,
+          "end": 7.68
+        },
+        {
+          "word": "moved",
+          "start": 7.68,
+          "end": 8.02
+        },
+        {
+          "word": "it",
+          "start": 8.02,
+          "end": 8.18
+        },
+        {
+          "word": "into",
+          "start": 8.18,
+          "end": 8.34
+        },
+        {
+          "word": "the",
+          "start": 8.34,
+          "end": 8.52
+        },
+        {
+          "word": "hub,",
+          "start": 8.52,
+          "end": 8.72
+        },
+        {
+          "word": "so",
+          "start": 8.88,
+          "end": 9.12
+        },
+        {
+          "word": "the",
+          "start": 9.12,
+          "end": 9.28
+        },
+        {
+          "word": "cassette",
+          "start": 9.28,
+          "end": 9.58
+        },
+        {
+          "word": "just",
+          "start": 9.58,
+          "end": 9.84
+        },
+        {
+          "word": "slides",
+          "start": 9.84,
+          "end": 10.24
+        },
+        {
+          "word": "on,",
+          "start": 10.24,
+          "end": 10.6
+        },
+        {
+          "word": "that's",
+          "start": 11.01,
+          "end": 11.31
+        },
+        {
+          "word": "a",
+          "start": 11.31,
+          "end": 11.41
+        },
+        {
+          "word": "freehub.",
+          "start": 11.41,
+          "end": 11.89
+        }
+      ]
+    },
+    "payoff": {
+      "file": "paced/payoff.wav",
+      "duration_s": 3.33,
+      "speech_s": 2.63,
+      "pause_after_ms": 700,
+      "source_duration_s": 2.56,
+      "inserts": [
+        {
+          "t": 1.24,
+          "add_s": 0.07
+        }
+      ],
+      "words": [
+        {
+          "word": "Congratulations!",
+          "start": 0.0,
+          "end": 0.68
+        },
+        {
+          "word": "You",
+          "start": 1.41,
+          "end": 1.61
+        },
+        {
+          "word": "built",
+          "start": 1.61,
+          "end": 1.77
+        },
+        {
+          "word": "a",
+          "start": 1.77,
+          "end": 2.01
+        },
+        {
+          "word": "freehub.",
+          "start": 2.01,
+          "end": 2.47
+        }
+      ]
+    },
+    "recap": {
+      "file": "paced/recap.wav",
+      "duration_s": 7.53,
+      "speech_s": 7.03,
+      "pause_after_ms": 500,
+      "source_duration_s": 6.84,
+      "inserts": [
+        {
+          "t": 0.955,
+          "add_s": 0.04
+        },
+        {
+          "t": 5.57,
+          "add_s": 0.15
+        }
+      ],
+      "words": [
+        {
+          "word": "Quick",
+          "start": 0.0,
+          "end": 0.24
+        },
+        {
+          "word": "recap,",
+          "start": 0.24,
+          "end": 0.8
+        },
+        {
+          "word": "a",
+          "start": 1.16,
+          "end": 1.26
+        },
+        {
+          "word": "ring",
+          "start": 1.26,
+          "end": 1.42
+        },
+        {
+          "word": "of",
+          "start": 1.42,
+          "end": 1.58
+        },
+        {
+          "word": "teeth,",
+          "start": 1.58,
+          "end": 1.88
+        },
+        {
+          "word": "Pawls",
+          "start": 2.38,
+          "end": 2.44
+        },
+        {
+          "word": "that",
+          "start": 2.44,
+          "end": 2.64
+        },
+        {
+          "word": "catch",
+          "start": 2.64,
+          "end": 2.84
+        },
+        {
+          "word": "when",
+          "start": 2.84,
+          "end": 3.02
+        },
+        {
+          "word": "you",
+          "start": 3.02,
+          "end": 3.16
+        },
+        {
+          "word": "pedal",
+          "start": 3.16,
+          "end": 3.44
+        },
+        {
+          "word": "and",
+          "start": 3.44,
+          "end": 3.9
+        },
+        {
+          "word": "slide",
+          "start": 3.9,
+          "end": 4.3
+        },
+        {
+          "word": "clicking",
+          "start": 4.3,
+          "end": 4.62
+        },
+        {
+          "word": "when",
+          "start": 4.62,
+          "end": 4.88
+        },
+        {
+          "word": "you",
+          "start": 4.88,
+          "end": 5.0
+        },
+        {
+          "word": "coast.",
+          "start": 5.0,
+          "end": 5.38
+        },
+        {
+          "word": "That's",
+          "start": 5.89,
+          "end": 6.13
+        },
+        {
+          "word": "the",
+          "start": 6.13,
+          "end": 6.25
+        },
+        {
+          "word": "whole",
+          "start": 6.25,
+          "end": 6.47
+        },
+        {
+          "word": "trick!",
+          "start": 6.47,
+          "end": 6.77
+        }
+      ]
+    },
+    "teaser": {
+      "file": "paced/teaser.wav",
+      "duration_s": 6.43,
+      "speech_s": 6.43,
+      "pause_after_ms": 0,
+      "source_duration_s": 6.08,
+      "inserts": [
+        {
+          "t": 1.065,
+          "add_s": 0.22
+        },
+        {
+          "t": 2.125,
+          "add_s": 0.06
+        },
+        {
+          "t": 5.3,
+          "add_s": 0.07
+        }
+      ],
+      "words": [
+        {
+          "word": "Next",
+          "start": 0.0,
+          "end": 0.3
+        },
+        {
+          "word": "episode,",
+          "start": 0.3,
+          "end": 0.8
+        },
+        {
+          "word": "The",
+          "start": 1.4,
+          "end": 1.48
+        },
+        {
+          "word": "derailleur.",
+          "start": 1.48,
+          "end": 2.16
+        },
+        {
+          "word": "How",
+          "start": 2.56,
+          "end": 2.66
+        },
+        {
+          "word": "does",
+          "start": 2.66,
+          "end": 2.78
+        },
+        {
+          "word": "it",
+          "start": 2.78,
+          "end": 2.9
+        },
+        {
+          "word": "throw",
+          "start": 2.9,
+          "end": 3.08
+        },
+        {
+          "word": "your",
+          "start": 3.08,
+          "end": 3.24
+        },
+        {
+          "word": "chain",
+          "start": 3.24,
+          "end": 3.52
+        },
+        {
+          "word": "onto",
+          "start": 3.52,
+          "end": 3.74
+        },
+        {
+          "word": "another",
+          "start": 3.74,
+          "end": 4.1
+        },
+        {
+          "word": "cog",
+          "start": 4.1,
+          "end": 4.38
+        },
+        {
+          "word": "while",
+          "start": 4.38,
+          "end": 4.6
+        },
+        {
+          "word": "you're",
+          "start": 4.6,
+          "end": 4.82
+        },
+        {
+          "word": "still",
+          "start": 4.82,
+          "end": 4.96
+        },
+        {
+          "word": "pedaling?",
+          "start": 4.96,
+          "end": 5.32
+        },
+        {
+          "word": "See",
+          "start": 5.81,
+          "end": 5.99
+        },
+        {
+          "word": "you",
+          "start": 5.99,
+          "end": 6.09
+        },
+        {
+          "word": "there!",
+          "start": 6.09,
+          "end": 6.27
+        }
+      ]
+    }
+  },
+  "total_s": 122.26
+}

@@ -5,8 +5,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { bundle } from "@remotion/bundler";
-import { openBrowser, renderStill, selectComposition } from "@remotion/renderer";
+import { bundleProject, openStillBrowser, renderStills } from "./still-session";
 
 const root = path.resolve(import.meta.dirname, "..");
 const args = process.argv.slice(2);
@@ -22,12 +21,7 @@ if (args.includes("--prep")) {
   spawnSync("npx", ["tsx", "scripts/render-episode.ts", "--link-only"], { cwd: root, stdio: "inherit" });
   spawnSync("npx", ["tsx", "scripts/bible.ts"], { cwd: root, stdio: "ignore" });
 }
-const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
-const browser = await openBrowser("chrome", { chromiumOptions: { gl: "angle" }, browserExecutable: fs.existsSync("/opt/pw-browsers/chromium_headless_shell") ? "/opt/pw-browsers/chromium_headless_shell" : null });
-const composition = await selectComposition({ serveUrl, id, inputProps, puppeteerInstance: browser });
-for (const f of frames) {
-  const output = path.join(outDir, `${prefix}${String(f).padStart(5, "0")}.png`);
-  await renderStill({ composition, serveUrl, output, frame: f, scale, inputProps, puppeteerInstance: browser, imageFormat: "png", chromiumOptions: { gl: "angle" } });
-  console.log(output);
-}
+const serveUrl = await bundleProject(root);
+const browser = await openStillBrowser();
+await renderStills({ serveUrl, browser, id, frames, outDir, prefix, scale, inputProps });
 await browser.close({ silent: true });

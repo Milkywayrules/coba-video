@@ -11,7 +11,7 @@ State of the code: only road-bike exists. `shared/` is series-neutral (except tw
 to `public/narration/...`; the episode composition's `calculateMetadata` loads it (`shared/narration.tsx`) and `buildChoreo` turns timing into per-frame state.
 
 ## Root files
-- `package.json`: scripts `bible`, `fonts`, `studio`, `render`, `still`, `render:ep`, `link:narration`, `typecheck`. No test script exists.
+- `package.json`: scripts `bible`, `fonts`, `studio`, `render`, `still`, `render:ep`, `link:narration`, `typecheck`, `test` (Tier 0), `regress` (Tier 1).
 - `remotion.config.ts`: browser (preinstalled Chromium), GL = angle (CPU), h264, crf 18, png frames.
 - `tsconfig.json`: strict; includes `src shared scripts series/*/remotion`. `npx tsc --noEmit` is clean.
 - `brand.yaml`: repo-wide brand layer (handle, watermarks, closer stack, `end_hold_s`, closer sfx). Schema: `shared/brandSchema.ts`.
@@ -52,6 +52,7 @@ Barrel: `shared/index.ts` (everything is imported from `"../../../../shared"`).
 - `bible.ts` (`npm run bible`): yaml -> committed JSON, validates bible/brand/episode. Called by render:ep, studio, render, storyboard `--prep`.
 - `render-episode.ts` (`npm run render:ep`, `link:narration`): pace -> link narration -> bible -> `remotion render|still`; flags `--id --series --episode --lang --still --out --rough-cut --beats --no-pace`, rest passes to remotion. Defaults are Ep01.
 - `beat-timing.ts`: beat frame ranges exactly like the composition (used by `--beats`, `choreo-report.ts`).
+- **Regression gate** (`npm test` = `choreo-golden.ts --all`: numeric golden `tests/golden/<series>/<ep>.json` from committed `episodes/<ep>/fixtures/paced_manifest.json`; `npm run regress` = `regress-stills.ts --all`: ~40 stills vs baseline from `tests/regress-base.txt`, diff by `image-diff.py`; shared loaders `episode-context.ts`, `still-session.ts`; see `.claude/skills/qa/SKILL.md`).
 - `choreo-report.ts` (`--ep=road-bike/ep02`): no-render check of camera limits, card/callout read time, callout anchors/overlap; exit 1 on problems.
 - `storyboard.ts` (`--frames --out --id --scale --props --prep`): stills of one composition. `review-storyboard.ts jobs.json`: stills with per-job props.
 - `model-sheet.ts` + `model-sheet-compose.py`: per-part sheets (GROUPS table is road-bike specific). `part-ids.ts` id-pass colors. `edge-contrast.py` edge contrast from still + id pass.
