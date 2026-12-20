@@ -217,7 +217,7 @@ sfx:                         # sparse, low, under the voice; SELF-GENERATED only
     file: public/sfx/freehub_crisp_{1..6}.wav   # ep02 (all hub sounds): crisp high-end freehub tick, 6 variants cycled (Ep02.tsx `crispTick`), loudness-matched at -25.5 LUFS; cold open ~-18 LUFS, under the voice `HOOK_CLICK_VOL.voice`. Replaced freehub_tick_close (human, 2026-12-19: "crisp" won)
     license: self-generated (ours, commercial use ok)
   chain_clunk:
-    file: public/sfx/chain_clunk.wav   # ep03 beat break: the chain seating on the bigger cog, one soft clunk (TO MAKE in scripts/make-sfx.py at level 2b)
+    file: public/sfx/chain_clunk.wav   # ep03 hub sound (human, 2026-12-20): one soft clunk per real shift = cold open 1, beat break 1 (slow), index beat 3 (one per click), payoff shifts quieter, under the voice. TO MAKE in scripts/make-sfx.py at level 2b
     license: self-generated (ours, commercial use ok)
   buzz_crisp_loop:
     file: public/sfx/buzz_crisp_loop.wav   # ep02 buzz / loud: the crisp tick at 96 clicks/s, seamless 1.25 s loop (Ep02.tsx `buzzVolume`). Replaced buzz_loop (one hub sound per episode)
