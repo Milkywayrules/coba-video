@@ -27,4 +27,4 @@ The required status check name is **`ci`**. Do not rename the job without updati
 
 ## Hard protection
 
-GitHub branch protection applies when the org plan allows and OpenTofu `enable_hard_protection=true` is applied. Until then, hooks + culture enforce the same floor.
+Active since 2026-12-20: the repository ruleset **protect main** (Settings → Rules → Rulesets) requires a PR (0 approvals, since the owner's account opens the PRs and cannot approve its own), the `ci` check, and blocks force pushes and deletion, with no bypass. Merge commit and squash are allowed, rebase is off; merged branches are deleted automatically.
