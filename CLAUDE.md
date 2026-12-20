@@ -71,8 +71,9 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
 
 - Never commit or push to `main`. Hooks (lefthook, installed by `npm install`) block a direct push; break-glass
   `VERASIC_GOVERNANCE_BYPASS=1` only with the human's OK. On GitHub, the ruleset "protect main" (set by the human,
-  2026-12-20) enforces it server-side: PR required (0 approvals: the PRs are opened with the human's own account, which
-  cannot approve itself), required check `ci`, no force push, no deletion, no bypass; merge methods merge commit and
+  2026-12-20) enforces it server-side: PR required (0 approvals: Claude opens the PRs, but through the human's
+  GitHub login, so GitHub sees the human as author and blocks their Approve button; the human's approval is given in
+  chat and recorded as an approval commit, and only the human merges an episode PR), required check `ci`, no force push, no deletion, no bypass; merge methods merge commit and
   squash (rebase off); merged branches are deleted automatically. The `ci` check (typecheck, Python syntax, `npm test`)
   must pass before any merge.
 - **One episode = one branch = one PR** (`feat/ep03-the-shift`), opened as a draft when the episode's work starts.
