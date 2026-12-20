@@ -142,7 +142,7 @@ approvals are commits on it. Small fixes, docs and tooling get their own short P
 ```mermaid
 flowchart TD
     subgraph EPISODE ["An episode: one branch, one draft PR"]
-        eb["branch feat/ep03-the-shift<br/>+ draft PR into main"] --> ework[Claude works a review level]
+        eb["branch feat/NNN-NN-slug<br/>+ draft PR into main"] --> ework[Claude works a review level]
         ework --> ecommit["commits<br/>(hook checks every message)"]
         ecommit --> eci{"ci on every push:<br/>typecheck, Python syntax,<br/>npm test"}
         eci -- red --> ework

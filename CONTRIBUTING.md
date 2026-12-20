@@ -4,7 +4,7 @@ Verasic repos use **feature branches + pull requests**. Do not push directly to 
 
 ## Workflow
 
-1. **An episode**: one branch from `main` (`feat/ep03-the-shift`) and one draft PR for the whole episode. Each review
+1. **An episode**: one branch from `main` (`feat/<NNN>-<NN>-<slug>`, e.g. `feat/001-04-gears`) and one draft PR for the whole episode. Each review
    round is a commit; each approval is a commit adding the episode's `status_log` line. Merged (merge commit) by the
    owner when the final cut is approved.
 2. **Anything else** (fix, docs, tooling): a short branch (`fix/...`, `docs/...`, `chore/...`) and a small PR,
