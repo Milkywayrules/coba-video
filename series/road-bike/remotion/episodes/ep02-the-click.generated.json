@@ -85,6 +85,11 @@
       "status": "ready_to_publish",
       "date": "2026-12-20",
       "note": "final v001 (1080x1920, 128.3 s, -14.2 LUFS, -1.5 dBTP) + covers approved (human: \"its fucking great! it shows the actual part we talk about\"); YT frame 0:42.0, TikTok/Reels cover_v001.png"
+    },
+    {
+      "status": "ready_to_publish",
+      "date": "2026-12-20",
+      "note": "draft release 001-road-bike-ep02-v1: final_v001.mp4, narration_v001.zip, cover_v001.png (sizes verified)"
     }
   ],
   "published": {},

@@ -1,0 +1,133 @@
+# Episode 03: The shift (how a rear derailleur moves the chain while you pedal)
+# `say` = exact TTS text (numbers spelled out). Cards use digits.
+# Reference bike: bible/canon.md (2 x 11, cassette 11-30, Ep01: "spring-loaded arm with two pulleys; cable pull moves the chain one cog").
+# Ep02's teaser promised this episode: "How does it throw your chain onto another cog, while you're still pedaling?"
+id: ep03
+title:
+  en: How Your Derailleur Shifts Gears
+thing: { en: a rear derailleur }
+status: scripting  # production status, see docs/SYSTEM.md "Episode status"
+status_log:
+  - { status: scripting, date: 2026-12-20, note: "draft r1 by /new-episode (research brief docs/research/road-bike-roadmap as the starting source list)" }
+  - { status: scripting, date: 2026-12-20, note: "r2: fact-check applied (0 false, 4 rewordings), sources S1-S6" }
+published: {}
+closer_cta: "FOLLOW FOR EPISODE 4"
+research:
+  status: required
+  reason: derailleur mechanics (parallelogram, spring-loaded cage, indexing, limit screws, shifting under a moving chain) are not common knowledge
+  sources:   # fact-check r2, 2026-12-20; key quotes re-verified by curl + exact phrase
+    - { id: S1, tier: T1, url: "https://www.sheldonbrown.com/derailer-adjustment.html", supports: "shaped teeth snag and lift the chain; cage takes up slack going to smaller cogs; limit screws (spokes / wedged at the dropout); indexing detents in the shifter; pull = bigger cogs" }
+    - { id: S2, tier: T0, url: "https://www.parktool.com/en-us/blog/repair-help/rear-derailleur-adjustment", supports: "spring pulls outward, cable pulls against it in small increments; one click = one gear; limit screw keeps the chain out of the spokes" }
+    - { id: S3, tier: T2, url: "https://en.wikipedia.org/wiki/Derailleur_gears", supports: "chain must move to shift; guide and tension pulleys, spring-loaded cage; parallelogram keeps a nearly constant distance; high-normal on all Shimano road, SRAM, Campagnolo" }
+    - { id: S4, tier: T1, url: "https://www.sheldonbrown.com/gear-theory.html", supports: "duplicate / near-duplicate gears (teaser)" }
+    - { id: S5, tier: T2, url: "https://www.bikeradar.com/advice/workshop/bike-cassettes/", supports: "shaped teeth and ramps on the sprockets" }
+    - { id: S6, tier: T1, url: "https://www.sheldonbrown.com/gloss_p.html", supports: "parallelogram moves the cage sideways while staying parallel" }
+  notes: |
+    0 false claims; 4 rewordings applied (guide moves up OR down, slack appears when shifting to a smaller cog, "one fixed step" not "same length", the two limit screws named per end).
+    Teaser math (canon 50/34 x 11-30): no exact duplicates, 7 pairs within 5%; closest 34x13 = 2.615 vs 50x19 = 2.632 (0.6%). Never put a count on screen.
+    Rapid-rise (low-normal) derailleurs pull the other way; rare and not on the reference bike. Guide-beat ghost replay must not show a completed shift.
+
+beats:
+  - id: hook
+    say:
+      en: "Watch the chain. Still pedaling... and it jumps to a bigger cog. How?"
+    mood: explain
+    pause_before_ms: 1000      # COLD OPEN like Ep02: 1 s of the real thing with no voice (cranks turning, the chain climbing one cog)
+    visual: "Cold open, close-up of the cassette from behind the wheel: the cranks keep turning, the derailleur moves in, and the chain climbs from one cog to the next bigger one. Then the camera pulls out to the whole bike on the road slab."
+    camera: "close-up of the cassette and derailleur, pull-out to the wide three-quarter on \"How?\""
+
+  - id: hook-title
+    say:
+      en: "Let's build the part that throws it!"
+    mood: hype
+    pause_after_ms: 500
+    visual: "Title card slams in; everything except the cassette and chain turns Ghost."
+    cards: [{ type: title, text: { en: "THE SHIFT | BUILD IT FROM ZERO" } }]
+    camera: "push in towards the cassette"
+
+  - id: cogs
+    say:
+      en: "Eleven cogs on the back wheel. The chain sits on one of them. To change gear, something has to push it sideways."
+    visual: "Only the cassette, the chain and the rear wheel are solid. The chain wraps one cog; a sideways arrow shows where it must go."
+    parts_added: [cassette, chain]
+    cards: [{ type: stat, text: { en: "11 COGS | 11 TO 30 TEETH" } }]
+    camera: "rear three-quarter, cassette centred"
+
+  - id: guide
+    say:
+      en: "So add a guide: a small wheel that nudges the chain towards the next cog. Here's the trick. The chain only climbs while it's moving. Specially shaped teeth catch it and lift it up. That's why you shift while pedaling."
+    pause_after_ms: 700
+    visual: "A single guide pulley drops in just under the cassette and slides sideways; the moving chain is pushed off line, shaped teeth on the next cog catch it and it climbs over a few links. A ghosted replay with the cranks still: the pulley moves, the chain stays put."
+    parts_added: [guide_pulley]
+    callouts: [{ part: guide_pulley, text: { en: GUIDE } }]
+    cards: [{ type: stat, text: { en: "CHAIN MUST MOVE | NO PEDALING, NO SHIFT" } }]
+    camera: "close on the cog and the pulley, then a slow orbit to see the chain climb"
+
+  - id: parallelogram
+    say:
+      en: "But the cogs aren't the same size. Thirty teeth is a lot bigger than eleven. So the guide hangs from a slanted parallelogram. As it moves sideways, it also moves up or down, so it stays close to every cog."
+    pause_after_ms: 700
+    visual: "The guide sweeps from the 11 to the 30; a straight sideways path leaves a big gap on the big cog. The parallelogram (four pivots) drops in, slanted; the guide now follows the cog edges."
+    parts_added: [rd_parallelogram, rd_knuckles]
+    callouts: [{ part: rd_parallelogram, text: { en: PARALLELOGRAM } }]
+    camera: "from behind, level with the cassette, so the slant reads"
+
+  - id: slack
+    say:
+      en: "But a small cog needs less chain than a big one. Shift down, and where does the extra chain go? So add a second wheel on a spring-loaded arm. It swings back and forth to take up the slack, and keeps the chain tight."
+    pause_after_ms: 700
+    visual: "The chain moves from big to small cog and a loop of slack sags. The cage with the tension pulley drops in; its spring winds and the cage swings back, pulling the slack in. Big cog = cage forward, small cog = cage back."
+    parts_added: [rd_cage, tension_pulley, rd_springs]
+    callouts: [{ part: tension_pulley, text: { en: TENSION } }]
+    cards: [{ type: stat, text: { en: "2 PULLEYS | GUIDE + TENSION" } }]
+    camera: "side view of the drive side, the full chain loop in frame"
+
+  - id: cable
+    say:
+      en: "Who moves it? A cable from your shifter. Pull the cable, and the chain climbs to bigger cogs. Let it go, and a spring pulls it back to smaller ones."
+    visual: "The shift cable runs from the right lever along the frame to the derailleur. Pull = the parallelogram swings in; release = the spring swings it out. Arrows show pull vs spring."
+    parts_added: [cable_shift, shifter_right]
+    cards: [{ type: stat, text: { en: "CABLE PULLS IN | SPRING PULLS OUT" } }]
+    camera: "follow the cable from the lever down to the derailleur"
+
+  - id: index
+    say:
+      en: "And every click of the shifter pulls the cable one fixed step. One click, one cog."
+    reveal: true
+    visual: "The lever clicks three times; each click the cable pulls one fixed step and the guide lands exactly under the next cog."
+    cards: [{ type: stat, text: { en: "1 CLICK = 1 COG | SAME CABLE STEP EVERY TIME" } }]
+    camera: "split attention, lever top and derailleur bottom"
+
+  - id: limits
+    say:
+      en: "Two little screws stop it at both ends. Past the smallest cog, the chain would jam against the frame. Past the biggest, it would go into the spokes."
+    pause_after_ms: 700
+    visual: "The guide sweeps to each end and stops against a limit screw tip (each screw glows as the stop is hit). Ghosted \"no screw\" version shows the chain going past the 30 towards the spokes, then a red stop."
+    parts_added: [limit_screws]
+    callouts: [{ part: limit_screws, text: { en: LIMIT SCREWS } }]
+    cards: [{ type: alert, text: { en: "LIMIT SCREWS | STOP AT BOTH ENDS" } }]
+    camera: "close on the derailleur body"
+
+  - id: payoff
+    say:
+      en: "Congratulations! You built a rear derailleur."
+    mood: hype
+    reveal: true
+    visual: "Camera pulls back; the full bike pedals along and shifts up and down the cassette, every part solid."
+    cards: [{ type: title, text: { en: "CONGRATULATIONS! | YOU BUILT A REAR DERAILLEUR" } }]
+    camera: "pull back to the whole bike, slow orbit"
+
+  - id: recap
+    say:
+      en: "Quick recap. A guide wheel pushes the moving chain. A slanted parallelogram follows the cogs. A spring-loaded arm takes up the slack. And the cable moves it: one click, one cog."
+    visual: "Recap checklist, one item per phrase, the derailleur lifted in front of the bike and turning slowly."
+    cards: [{ type: recap, text: { en: "GUIDE PUSHES THE MOVING CHAIN | SLANTED PARALLELOGRAM | SPRING ARM TAKES UP SLACK | 1 CLICK = 1 COG" } }]
+    camera: "derailleur close-up, slow turn"
+
+  - id: teaser
+    say:
+      en: "Next episode: gears. Twenty-two combinations, but some of them are almost the same gear. Why? See you there."
+    mood: hype
+    visual: "Both chainrings and the cassette light up; two pairs of combinations with nearly the same ratio glow in the same colour."
+    cards: [{ type: stat, text: { en: "NEXT EPISODE | THE GEAR MATH" } }]
+    camera: "wide on the drivetrain"
