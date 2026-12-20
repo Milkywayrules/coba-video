@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# commit-msg for this repo: the verasic-git-commits-convention checks (type prefix, lowercase summary, no trailing
+# period, blank line before the body), WITHOUT its attribution stripping. In coba-video the human allows the
+# Co-Authored-By / Claude-Session trailers, so the upstream hook runs on a copy and the real message is left untouched.
+# Wired in lefthook.yml (commit-msg). Do not re-run wire-hooks.sh: it would point commit-msg back at the stripping hook.
+set -u
+msg="${1:?usage: commit-msg <message-file>}"
+root="$(git rev-parse --show-toplevel)"
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+cp "$msg" "$tmp"
+bash "$root/.agents/skills/verasic-git-commits-convention/hooks/commit-msg" "$tmp" 2> >(grep -v 'stripped attribution line' >&2)

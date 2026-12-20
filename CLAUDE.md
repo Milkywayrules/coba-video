@@ -67,6 +67,21 @@ that level's result (script, model sheet, storyboard, rough cut, final):
 
 Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g. "storyboard only, no full render").
 
+## Git and GitHub (verasic governance, human 2026-12-20)
+
+- Never commit or push to `main`. Work on a branch (`feat/ep03-...`, `fix/...`, `chore/...`, `docs/...`), push it, open a
+  PR; the `ci` check (typecheck, Python syntax, `npm test`) must pass. Merge after the human approves; for episode work,
+  one PR per review level, merged when the human approves that level. Hooks (lefthook, installed by `npm install`) block
+  a direct push to `main`; break-glass `VERASIC_GOVERNANCE_BYPASS=1` only with the human's OK.
+- Commit messages follow `.agents/skills/verasic-git-commits-convention` (the human's skill): `type: summary` or
+  `type(scope): summary`, lowercase, imperative, no trailing period, blank line, then a body that says why (`- ` lists
+  for several items). Exception for this repo only: the Co-Authored-By / Claude-Session trailers are allowed
+  (`scripts/hooks/commit-msg` checks the message without stripping them).
+- Release staging branches (`release-staging/<tag>`) are pushed directly, as before; they never touch `main`.
+- GitHub settings changes (protection, repo settings) go through `.agents/skills/verasic-github-governance` and need
+  the human's explicit OK.
+- While a subagent is editing the tree, commit exact paths only (never `git add <dir>`).
+
 ## Repo hygiene
 
 - Do not commit rendered video, audio or model weights: they go in `out/` or caches.
@@ -75,7 +90,7 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
 
 ## Versioning and deliverables
 
-- Code, bible and scripts: git, `main`. Rendered media never goes in git history.
+- Code, bible and scripts: git; `main` is the published truth. Rendered media never goes in git history.
 - Every series has a 3-digit number in the order it was started (road-bike = 001), set in its bible
   (`series.yaml: number`). Folder names stay as the slug (`series/road-bike/`).
 - Deliverables are versioned like a studio: `<NNN>_<series>_ep<NN>_<lang>_<kind>_v<NNN>.<ext>`, e.g.
