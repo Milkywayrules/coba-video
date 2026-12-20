@@ -148,6 +148,12 @@ const bKnuckleSilver = () =>
     tube(RD_CABLE_ENTRY, [RD_CABLE_ENTRY[0] - 2.6, RD_CABLE_ENTRY[1] - 0.8, RD_CABLE_ENTRY[2]], 4.2, 4.2, 12), // its knurled end cap
   ]);
 
+/** Where the two limit screws sit (mm, bike frame; the B-knuckle is fixed to the hanger, so this does not move with the shift): for callouts. */
+export const LIMIT_SCREWS_AT: V3 = (() => {
+  const m = mid3(along(LINK0.pins[0], 7.4), [HANGER[0], HANGER[1], HANGER_Z]);
+  return [m[0] - 7.6 - 1, m[1], m[2]];
+})();
+
 /** Limit screws (axis -x, side by side along z on the back of the neck): threaded shank + a round head each. */
 const limitScrews = () => {
   const [b1] = LINK0.pins;

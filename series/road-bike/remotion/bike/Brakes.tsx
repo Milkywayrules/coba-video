@@ -7,6 +7,7 @@ import { ToonMesh, useBible } from "../../../../shared";
 import { BikePart } from "./BikePart";
 import {
   BAR_CLAMP,
+  BB,
   FRONT_AXLE,
   HEAD_T_BOTTOM,
   HEAD_T_TOP,
@@ -18,6 +19,7 @@ import {
 } from "./dims";
 import { FORK_CROWN_T, SEAT_BRIDGE, TOP_TUBE_HEAD, TOP_TUBE_SEAT } from "./Frameset";
 import { hoodCableExit } from "./Cockpit";
+import { RD_CABLE_ENTRY } from "./RearDerailleur";
 import { ball, box, merge, roundBox, sweep, tube, type V3 } from "./geom";
 import { useGeometry } from "./hooks";
 
@@ -132,12 +134,38 @@ const shiftCable = (s: 1 | -1): V3[] => {
 const brakeCablesGeometry = () => merge([brakeCableRear(), brakeCableFront()].map((pts) => sweep(pts, CABLE_R, { radial: 6, samples: 60, caps: true })));
 const shiftCablesGeometry = () => merge([shiftCable(1), shiftCable(-1)].map((pts) => sweep(pts, CABLE_R, { radial: 6, samples: 60, caps: true })));
 
+/**
+ * Ep03 (`rdDetail`): the right shifter's cable goes on from the down tube, round the underside of the bottom bracket and along the drive-side chain stay to the
+ * barrel adjuster of the detailed rear derailleur (RD_CABLE_ENTRY). Only the right cable is drawn: Ep03 has no left shifter and no front derailleur story.
+ */
+const shiftCableToRd = (): V3[] => {
+  const base = shiftCable(1);
+  const last = base[base.length - 1];
+  const entry = RD_CABLE_ENTRY;
+  return [
+    ...base,
+    [last[0] - 12, last[1] - 30, 24],
+    [last[0] - 42, last[1] - 90, 28],
+    [BB[0] + 6, BB[1] - 30, 31],
+    [BB[0] - 60, BB[1] - 20, 38],
+    [REAR_AXLE[0] * 0.5, REAR_AXLE[1] - 82, 46],
+    [REAR_AXLE[0] * 0.8, REAR_AXLE[1] - 56, 54],
+    [REAR_AXLE[0] + 6, REAR_AXLE[1] - 50, 62],
+    [entry[0] + 34, entry[1] + 20, entry[2] + 3],
+    [entry[0] + 8, entry[1] + 4, entry[2]],
+    [entry[0] + 2, entry[1], entry[2]],
+  ];
+};
+const shiftCableRdGeometry = () => sweep(shiftCableToRd(), CABLE_R, { radial: 6, samples: 120, caps: true });
+
 export interface BrakesProps {
   /** 0 = open, 1 = pads clamped on the rim. Default: resting (a hair open). */
   squeeze?: number;
+  /** Ep03: the shift cable is the right shifter's cable only and runs to the detailed rear derailleur (see `shiftCableToRd`). Default false: Ep01/Ep02 unchanged. */
+  rdDetail?: boolean;
 }
 
-export const Brakes: React.FC<BrakesProps> = ({ squeeze }) => {
+export const Brakes: React.FC<BrakesProps> = ({ squeeze, rdDetail = false }) => {
   const { materials } = useBible();
   const bodyF = useGeometry(caliperBody(FRONT_CALIPER));
   const bodyR = useGeometry(caliperBody(REAR_CALIPER));
@@ -145,7 +173,7 @@ export const Brakes: React.FC<BrakesProps> = ({ squeeze }) => {
   const armR = [useGeometry(caliperArm(REAR_CALIPER, 1)), useGeometry(caliperArm(REAR_CALIPER, -1))];
   const pad = [useGeometry(caliperPad(1)), useGeometry(caliperPad(-1))];
   const brakeCables = useGeometry(brakeCablesGeometry);
-  const shiftCables = useGeometry(shiftCablesGeometry);
+  const shiftCables = useGeometry(rdDetail ? shiftCableRdGeometry : shiftCablesGeometry, [rdDetail]);
   const gap = squeeze === undefined ? REST_GAP : OPEN_GAP * (1 - squeeze);
   const place = (c: CaliperSpec): { position: [number, number, number]; rotation: [number, number, number] } => ({
     position: [c.axle[0] * MM, c.axle[1] * MM, 0],

@@ -136,6 +136,10 @@ const shifterPin = (side: 1 | -1) => {
   return cylZ(cx + CORNER + 66, cy - 30, side * HOOD_Z - 7, side * HOOD_Z + 9.2, 2.6, 14);
 };
 
+/** Pin of the shift paddle (bike frame, mm) and its swing (rad) when pushed all the way: the click of Ep03's `index` beat. */
+const PADDLE_PIVOT: P2 = [BAR_CLAMP[0] + CORNER + 66, BAR_CLAMP[1] - 30];
+const PADDLE_PULL = 0.3;
+
 /** Where each brake cable leaves its lever (bike frame, mm): nose of the hood on the outer side. */
 export const hoodCableExit = (side: 1 | -1): V3 => [BAR_CLAMP[0] + CORNER + 28, BAR_CLAMP[1] + 38, side * (HOOD_Z - 10)];
 
@@ -222,9 +226,11 @@ export interface CockpitProps {
   lever?: number;
   /** Ep03: also draw the right shift paddle (`shifter_right`). Default false: nothing extra is drawn (Ep01/Ep02 unchanged). */
   shifter?: boolean;
+  /** Ep03: 0..1 how far the shift paddle is pushed (about its pin, the same way the brake blade swings). Default 0 = at rest. */
+  shifterPull?: number;
 }
 
-export const Cockpit: React.FC<CockpitProps> = ({ lever = 0, shifter = false }) => {
+export const Cockpit: React.FC<CockpitProps> = ({ lever = 0, shifter = false, shifterPull = 0 }) => {
   const { materials } = useBible();
   const headset = useGeometry(headsetGeometry);
   const stem = useGeometry(stemGeometry);
@@ -256,7 +262,11 @@ export const Cockpit: React.FC<CockpitProps> = ({ lever = 0, shifter = false }) 
       </BikePart>
       {shifter ? (
         <BikePart id="shifter_right">
-          <ToonMesh geometry={paddle} color={materials.anodized_black} outline={0.014} />
+          <group position={[PADDLE_PIVOT[0] * MM, PADDLE_PIVOT[1] * MM, 0]} rotation={[0, 0, -shifterPull * PADDLE_PULL]}>
+            <group position={[-PADDLE_PIVOT[0] * MM, -PADDLE_PIVOT[1] * MM, 0]}>
+              <ToonMesh geometry={paddle} color={materials.anodized_black} outline={0.014} />
+            </group>
+          </group>
           <ToonMesh geometry={paddlePin} color={materials.polished_silver} metal={1} outline={0.01} highlightHull={false} />
         </BikePart>
       ) : null}

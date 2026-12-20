@@ -210,3 +210,21 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   a strong fresnel rim and reads grey (fix: `rimScale` / `rimStart` on that mesh).
 - A model-sheet tile of a tiny part (screws, 15 mm) is framed from inside the camera's 0.5-unit near plane and drawn half-clipped (black hull blobs): `ModelSheet`
   now pads boxes smaller than 22 mm; `frame` frames a row on other ids than it draws (context rows: derailleur + cassette + chain + stays).
+
+### Round 21 (2026-12-20): Ep03 storyboard (level 2b, r01)
+- **Camera limits decide the shot list, not the other way round.** A pull-out from a cassette close-up to the whole bike is ln(zoom) ~1.9 = 3.8 s at the bible's 0.8/s zoom cap
+  (`PEAK * zoom / max_zoom_per_s`). Author arrival times from `choreo-report` ("STRETCHED, needs X s"), start each move after the previous arrival + hold, and re-orbit by <= ~40 deg per 3 s.
+  A cold-open close-up therefore needs ~2.3 s of hold before the pull-out can arrive at the end of the hook.
+- **Spokes smear in close-ups.** The rear wheel's blur spokes (wheelBlur > 0.09 rad/frame) turn into huge white streaks near the lens. Close-up beats use the wheel without `spokes_rear`
+  (hub/rim/tyre only) and a frame-only Ghost context; the full bike (spokes included) is only for wide beats (cable, index, payoff).
+- **A static anchor for a part on the moving derailleur is wrong; one for a part on the fixed hanger is right.** The limit screws sit on the B-knuckle (fixed), the PART_ANCHORS entry was
+  50 mm off; `LIMIT_SCREWS_AT` (RearDerailleur.tsx) is computed from the same geometry as the mesh.
+- **P-knuckle vs cog 11 (the r20 number, per chain position):** boss pin 1 reaches 6.7 mm inside the cog-11 tip circle with the chain on 14T/15T (7.5 mm over the whole scene's sweep
+  at s ~ 3.2-3.6; ~0.5 mm inside the root circle, i.e. it touches the cog body), 2.9-4.8 mm on 17T, 0.5-2.4 mm on 19T and 21T-30T clear. Cogs 11-13T: none. So only a full sweep (parallelogram beat, limits beat)
+  hits it; shifts inside 19T-30T (s 6..10) stay <= 2.4 mm (19T) and clean from 21T. Pin 2 boss: always clear (<= -3.4 mm).
+- Script wording to check: the parallelogram beat's visual says a straight sideways path "leaves a big gap on the big cog". Physically a guide set for the small cogs' height
+  COLLIDES with the big cog, and one set for the big cog leaves the gap at the small cogs. The Ep03 demo shows the second (guide set for cog 30 slides over to 11); the human decides whether to reword the script.
+- **r02 (lead review): the named part must be >= ~35 % of the frame width when it is named.** A whole-bike wide shot (shifter, cable, derailleur all tiny) fails that. Where the camera limits cannot get
+  from one framing to the next in time, cut on a sentence boundary (Ep03 `Shot.cut`): shifter close-up -> ~1.3 s cable-route wide -> derailleur close-up; index = click on the shifter, cut to the derailleur
+  for the one-cog step (the chain starts 0.25 s after the click so the cut sees the whole step). Hide the rear tyre/rim in derailleur close-ups from behind (it fills the foreground). A 15 mm part (limit screws) framed
+  with a +-24 mm box fills the frame but the low-poly body reads as blocks; +-45 mm keeps the pair readable on a recognisable derailleur. Arrows along z (sideways) only read from az <= -50; from az -30 they are end-on blobs.
