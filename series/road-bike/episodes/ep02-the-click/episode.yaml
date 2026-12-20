@@ -22,6 +22,7 @@ status_log:
   - { status: look_approved, date: 2026-12-19, note: "rough-cut review: TICK pop retimed to the spoken tick; cranks stay still (drivetrain math: pedaling forces ~49 km/h); pedal-then-buzz cold open rejected for Ep02 (line says tick, a buzz would contradict), idea kept for a later episode; every hub sound from one crisp self-made tick (human pick 1crisp after slow/fast/spin-down tests; no clean CC0 recording exists)" }
   - { status: rough_cut_approved, date: 2026-12-19, note: "rough cut v002 approved (human: \"that was sooooo goooodddd\"); 128.3 s, QA pass" }
   - { status: ready_to_publish, date: 2026-12-20, note: "final v001 (1080x1920, 128.3 s, -14.2 LUFS, -1.5 dBTP) + covers approved (human: \"its fucking great! it shows the actual part we talk about\"); YT frame 0:42.0, TikTok/Reels cover_v001.png" }
+  - { status: ready_to_publish, date: 2026-12-20, note: "draft release 001-road-bike-ep02-v1: final_v001.mp4, narration_v001.zip, cover_v001.png (sizes verified)" }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 3"
 research:
