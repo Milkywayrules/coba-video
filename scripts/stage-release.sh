@@ -7,7 +7,11 @@
 # Builds an orphan repo in a temp dir with release.json, assets/ and a copy of .github/workflows/release-from-staging.yml
 # (a push only triggers workflows present in the pushed commit). The workflow creates/updates the DRAFT release, uploads the
 # assets with --clobber (assets already on the release stay), appends sha256 sums, and deletes the staging branch.
-# Asset names must already follow <NNN>_<series>_ep<NN>_<lang>_<kind>_v<NNN>.<ext>. Each file must be < 100 MiB (git push limit).
+# Checked before anything is built (CLAUDE.md "Versioning and deliverables", template in .claude/skills/release/SKILL.md):
+#   tag    <NNN>-<NN>-v<N>                                        e.g. 001-03-v1
+#   title  <NNN>-<NN> · <Series short_name> · <Episode title>[ · v<N>]   ID matches the tag; " · v<N>" only (and required) when N > 1
+#   notes  first line "**<title>**", then "Status:", "Source:" lines and a "### Assets" section
+#   assets <NNN>-<NN>_<series>_<lang>_<kind>_v<NNN>.<ext>, kind in final|roughcut|narration|cover, ID matches the tag. Each < 100 MiB.
 set -euo pipefail
 push=0; draft=true
 while [[ "${1:-}" == --* ]]; do
@@ -16,11 +20,19 @@ done
 tag="${1:?tag}"; title="${2:?title}"; notes="${3:?notes.md}"; shift 3
 (( $# )) || { echo "no assets" >&2; exit 2; }
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-re='^[0-9]{3}_[a-z0-9-]+_ep[0-9]{2}_[a-z]{2}_[a-z]+_v[0-9]{3}\.[a-z0-9]+$'
+die() { echo "$*" >&2; exit 2; }
+[[ "$tag" =~ ^([0-9]{3}-[0-9]{2})-v([0-9]+)$ ]] || die "bad tag: $tag (want NNN-NN-vN, e.g. 001-03-v1)"
+id="${BASH_REMATCH[1]}"; cut="${BASH_REMATCH[2]}"
+[[ "$title" =~ ^$id\ ·\ [^·]+\ ·\ [^·]+(\ ·\ v([0-9]+))?$ ]] || die "bad title: $title (want '$id · <Series> · <Episode title>[ · vN]')"
+if (( cut > 1 )); then [[ "${BASH_REMATCH[2]}" == "$cut" ]] || die "title must end with ' · v$cut' (tag $tag)"
+else [[ -z "${BASH_REMATCH[1]}" ]] || die "title of a v1 release has no ' · vN' suffix"; fi
+[[ "$(head -n1 "$notes")" == "**$title**" ]] || die "notes: first line must be **$title**"
+for h in '^Status: ' '^Source: ' '^### Assets$'; do grep -qE "$h" "$notes" || die "notes: missing a line matching $h (template: .claude/skills/release/SKILL.md)"; done
+re="^${id}_[a-z0-9-]+_[a-z]{2}_(final|roughcut|narration|cover)_v[0-9]{3}\.[a-z0-9]+$"
 for a in "$@"; do
   n=$(basename "$a")
-  [[ "$n" =~ $re ]] || { echo "bad asset name: $n (want NNN_series_epNN_lang_kind_vNNN.ext)" >&2; exit 2; }
-  (( $(stat -c %s "$a") < 104857600 )) || { echo "too big for a git push: $n" >&2; exit 2; }
+  [[ "$n" =~ $re ]] || die "bad asset name: $n (want ${id}_<series>_<lang>_<final|roughcut|narration|cover>_vNNN.ext)"
+  (( $(stat -c %s "$a") < 104857600 )) || die "too big for a git push: $n"
 done
 dir=$(mktemp -d)
 mkdir -p "$dir/assets" "$dir/.github/workflows"

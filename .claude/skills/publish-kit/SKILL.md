@@ -38,7 +38,7 @@ Covers may differ per platform (human, 2026-12-20).
   Render: `npx tsx scripts/storyboard.ts --id=<Comp>-Cover --frames=<N> --out=...`.
 Pick the moment that shows **the part the episode is about**, big and close (human, 2026-12-20: the ratchet + pawls beat
 the whole bike, "the whole bike is less interesting"), and always show the episode number.
-Name: `<NNN>_<slug>_epNN_en_cover_vNNN.png`.
+Name: `<NNN>-<NN>_<slug>_en_cover_vNNN.png`.
 
 ## Pinned comment (optional)
 

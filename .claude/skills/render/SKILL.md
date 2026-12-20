@@ -14,7 +14,7 @@ Times on this machine: a rough cut ~10–15 min, the final ~15–25 min, one bea
 | 2b storyboard (real key frames) | `npx tsx scripts/storyboard.ts --ep=<series>/<epNN> --frames=a,b,c --out=out/storyboard_rNN` or `scripts/review-storyboard.ts jobs.json --ep=<series>/<epNN>` (non-episode composition: `--id=<Comp>`) | key frames from the 3D scene (`f<frame>.png`); add `--prep` after narration or episode.yaml changes |
 | 3 rough cut | `npm run render:ep -- --ep=<series>/<epNN> --rough-cut --concurrency=3` | `<epNN>_en_roughcut.mp4` (540x960, -14 LUFS) |
 | feedback on beats | `npm run render:ep -- --ep=<series>/<epNN> --rough-cut --beats=id1,id2 --no-pace` | `_beat_<id>.mp4` |
-| 4 final cut | see below | `<NNN>_<slug>_epNN_en_final_vNNN.mp4` |
+| 4 final cut | see below | `<NNN>-<NN>_<slug>_en_final_vNNN.mp4` |
 
 Add `--dry-run` to any `render:ep` line to print the composition id, narration folders and output file first (nothing runs). `--ep` is required (no default episode); the old `--series/--episode/--id` flags still work for one release with a warning.
 
@@ -27,7 +27,7 @@ The full-resolution render does NOT normalise loudness. Do:
 npm run render:ep -- --ep=<series>/<epNN> --no-pace --concurrency=3 --out=<dir>/final_raw.mp4 --crf=18 --x264-preset=medium
 ffmpeg -i <dir>/final_raw.mp4 -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null -     # pass 1: read measured_*
 ffmpeg -y -i <dir>/final_raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=..:measured_TP=..:measured_LRA=..:measured_thresh=..:offset=..:linear=true \
-  -ar 48000 -c:a aac -b:a 192k -movflags +faststart <dir>/<NNN>_<slug>_epNN_en_final_vNNN.mp4
+  -ar 48000 -c:a aac -b:a 192k -movflags +faststart <dir>/<NNN>-<NN>_<slug>_en_final_vNNN.mp4
 rm <dir>/final_raw.mp4
 # If pass 1 says normalization_type "dynamic" (not enough peak room for the gain), skip loudnorm and apply the gain
 # linearly instead: -af volume=<X>dB with X = whatever keeps true peak <= -1.5 dBTP (Ep02: +0.3 dB -> -14.2 LUFS, in QA range).
