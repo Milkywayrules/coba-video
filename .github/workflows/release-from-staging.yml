@@ -25,12 +25,16 @@ jobs:
           jq -r .notes release.json > notes.md
           (cd assets && sha256sum *) > sums.txt
           printf '\n\n### sha256\n```\n%s\n```\n' "$(cat sums.txt)" >> notes.md
+          # The repo has immutable releases: once published, a release takes no new assets and its tag can never be
+          # reused (even after deleting it). So: create as a DRAFT, upload, then publish. Never upload to a published one.
           if gh release view "$tag" >/dev/null 2>&1; then
+            if [ "$(gh release view "$tag" --json isDraft -q .isDraft)" != "true" ]; then
+              echo "::error::$tag is already published (immutable): its assets cannot change. A re-cut gets the next tag." >&2
+              exit 1
+            fi
             gh release edit "$tag" --title "$title" --notes-file notes.md
           else
-            flags=(--title "$title" --notes-file notes.md --target main)
-            [ "$draft" = "true" ] && flags+=(--draft)
-            gh release create "$tag" "${flags[@]}"
+            gh release create "$tag" --title "$title" --notes-file notes.md --target main --draft
           fi
           gh release upload "$tag" assets/* --clobber
           if [ "$draft" = "false" ]; then gh release edit "$tag" --draft=false; fi

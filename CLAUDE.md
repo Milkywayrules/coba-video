@@ -125,8 +125,10 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
   counts revisions of one file: they move independently. Kept as a **draft** (private) until the episode is published.
   Notes follow the fixed template in `.claude/skills/release/SKILL.md`; `scripts/stage-release.sh` checks tag, title,
   notes and asset names.
-- Releases staged before 2026-12-20 used `<NNN>-<series>-ep<NN>-v<N>` and `<NNN>_<series>_ep<NN>_...` names; they are
-  re-staged under the new names and the old releases deleted by the human.
+- The repo has **immutable releases**: once published, a release takes no new or changed assets, and its tag name can
+  never be used again, even after the release is deleted. Publish only a draft that already holds every asset (the
+  workflow does draft, upload, then publish). Ep01/Ep02 (published before the ID names) keep their tags
+  `001-road-bike-ep0N-v1` and asset names; only their titles and notes follow the new layout.
 - Cloud sessions cannot call the releases API. Instead push an orphan branch `release-staging/<tag>` holding
   `release.json` ({tag, title, notes, draft}), `assets/` and a copy of `.github/workflows/release-from-staging.yml`
   (a push only triggers workflows present in the pushed commit). The workflow creates/updates the release, uploads

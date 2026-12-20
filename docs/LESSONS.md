@@ -192,3 +192,10 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   tilted and the upper pins sit inboard behind the cassette; found by a numeric search, not by eye. Real-world accuracy of those pin positions: unchecked.
 - 50x24..30 cannot close with 102 links (big-big cross chain): the big cogs are shown on the small ring.
 - A model-sheet tile that frames a huge empty area has a stray part at the origin (a placeholder `cylZ(0,0,...)`): `Measure` fits every geometry.
+
+### Round 21 (2026-12-20): immutable releases
+- The repo has GitHub immutable releases on. Re-staging Ep01/Ep02 under new tags with `--public` created the releases
+  already published, so the asset upload failed ("Cannot upload assets to an immutable release") and the two new tags
+  (`001-01-v1`, `001-02-v1`) are burned: a tag of an immutable release can never be reused. The workflow now always
+  creates a draft, uploads, then publishes, and refuses to touch a published release. Rename a published release by
+  editing its title and notes only.
