@@ -16,6 +16,8 @@ import {
   RecapCard,
   Scene3D,
   SpecTagCard,
+  ProgressBar,
+  type ProgressVariant,
   Stage,
   Watermarks,
   anchorStageFade,
@@ -58,6 +60,8 @@ export type Ep02Props = {
   brandTagline?: string;
   /** Review only: replace some bible look / ghost keys (comparison panels). The real render never sets it. */
   bibleOverride?: BibleOverride;
+  /** Review only (2026-12-20 preview): draw a progress bar look; the real render never sets it. */
+  progress?: ProgressVariant;
 };
 
 const pauseMs = (): number => {
@@ -113,7 +117,7 @@ const ROAD_DEPTH = 7;
 const STAGE = { depth: ROAD_DEPTH, dashLength: 6, dashGap: 4.5, dashWidth: 0.45, cornerRadius: 0.02 } as const;
 const GRID_Y = -0.402;
 
-export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, idPass = false, sceneOnly = false, bibleOverride, brandTagline: taglineVariant }) => {
+export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, idPass = false, sceneOnly = false, bibleOverride, brandTagline: taglineVariant, progress }) => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const timing = useMemo(() => timingProp ?? timingFor(null), [timingProp]);
@@ -197,6 +201,14 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
             })}
             <ToothCounter n={st.fx.counter} total={24} age={st.fx.counterAge} alpha={st.fx.counterAlpha} />
             {hubRing ? <TickRings clicks={ch.hookClicks} frame={f} center={hubRing.screen} radius={hubRing.radius} /> : null}
+            {progress ? (
+              <ProgressBar
+                variant={progress}
+                segments={timing.beats.slice(timing.byId["hook-title"].index + 1, timing.byId.payoff.index).map((b) => ({ startFrame: b.startFrame, endFrame: b.endFrame }))}
+                startFrame={timing.byId["hook-title"].startFrame}
+                endFrame={closerStart}
+              />
+            ) : null}
             <Captions words={words} pulseAt={(w) => (isTickWord(w) && w.start < hookTitleStartS ? w.start : undefined)} />
             <Watermarks closerStartFrame={closerStart} />
             <BrandCloser startFrame={closerStart} tagline={brandTagline(taglineVariant)} cta={episode.closer_cta} />

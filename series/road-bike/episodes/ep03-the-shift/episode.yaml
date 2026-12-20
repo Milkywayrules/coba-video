@@ -6,10 +6,11 @@ id: ep03
 title:
   en: How Your Derailleur Shifts Gears
 thing: { en: a rear derailleur }
-status: scripting  # production status, see docs/SYSTEM.md "Episode status"
+status: script_approved  # production status, see docs/SYSTEM.md "Episode status"
 status_log:
   - { status: scripting, date: 2026-12-20, note: "draft r1 by /new-episode (research brief docs/research/road-bike-roadmap as the starting source list)" }
   - { status: scripting, date: 2026-12-20, note: "r2: fact-check applied (0 false, 4 rewordings), sources S1-S6" }
+  - { status: script_approved, date: 2026-12-20, note: "human: script + shot list approved; detailed derailleur parts wanted. Open: beat break, progress bar look" }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 4"
 research:
