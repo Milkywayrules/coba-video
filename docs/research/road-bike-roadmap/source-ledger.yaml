@@ -1,0 +1,27 @@
+# Source ledger: road-bike roadmap research (2026-12-20)
+# verified: main session re-fetched the URL (key 1) and found the exact phrase (key 2).
+sources:
+  - {id: S1, url: "https://www.sheldonbrown.com/derailer-adjustment.html", tier: T1, snippet: "Modern derailers have two spring-loaded pivots.", verified: true}
+  - {id: S2, url: "https://www.parktool.com/en-us/blog/repair-help/rear-derailleur-adjustment", tier: T1, snippet: "The majority of road and mountain bike derailleurs require a gap between 5 and 6 millimeters.", verified: true}
+  - {id: S3, url: "https://en.wikipedia.org/wiki/Derailleur_gears", tier: T2, snippet: "Cage length determines the total capacity of the derailleur.", verified: false, note: "subagent fetch only"}
+  - {id: S4, url: "https://www.sheldonbrown.com/gain.html", tier: T1, snippet: "This is the distance that the bicycle moves with each revolution of the pedals.", verified: true}
+  - {id: S5, url: "https://www.sheldonbrown.com/gears.html", tier: T1, snippet: "A typical easy cadence is between 75 and 90 RPM.", verified: true}
+  - {id: S6, url: "https://www.sheldonbrown.com/gear-theory.html", tier: T1, snippet: "Cadence refers to the pedaling speed, in revolutions per minute.", verified: true}
+  - {id: S7, url: "https://www.parktool.com/en-us/product/chain-wear-indicator", tier: T1, snippet: "11-to-12-speed chains: replace at or just before 0.5%", verified: true}
+  - {id: S8, url: "https://www.sheldonbrown.com/chain-life.html", tier: T1, snippet: "the elongation only happens between the rollers separated by outer plates.", verified: true}
+  - {id: S9, url: "https://en.wikipedia.org/wiki/Bicycle_chain", tier: T2, snippet: "often misleadingly called chain stretch", verified: false, note: "subagent fetch only"}
+  - {id: S10, url: "https://gwern.net/doc/technology/2011-koojiman.pdf", doi: "10.1126/science.1201959", tier: T0, snippet: "neither effect is necessary for self-stability", verified: true}
+  - {id: S11, url: "https://en.wikipedia.org/wiki/Bicycle_and_motorcycle_dynamics", tier: T2, snippet: "a range of forward speeds at which the particular bike design is self-stable", verified: true}
+  - {id: S12, url: "https://www.scientificamerican.com/article/self-stable-bike/", tier: T2, snippet: "limited range of self-stable velocities", verified: true}
+  - {id: S13, url: "https://www.bikeradar.com/advice/buyers-guides/are-wider-tyres-faster/", tier: T2, snippet: "Once we adjust for real-world riding pressures, however, that advantage disappears.", verified: true}
+  - {id: S14, url: "https://www.bicyclerollingresistance.com/specials/grand-prix-5000-comparison", tier: T2, snippet: "the tables are turned and a bigger road bike tire will have a higher rolling resistance", verified: true}
+  - {id: S15, url: "https://support.google.com/youtube/answer/15424877", tier: T1, snippet: "You can now create YouTube Shorts up to three minutes in length.", verified: true}
+  - {id: S16, url: "https://support.google.com/youtube/answer/6162278", tier: T1, snippet: "accidents, vigilantism, pranks, or dangerous acts", verified: true}
+  - {id: S17, url: "https://www.sheldonbrown.com/wheelbuild.html", tier: T1, snippet: "A spoked wheel relies on having all of the spokes in constant tension.", verified: true}
+  - {id: S18, url: "https://en.wikipedia.org/wiki/Brake_fluid", tier: T2, snippet: "DOT 5.1: 260 °C dry, 180 °C wet (minimums)", verified: true, note: "numbers matched, snippet paraphrased"}
+  - {id: S19, url: "https://www.sheldonbrown.com/tires.html", tier: T1, snippet: "overinflation actually increases rolling resistance, due to vibration.", verified: true}
+failed:
+  - {url: "https://news.cornell.edu/stories/2011/04/bicycles-can-balance-themselves-without-gyroscopic-or-caster-effects", reason: 404}
+  - {url: "bennetts.co.uk hydraulic brakes article", reason: "404 on re-check"}
+  - {url: "si.shimano.com / bike.shimano.com pages", reason: 403}
+  - {url: "TikTok Creator Rewards official page", reason: "unreadable"}
