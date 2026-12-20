@@ -4,11 +4,14 @@ Verasic repos use **feature branches + pull requests**. Do not push directly to 
 
 ## Workflow
 
-1. Branch from `main`: `git checkout -b feat/my-change`
-2. Commit with [Conventional Commits](https://www.conventionalcommits.org/) style (see verasic-git-commits-convention skill)
-3. Push the branch and open a PR
-4. Wait for the **`ci`** check to pass
-5. Merge after review
+1. **An episode**: one branch from `main` (`feat/ep03-the-shift`) and one draft PR for the whole episode. Each review
+   round is a commit; each approval is a commit adding the episode's `status_log` line. Merged (merge commit) by the
+   owner when the final cut is approved.
+2. **Anything else** (fix, docs, tooling): a short branch (`fix/...`, `docs/...`, `chore/...`) and a small PR,
+   squash-merged once `ci` is green.
+3. Commit messages follow the verasic-git-commits-convention skill (`type: summary`, lowercase, no trailing period,
+   blank line, body says why). This repo keeps Co-Authored-By / Claude-Session trailers.
+4. The **`ci`** check must pass before any merge.
 
 ## Local hooks
 

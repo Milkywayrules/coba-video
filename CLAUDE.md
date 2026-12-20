@@ -69,10 +69,18 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
 
 ## Git and GitHub (verasic governance, human 2026-12-20)
 
-- Never commit or push to `main`. Work on a branch (`feat/ep03-...`, `fix/...`, `chore/...`, `docs/...`), push it, open a
-  PR; the `ci` check (typecheck, Python syntax, `npm test`) must pass. Merge after the human approves; for episode work,
-  one PR per review level, merged when the human approves that level. Hooks (lefthook, installed by `npm install`) block
-  a direct push to `main`; break-glass `VERASIC_GOVERNANCE_BYPASS=1` only with the human's OK.
+- Never commit or push to `main`. Hooks (lefthook, installed by `npm install`) block a direct push; break-glass
+  `VERASIC_GOVERNANCE_BYPASS=1` only with the human's OK. The `ci` check (typecheck, Python syntax, `npm test`) must pass
+  before any merge.
+- **One episode = one branch = one PR** (`feat/ep03-the-shift`), opened as a draft when the episode's work starts.
+  Commits go on it as work happens; each human approval is its own commit that adds the `status_log` line
+  (e.g. `chore(ep03): approve model sheet (level 2a)`), so the approvals live in git history. The human merges it
+  (merge commit, never squash: the approval commits must survive) when they approve the final (level 4).
+  Shared code an episode needs (shared/, bible, scripts) rides on the episode branch.
+- **Anything else** (a fix to a published episode, docs, tooling, skills): a short branch (`fix/...`, `docs/...`,
+  `chore/...`) and a small PR; Claude merges it (squash) once `ci` is green and lists it in the next hand-off.
+- A worktree has no `node_modules`; symlink the main checkout's (`ln -s <main>/node_modules node_modules`), or lefthook
+  is not found and the hooks are silently skipped.
 - Commit messages follow `.agents/skills/verasic-git-commits-convention` (the human's skill): `type: summary` or
   `type(scope): summary`, lowercase, imperative, no trailing period, blank line, then a body that says why (`- ` lists
   for several items). Exception for this repo only: the Co-Authored-By / Claude-Session trailers are allowed
