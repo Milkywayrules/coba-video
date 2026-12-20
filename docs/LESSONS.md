@@ -184,3 +184,11 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   `npm run regress` proves they did not change. Delete rejected preview variants once the human picks.
 - Beat break (pattern interrupt): at most one per episode, at the "aha", ~1.5 s with no voice: the picture (and its one
   real sound) explains. Ep03: the chain climbing in the guide beat.
+
+### Round 20 (2026-12-20): Ep03 detailed rear derailleur (model sheet)
+- The old simplified derailleur has a FIXED cage pivot, so the chain cannot close on cogs 19+ (`getDrive` throws). Ep03's "guide follows the cog" needs the
+  pivot to move with the cog: `DriveSpec.swing` + `rdLinkAt(dz)` in driveline.ts (identical on cog 11, opt-in via `rdDetail`).
+- A rigid planar parallelogram cannot lower the guide as it moves inboard (the pendulum rises towards its pivot). A slanted one can, if the pin axes are
+  tilted and the upper pins sit inboard behind the cassette; found by a numeric search, not by eye. Real-world accuracy of those pin positions: unchecked.
+- 50x24..30 cannot close with 102 links (big-big cross chain): the big cogs are shown on the small ring.
+- A model-sheet tile that frames a huge empty area has a stray part at the origin (a placeholder `cylZ(0,0,...)`): `Measure` fits every geometry.

@@ -54,8 +54,31 @@ export const GROUPS: Record<string, [string, string, Record<string, unknown>?][]
     ["engagement, pawls down", "ratchet_ring,pawls,pawl_springs", { pawlPose: 0 }],
     ["internals (ring, body, pawls, springs)", "ratchet_ring,freehub_body,pawls,pawl_springs"],
   ],
+  // Ep03 "The Shift": the detailed rear derailleur (bike/RearDerailleur.tsx) + the shift paddle. props.rdCog = the cog the chain is on (24+ uses the small chainring).
+  derailleur: [
+    ["guide_pulley", "guide_pulley"],
+    ["tension_pulley", "tension_pulley"],
+    ["rd_cage", "rd_cage"],
+    ["rd_parallelogram", "rd_parallelogram"],
+    ["rd_knuckles", "rd_knuckles"],
+    ["rd_springs", "rd_springs"],
+    ["limit_screws", "limit_screws"],
+    ["shifter_right", "shifter_right"],
+    ["rear derailleur (all, on cog 11)", "guide_pulley,tension_pulley,rd_cage,rd_parallelogram,rd_knuckles,rd_springs,limit_screws", { rdCog: 11 }],
+    ["rear derailleur (all, on cog 30)", "guide_pulley,tension_pulley,rd_cage,rd_parallelogram,rd_knuckles,rd_springs,limit_screws", { rdCog: 30 }],
+    ["parallelogram + knuckles", "rd_parallelogram,rd_knuckles"],
+    ["cage + pulleys + spring", "rd_cage,guide_pulley,tension_pulley,rd_springs"],
+  ],
   brakes: ["brake_front", "brake_rear", "cable_brake", "cable_shift"].map((p) => [p, p]),
 };
+/** Extra columns of one group (after the standard ones): the derailleur is read from behind and along its slanted pins. */
+const EXTRA_COLS: Record<string, [string, string, string][]> = {
+  derailleur: [
+    ["solid_rear", "rear", "solid"],
+    ["solid_pins", "pins", "solid"],
+  ],
+};
+const colsOf = (group: string): [string, string, string][] => [...COLS, ...(EXTRA_COLS[group] ?? [])];
 const COLS: [string, string, string][] = [
   ["solid_side", "side", "solid"],
   ["solid_3q", "three_quarter", "solid"],
@@ -75,7 +98,7 @@ let n = 0;
 for (const [group, rows] of Object.entries(GROUPS)) {
   if (only.length && !only.includes(group)) continue;
   for (const [label, ids, extra] of rows) {
-    for (const [col, view, mode] of COLS) {
+    for (const [col, view, mode] of colsOf(group)) {
       const file = path.join(tiles, `${group}__${label.replace(/[^a-z0-9_]+/gi, "_")}__${col}.png`);
       if (!rerender && fs.existsSync(file)) continue;
       const inputProps = { partId: ids, view, mode, ...extra };
@@ -86,7 +109,7 @@ for (const [group, rows] of Object.entries(GROUPS)) {
   }
 }
 await browser.close({ silent: true });
-const spec = JSON.stringify({ outDir, groups: Object.fromEntries(Object.entries(GROUPS).filter(([g]) => !only.length || only.includes(g)).map(([g, rows]) => [g, rows.map(([l]) => l)])), cols: COLS.map(([c, v, m]) => [c, `${m} ${v.replace("_", "-")}`]) });
+const spec = JSON.stringify({ outDir, groups: Object.fromEntries(Object.entries(GROUPS).filter(([g]) => !only.length || only.includes(g)).map(([g, rows]) => [g, rows.map(([l]) => l)])), cols: COLS.map(([c, v, m]) => [c, `${m} ${v.replace("_", "-")}`]), colsByGroup: Object.fromEntries(Object.keys(GROUPS).map((g) => [g, colsOf(g).map(([c, v, m]) => [c, `${m} ${v.replace("_", "-")}`])])) });
 const r = spawnSync("python3", ["scripts/model-sheet-compose.py", spec], { cwd: root, stdio: "inherit" });
 console.log(`${n} tiles rendered in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 process.exit(r.status ?? 0);

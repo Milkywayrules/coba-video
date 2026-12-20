@@ -14,7 +14,7 @@ import { fitOrbit, orbitPose, type PixelRect, type Vec3 } from "./camera";
 import type { FocusProviderProps, FocusStates } from "./focus";
 import { Scene3D } from "./Scene3D";
 
-export type SheetView = "side" | "three_quarter" | "closeup";
+export type SheetView = "side" | "three_quarter" | "closeup" | "rear" | "pins";
 export type SheetMode = "solid" | "ghost" | "highlight";
 
 /** Camera per view: side = straight onto the drive side; three_quarter = the Hero angle; closeup = steeper angle, tighter fill. */
@@ -22,6 +22,10 @@ const VIEWS: Record<SheetView, { azimuth: number; elevation: number; fill: numbe
   side: { azimuth: 0, elevation: 0, fill: 0.84 },
   three_quarter: { azimuth: -38, elevation: 14, fill: 0.84 },
   closeup: { azimuth: -62, elevation: 28, fill: 0.97 },
+  /** From straight behind the bike (derailleur parallelograms are drawn from here in every manual). */
+  rear: { azimuth: -95, elevation: 10, fill: 0.9 },
+  /** Along the slanted pivot pins of the rear derailleur (from behind, below, drive side): the parallelogram face-on. */
+  pins: { azimuth: -58, elevation: -38, fill: 0.9 },
 };
 
 export type SheetFocus = Pick<FocusProviderProps, "states" | "highlight">;

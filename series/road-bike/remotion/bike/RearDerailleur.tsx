@@ -32,11 +32,9 @@ const HANGER_Z1 = 74;
 /** The B-knuckle bar: a block behind the cassette that holds the two upper pins, reaching inboard from the hanger. */
 const BAR_X = ax - 50;
 const BAR_Y = ay - 18.5;
-const BAR_Z0 = 14;
-const BAR_Z1 = 62;
 /** Where the shift cable enters: the tip of the barrel adjuster on the B-knuckle (bike frame, mm). Route the cable end here. */
-export const RD_CABLE_ENTRY: V3 = [BAR_X + 14, BAR_Y + 18, 44];
-const ADJ_FROM: V3 = [BAR_X + 3, BAR_Y + 9, 44];
+export const RD_CABLE_ENTRY: V3 = [BAR_X + 16, BAR_Y + 26, 46];
+const ADJ_FROM: V3 = [BAR_X + 5, BAR_Y + 14, 46];
 
 const CAGE_PLATE_T = 2.0;
 /** Cage plate faces relative to the cage pivot (z): outer plate outboard of the chain plane, inner plate inboard. */
@@ -97,34 +95,39 @@ const pinGeometry = () => merge([cylZ(0, 0, -8, 8, 3.4, 16), cylZ(0, 0, 8, 9.8, 
 const pKnuckleBody = (s: V3) =>
   merge([
     cylZ(0, 0, PL_OUT[1], 9, 6.8, 24), // cage pivot housing (axis = the cage pivot)
-    tube([0, 0, 3], [0, RD_PIN_UP, 0], 6.4, 6.4, 16), // lug up to the first link pin
-    ball([0, RD_PIN_UP, 0], 6.4, 14),
-    tube([0, RD_PIN_UP, 0], [s[0], RD_PIN_UP + s[1], s[2]], 5.4, 5.4, 14), // arm out to the second link pin
-    ball([s[0], RD_PIN_UP + s[1], s[2]], 5.6, 14),
+    tube([0, 0, 3], [0, RD_PIN_UP, 0], 5.8, 5.8, 16), // lug up to the first link pin
+    ball([0, RD_PIN_UP, 0], 5.8, 14),
+    tube([0, RD_PIN_UP, 0], [s[0], RD_PIN_UP + s[1], s[2]], 5, 5, 14), // arm out to the second link pin
+    ball([s[0], RD_PIN_UP + s[1], s[2]], 5.2, 14),
   ]);
 const pKnuckleBolt = () => merge([cylZ(0, 0, 9, 11.6, 4.8, 6)]);
 
 const bKnuckleBlack = () => {
-  const hz: V3 = [HANGER[0], HANGER[1], 69];
+  const hz: V3 = [HANGER[0], HANGER[1], 68];
+  const b1: V3 = [BAR_X, ay - 25, 22];
+  const b2: V3 = [BAR_X, ay - 12, 42];
+  const armEnd: V3 = [BAR_X + 4, ay - 10, 50];
   return merge([
-    slot(REAR_AXLE, [HANGER[0], HANGER[1]], 7, 61.5, 65.5), // hanger tab on the dropout
-    cylZ(HANGER[0], HANGER[1], HANGER_Z0, HANGER_Z1, 9.5, 24), // B-knuckle boss
-    tube(hz, [BAR_X + 2, BAR_Y + 3, 60], 7.5, 7.5, 16), // arm from the hanger back to the bar
-    roundBox([BAR_X, BAR_Y, (BAR_Z0 + BAR_Z1) / 2], [17, 26, BAR_Z1 - BAR_Z0], 4.5, 0, 3), // the bar that carries the upper pins
+    cylZ(HANGER[0], HANGER[1], 61.5, 65.5, 11.5, 28), // end of the frame's hanger tab (the dropout side of the bolt)
+    cylZ(HANGER[0], HANGER[1], HANGER_Z0, HANGER_Z1, 9.5, 24), // B-knuckle boss round the hanger bolt
+    tube(hz, armEnd, 7, 7, 16), // arm from the boss back and inboard
+    tube(armEnd, b2, 6.6, 6.6, 14),
+    tube(b2, b1, 6.4, 6.4, 14), // the pin bar: carries the two upper pins
+    ball(b1, 6.4, 14),
+    ball(b2, 6.6, 14),
   ]);
 };
 const bKnuckleSilver = () =>
   merge([
     cylZ(HANGER[0], HANGER[1], HANGER_Z1, HANGER_Z1 + 3, 4.8, 12), // hanger bolt head
-    tube(ADJ_FROM, RD_CABLE_ENTRY, 3.6, 3.6, 12), // barrel adjuster
-    tube(RD_CABLE_ENTRY, [RD_CABLE_ENTRY[0] + 2.2, RD_CABLE_ENTRY[1] + 2.2, RD_CABLE_ENTRY[2]], 4.6, 4.6, 12), // its knurled end cap
+    tube(ADJ_FROM, RD_CABLE_ENTRY, 3.4, 3.4, 12), // barrel adjuster
+    tube(RD_CABLE_ENTRY, [RD_CABLE_ENTRY[0] + 2.2, RD_CABLE_ENTRY[1] + 2.2, RD_CABLE_ENTRY[2]], 4.4, 4.4, 12), // its knurled end cap
   ]);
 
 /** Limit screws (axis +y, on top of the bar): head + threaded shank. */
 const limitScrews = () => {
-  const top = BAR_Y + 13;
-  const one = (x: number, z: number) => merge([tube([x, top, z], [x, top + 3, z], 1.9, 1.9, 10), tube([x, top + 3, z], [x, top + 6.4, z], 3.4, 3.4, 14)]);
-  return merge([one(BAR_X - 4.5, 24), one(BAR_X + 4.5, 36)]);
+  const one = (x: number, y: number, z: number) => merge([tube([x, y, z], [x, y + 3, z], 1.9, 1.9, 10), tube([x, y + 3, z], [x, y + 6.4, z], 3.4, 3.4, 14)]);
+  return merge([one(BAR_X - 5, ay - 25 + 5.5, 26), one(BAR_X + 5, ay - 12 + 6, 40)]);
 };
 
 /** A coil spring along +Y (mm): axis through the origin, `length` long. */
@@ -138,7 +141,7 @@ const coilAlongY = (coilR: number, wireR: number, turns: number, length: number)
   return world(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24 * Math.ceil(turns), wireR, 7, false));
 };
 const RETURN_SPRING_LEN = 40;
-const returnSpring = () => coilAlongY(3.3, 0.85, 8.5, RETURN_SPRING_LEN);
+const returnSpring = () => coilAlongY(3.5, 1.0, 7.5, RETURN_SPRING_LEN);
 /** The cage spring: a coil about the cage pivot axis (z), between the plate and the knuckle's cap. */
 const cageSpring = () => {
   const turns = 4.5;

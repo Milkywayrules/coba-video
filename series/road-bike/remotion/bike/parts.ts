@@ -26,7 +26,6 @@ export const PART_TAGS = {
   handlebar: ["cockpit"],
   brake_lever_left: ["cockpit"],
   brake_lever_right: ["cockpit"],
-  shifter_right: ["cockpit", "derailleur"], // Ep03: drawn only with `rdDetail`
   // seating
   saddle: ["seating"],
   seatpost: ["seating"],
@@ -52,15 +51,6 @@ export const PART_TAGS = {
   cog_30: ["cassette", "drivetrain"],
   derailleur_rear: ["drivetrain"],
   derailleur_front: ["drivetrain"],
-  // detailed rear derailleur (Ep03, bike/RearDerailleur.tsx): drawn only when Bike gets `rdDetail`, in place of derailleur_rear. All carry the
-  // tag "derailleur_rear" too (a state / highlight / motion on that old id reaches the whole derailleur) and the group "derailleur".
-  guide_pulley: ["derailleur_rear", "derailleur", "drivetrain"],
-  tension_pulley: ["derailleur_rear", "derailleur", "drivetrain"],
-  rd_cage: ["derailleur_rear", "derailleur", "drivetrain"],
-  rd_parallelogram: ["derailleur_rear", "derailleur", "drivetrain"],
-  rd_knuckles: ["derailleur_rear", "derailleur", "drivetrain"],
-  rd_springs: ["derailleur_rear", "derailleur", "drivetrain"],
-  limit_screws: ["derailleur_rear", "derailleur", "drivetrain"],
   // freehub internals (Ep02 "The click", bike/Freehub.tsx): drawn only when Bike gets the `freehub` prop; hub_rear stays the whole-bike hub
   hub_shell_rear: ["wheel_rear", "wheels"],
   ratchet_ring: ["freehub"],
@@ -73,10 +63,28 @@ export const PART_TAGS = {
   brake_rear: ["brakes"],
   cable_brake: ["cables", "brakes"],
   cable_shift: ["cables", "drivetrain"],
+  // detailed rear derailleur (Ep03, bike/RearDerailleur.tsx): drawn only when Bike gets `rdDetail`, in place of derailleur_rear. All carry the
+  // tag "derailleur_rear" too (a state / highlight / motion on that old id reaches the whole derailleur) and the group "derailleur".
+  guide_pulley: ["derailleur_rear", "derailleur", "drivetrain"],
+  tension_pulley: ["derailleur_rear", "derailleur", "drivetrain"],
+  rd_cage: ["derailleur_rear", "derailleur", "drivetrain"],
+  rd_parallelogram: ["derailleur_rear", "derailleur", "drivetrain"],
+  rd_knuckles: ["derailleur_rear", "derailleur", "drivetrain"],
+  rd_springs: ["derailleur_rear", "derailleur", "drivetrain"],
+  limit_screws: ["derailleur_rear", "derailleur", "drivetrain"],
+  shifter_right: ["cockpit", "derailleur"], // Ep03 shift paddle: drawn only with `rdDetail`
 } as const;
 
 export type PartId = keyof typeof PART_TAGS;
-export const PART_IDS = Object.keys(PART_TAGS) as PartId[];
+/**
+ * Opt-in parts: drawn only when Bike gets `rdDetail` (Ep03). They are NOT in PART_IDS, so the Ep01/Ep02 choreographies (which build a state for every
+ * id in PART_IDS) and their goldens stay exactly as approved. A new episode's choreo that shows them builds its id list from PART_IDS_ALL.
+ */
+export const OPT_IN_PART_IDS = ["guide_pulley", "tension_pulley", "rd_cage", "rd_parallelogram", "rd_knuckles", "rd_springs", "limit_screws", "shifter_right"] as const satisfies readonly PartId[];
+/** Every reference-bike id including the opt-in ones (debug id pass, scripts, Ep03+ choreography). */
+export const PART_IDS_ALL = Object.keys(PART_TAGS) as PartId[];
+/** The ids of the bike as Ep01 and Ep02 draw it. */
+export const PART_IDS: PartId[] = PART_IDS_ALL.filter((id) => !(OPT_IN_PART_IDS as readonly string[]).includes(id));
 /** Groups usable as state / highlight keys. */
 export const GROUPS = ["wheels", "wheel_front", "wheel_rear", "frameset", "frame", "cockpit", "seating", "drivetrain", "crankset", "cassette", "freehub", "derailleur", "brakes", "cables"] as const;
 export type GroupId = (typeof GROUPS)[number];

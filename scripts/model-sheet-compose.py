@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 spec = json.loads(sys.argv[1])
 out = spec["outDir"]
-TILE, LABEL_W, HEAD_H, GAP = 430, 230, 44, 4
+TILE0, LABEL_W, HEAD_H, GAP = 430, 230, 44, 4
 cols = spec["cols"]
 def font(sz):
     for p in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]:
@@ -12,6 +12,8 @@ def font(sz):
     return ImageFont.load_default()
 f_lab, f_head = font(17), font(18)
 for group, rows in spec["groups"].items():
+    cols = spec.get("colsByGroup", {}).get(group, spec["cols"])
+    TILE = min(TILE0, (2400 - LABEL_W) // len(cols) - GAP)  # keep the sheet at most ~2400 px wide
     W = LABEL_W + len(cols) * (TILE + GAP)
     H = HEAD_H + len(rows) * (TILE + GAP)
     img = Image.new("RGB", (W, H), (14, 16, 24))

@@ -1,9 +1,9 @@
 import React, { createContext, useContext } from "react";
 import { FocusPart, registerPartIds } from "../../../../shared";
-import { HW_PART_IDS, PART_IDS, PART_TAGS, type PartId } from "./parts";
+import { HW_PART_IDS, PART_IDS_ALL, PART_TAGS, type PartId } from "./parts";
 
 // Debug id pass: give every part id a well-separated flat color (see shared/focus.tsx).
-registerPartIds([...PART_IDS, ...HW_PART_IDS]);
+registerPartIds([...PART_IDS_ALL, ...HW_PART_IDS]);
 
 /** Offset (world units, bike frame) and uniform scale of a part, driven per frame by the scene (drop-ins, inflating wheel...). */
 export interface PartMotion {

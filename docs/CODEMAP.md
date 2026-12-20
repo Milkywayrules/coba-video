@@ -23,7 +23,10 @@ timing into per-frame state (camera, focus, cards, callouts).
 ## Where to change X
 - **New 3D part**: id in `series/<s>/remotion/bike/parts.ts`, mm in `dims.ts`, component in `bike/<Group>.tsx` inside
   `FocusPart`, mounted in `bike/Bike.tsx`, anchor in `bike/anchors.ts`, row in `scripts/model-sheet.ts` GROUPS.
-  Prove with `npx tsx scripts/model-sheet.ts --only=<group>`.
+  Prove with `npx tsx scripts/model-sheet.ts --only=<group>`. A part that must not change an approved episode is **opt-in**: a Bike prop gates it
+  (Ep03 `rdDetail`: detailed rear derailleur + shift paddle, `bike/RearDerailleur.tsx`) and its id goes in `OPT_IN_PART_IDS`, not `PART_IDS`
+  (the Ep01/Ep02 choreos and goldens list `PART_IDS`; a new episode's choreo uses `PART_IDS_ALL`). The derailleur's pose comes from
+  `driveline.ts` (`DriveSpec.swing`, `rdLinkAt(dz)`): one place for the chain, the pulleys and the parallelogram.
 - **New 3D prop (no part id)**: `ep0N/props3d.tsx`, mounted in `Ep0N.tsx`.
 - **New episode**: `/new-episode` → `/narrate` → copy `ep02/` to `ep0N/` (Ep02 is the model) → register in
   `series/<s>/remotion/index.tsx` → `npm run bible` → `npx tsx scripts/choreo-report.ts --ep=<s>/ep0N` → storyboard.
