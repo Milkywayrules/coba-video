@@ -64,6 +64,6 @@ before/after if shared code moved).
 
 ## 3. Check and hand off
 
-- `npx tsc --noEmit`, `npx tsx scripts/choreo-report.ts` for each episode, YAML files parse, `npx tsx scripts/bible.ts`.
+- `npx tsc --noEmit`, `npx tsx scripts/choreo-report.ts --ep=<series>/<epNN>` for each episode, `npm test`, YAML files parse, `npx tsx scripts/bible.ts`.
 - Claude reviews the diff itself, commits as `unify: <summary>` (marks the baseline for the next unify), pushes.
 - Hand-off: what changed (grouped, short), then "Fixed before you saw it" and "Proposals" (CLAUDE.md).

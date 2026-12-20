@@ -1,14 +1,13 @@
 // Review report for the pacing / comfort rules of an episode (no render): camera moves vs the bible look.camera limits, measured peak camera
 // speed per frame, read time of every spec tag and callout (bible cards.min_read), and the beat timeline.
-//   npx tsx scripts/choreo-report.ts [--ep=road-bike/ep02]   (default road-bike/ep01; uses out/.../paced_manifest.json when it exists)
+//   npx tsx scripts/choreo-report.ts --ep=road-bike/ep02 [--lang=en]   (uses out/.../paced_manifest.json when it exists; the closer hold is the one the episode pins in module.ts)
 import path from "node:path";
 import { anchorStageFade, boxesOverlap, calloutTagBox, calloutTagCentre, estimateLabelWidth, type Box } from "../shared";
-import { BRAND_END_HOLD_S } from "../shared/brand";
-import { epArg } from "../shared/episodeModule";
-import { loadEpisodeContext } from "./episode-context";
+import { loadEpisodeContext, pinnedEndHoldS } from "./episode-context";
+import { episodeFromArgv } from "./lib/episodeArgs";
 
-const root = path.resolve(import.meta.dirname, "..");
-const { mod, timing, bible, ch } = await loadEpisodeContext(epArg(), (m) => path.join(root, "out", m.series, m.slug, "en/manifest.json"), BRAND_END_HOLD_S);
+const e = await episodeFromArgv();
+const { mod, timing, bible, ch } = await loadEpisodeContext(e.ep, () => path.join(e.narrationSrc, "manifest.json"), await pinnedEndHoldS(e.ep));
 const FPS = mod.fps;
 const W = 1080;
 const H = 1920;

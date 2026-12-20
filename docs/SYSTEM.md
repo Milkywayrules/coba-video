@@ -9,10 +9,12 @@ subagents in `.claude/agents/`:
 | /voice-casting | design, rank and lock a narrator voice | `pipeline/voice.py` |
 | /new-episode | script + shot list + research gate (level 1), stops for approval | `npm run bible` |
 | /narrate | cloned voice per beat, Whisper check, voice conversion, pacing | `pipeline/voice.py`, `pipeline/vc.py`, `pipeline/pace.py` |
-| /render | model sheet, storyboard, rough cut, beats, final | `scripts/render-episode.ts`, `model-sheet.ts`, `storyboard.ts` |
-| /qa | automatic checks (hard cap 170 s, −14 LUFS) + Claude's frame review | `scripts/qa-video.sh`, `choreo-report.ts`, `spike-check.py` |
+| /render | model sheet, storyboard, rough cut, beats, final | `scripts/render-episode.ts --ep=<series>/<epNN>`, `model-sheet.ts`, `storyboard.ts --ep=<series>/<epNN>` |
+| /qa | automatic checks (hard cap 170 s, −14 LUFS) + Claude's frame review | `scripts/qa-video.sh`, `choreo-report.ts --ep=<series>/<epNN>`, `spike-check.py` |
 | /publish-kit | one mirrored caption + YouTube title + cover | — |
 | /release | draft GitHub release via the staging branch | `scripts/stage-release.sh` |
+
+Every episode script takes `--ep=<series>/<epNN>` (and `--lang`, default `en`) and has no default episode; the parser is `scripts/lib/episodeArgs.ts`. `render-episode.ts --dry-run` prints what it would do. The Python pipeline CLIs still take a positional episode folder.
 
 | Agent | Model / effort | Used by |
 |---|---|---|

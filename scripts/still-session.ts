@@ -1,5 +1,5 @@
-// Bundle + headless Chromium + renderStill, shared by the still-rendering scripts (storyboard.ts, regress-stills.ts): one bundle and one browser
-// for many frames. Pass another `root` (e.g. a git worktree) to render that checkout's code.
+// Bundle + headless Chromium + renderStill, the one place for that boilerplate (storyboard.ts, review-storyboard.ts, model-sheet.ts, regress-stills.ts):
+// one bundle and one browser for many frames. Pass another `root` (e.g. a git worktree) to render that checkout's code.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,7 +8,8 @@ import { openBrowser, renderStill, selectComposition } from "@remotion/renderer"
 
 export type StillBrowser = Awaited<ReturnType<typeof openBrowser>>;
 
-const SHELL = "/opt/pw-browsers/chromium_headless_shell";
+/** The preinstalled Chromium, same lookup as remotion.config.ts (override with REMOTION_BROWSER_EXECUTABLE). */
+const SHELL = process.env.REMOTION_BROWSER_EXECUTABLE ?? "/opt/pw-browsers/chromium_headless_shell";
 
 /** Webpack bundle of `<root>/src/index.ts` with `<root>/public`. */
 export const bundleProject = (root: string): Promise<string> => bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
@@ -16,6 +17,27 @@ export const bundleProject = (root: string): Promise<string> => bundle({ entryPo
 /** Headless Chromium on the CPU ANGLE path (the same flags as remotion.config.ts). */
 export const openStillBrowser = (): Promise<StillBrowser> =>
   openBrowser("chrome", { chromiumOptions: { gl: "angle" }, browserExecutable: fs.existsSync(SHELL) ? SHELL : null });
+
+export interface StillJob {
+  /** Composition id, e.g. RoadBike-Ep01. */
+  id: string;
+  frame: number;
+  /** Output PNG path. */
+  output: string;
+  inputProps?: Record<string, unknown>;
+  scale?: number;
+}
+
+/** A renderer for single stills on one bundle + browser; compositions are resolved once per (id, inputProps). */
+export const stillRenderer = (serveUrl: string, browser: StillBrowser): ((job: StillJob) => Promise<void>) => {
+  const compositions = new Map<string, Awaited<ReturnType<typeof selectComposition>>>();
+  return async ({ id, frame, output, inputProps = {}, scale = 1 }) => {
+    const key = `${id}\n${JSON.stringify(inputProps)}`;
+    if (!compositions.has(key)) compositions.set(key, await selectComposition({ serveUrl, id, inputProps, puppeteerInstance: browser }));
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    await renderStill({ composition: compositions.get(key)!, serveUrl, output, frame, scale, inputProps, puppeteerInstance: browser, imageFormat: "png", chromiumOptions: { gl: "angle" } });
+  };
+};
 
 export interface RenderStillsOptions {
   serveUrl: string;
@@ -34,12 +56,11 @@ export interface RenderStillsOptions {
 
 /** Render `frames` of one composition to PNG files in `outDir`; returns the written paths. */
 export const renderStills = async ({ serveUrl, browser, id, frames, outDir, prefix = "f", scale = 1, inputProps = {}, onFrame = console.log }: RenderStillsOptions): Promise<string[]> => {
-  fs.mkdirSync(outDir, { recursive: true });
-  const composition = await selectComposition({ serveUrl, id, inputProps, puppeteerInstance: browser });
+  const render = stillRenderer(serveUrl, browser);
   const written: string[] = [];
   for (const f of frames) {
     const output = path.join(outDir, `${prefix}${String(f).padStart(5, "0")}.png`);
-    await renderStill({ composition, serveUrl, output, frame: f, scale, inputProps, puppeteerInstance: browser, imageFormat: "png", chromiumOptions: { gl: "angle" } });
+    await render({ id, frame: f, output, scale, inputProps });
     written.push(output);
     onFrame(output);
   }

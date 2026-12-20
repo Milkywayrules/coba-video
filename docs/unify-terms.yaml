@@ -6,3 +6,9 @@ terms:
   - {old: "--draft", new: "--rough-cut", since: 2026-12-19}
   - {old: "draft_approved", new: "rough_cut_approved", since: 2026-12-19}
   - {old: "parts sheet", new: "model sheet", since: 2026-12-19}
+  # CLI flags unified on --ep=<series>/<epNN> (scripts/lib/episodeArgs.ts). The old flags still work on render-episode.ts for one release (deprecation warning); the script's own header and warning may name them.
+  - {old: "--series=road-bike --episode=", new: "--ep=road-bike/epNN", since: 2026-12-20, note: "render-episode.ts, three flags -> one; old flags are deprecated aliases for one release"}
+  - {old: "--id=<Comp> --episode=<ep>", new: "--ep=<series>/<epNN>", since: 2026-12-20, note: "composition id now comes from the episode module"}
+  - {old: "npm run link:narration && ", new: "npm run link:narration -- --ep=<series>/<epNN> && ", since: 2026-12-20, note: "link:narration needs --ep (no Ep01 default)"}
+  - {old: "choreo-report.ts [--ep=", new: "choreo-report.ts --ep=", since: 2026-12-20, note: "--ep is required, no default episode (same for storyboard.ts, review-storyboard.ts, choreo-golden.ts, regress-stills.ts)"}
+  - {old: "ep01/tracks", new: "shared/tracks", since: 2026-12-20, note: "animation helpers are shared; choreo types are in shared/choreoTypes.ts"}

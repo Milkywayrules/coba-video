@@ -8,8 +8,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { bundle } from "@remotion/bundler";
-import { openBrowser, renderStill, selectComposition } from "@remotion/renderer";
+import { bundleProject, openStillBrowser, stillRenderer } from "./still-session";
 
 const root = path.resolve(import.meta.dirname, "..");
 const args = process.argv.slice(2);
@@ -17,6 +16,9 @@ const opt = (n: string, d: string): string => args.find((a) => a.startsWith(`--$
 const outDir = path.join(root, opt("out", "out/model-sheet"));
 const only = opt("only", "").split(",").filter(Boolean);
 const rerender = args.includes("--rerender");
+
+/** Road-bike's model-sheet composition (series/road-bike/remotion/ModelSheet.tsx). A second series would pass its own: see GROUPS, which is road-bike specific too. */
+const MODEL_SHEET_ID = "RoadBike-ModelSheet";
 
 /** Row label -> ids drawn in that row. */
 export const GROUPS: Record<string, [string, string, Record<string, unknown>?][]> = {
@@ -65,8 +67,9 @@ const COLS: [string, string, string][] = [
 spawnSync("npx", ["tsx", "scripts/bible.ts"], { cwd: root, stdio: "ignore" });
 const tiles = path.join(outDir, "tiles");
 fs.mkdirSync(tiles, { recursive: true });
-const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
-const browser = await openBrowser("chrome", { chromiumOptions: { gl: "angle" }, browserExecutable: fs.existsSync("/opt/pw-browsers/chromium_headless_shell") ? "/opt/pw-browsers/chromium_headless_shell" : null });
+const serveUrl = await bundleProject(root);
+const browser = await openStillBrowser();
+const render = stillRenderer(serveUrl, browser);
 const t0 = Date.now();
 let n = 0;
 for (const [group, rows] of Object.entries(GROUPS)) {
@@ -76,8 +79,7 @@ for (const [group, rows] of Object.entries(GROUPS)) {
       const file = path.join(tiles, `${group}__${label.replace(/[^a-z0-9_]+/gi, "_")}__${col}.png`);
       if (!rerender && fs.existsSync(file)) continue;
       const inputProps = { partId: ids, view, mode, ...extra };
-      const composition = await selectComposition({ serveUrl, id: "RoadBike-ModelSheet", inputProps, puppeteerInstance: browser });
-      await renderStill({ composition, serveUrl, output: file, frame: 0, inputProps, puppeteerInstance: browser, imageFormat: "png", chromiumOptions: { gl: "angle" } });
+      await render({ id: MODEL_SHEET_ID, frame: 0, output: file, inputProps });
       n++;
       console.log(`${path.relative(root, file)} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
     }

@@ -37,16 +37,8 @@ import { HUB_PITCH, HUB_TEETH, PAWL, PAWL_ALPHA_UP, coastPawlPose, pawlHingeAngl
 import type { FreehubSpec } from "../bike/Freehub";
 import { HW_R_GIANT, HW_R_REAR, highWheelerPoints } from "../bike/HighWheeler";
 import { GUIDE_POS, RD as RDG, TENSION_POS } from "../bike/driveline";
-import type { BuildOptions, CalloutSpec, CameraMove, CardSpec } from "../ep01/choreo";
-import { clamp01, ease, lerp, prog, smooth, track, type Key } from "../ep01/tracks";
-
-/**
- * A card of Ep02: a spec tag (`countUp` makes the numbers count up when the card lands, the final text stays exactly the episode text) or the `recap` checklist
- * (`items` = the card text split on "|", `landFrames` = the frame each item lands, on the spoken word that names it; `text` is the whole card text).
- */
-export type Ep02CardSpec = Omit<CardSpec, "variant"> & { variant: CardSpec["variant"] | "recap"; countUp?: boolean | number[]; items?: string[]; landFrames?: number[] };
-/** Ep01's build options with the card types widened (Ep02 has a recap card). */
-export type Ep02BuildOptions = Omit<BuildOptions, "cards"> & { cards: Record<string, { type: "title" | "stat" | "alert" | "recap"; text: string }[]> };
+import type { BuildOptions, CalloutSpec, CameraMove, CardSpec } from "../../../../shared/choreoTypes";
+import { clamp01, ease, lerp, prog, smooth, track, type Key } from "../../../../shared/tracks";
 
 export const FPS = 30;
 /** Volume (Remotion `volume` of sfx/freehub_crisp_<n>.wav) of the hook's clicks: `cold` in the cold open (about -18 LUFS short-term in the cold open before the voice, soft-limited crisp tick; the voice sits at -14), `voice` under the narration
@@ -163,7 +155,7 @@ export interface Ep02Choreo {
   noNearFadeFrom: number;
   noNearFadeTo: number;
   highlights: HighlightSpan[];
-  cards: Ep02CardSpec[];
+  cards: CardSpec[];
   callouts: CalloutSpec[];
   frame: (f: number) => FrameState;
   camera: (f: number, width: number, height: number) => CameraPose;
@@ -178,7 +170,7 @@ export interface Ep02Choreo {
 
 const polar = (a: number, r: number): [number, number] => [r * Math.cos(a), r * Math.sin(a)];
 
-export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutData, endHoldS = 0 }: Ep02BuildOptions): Ep02Choreo => {
+export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutData, endHoldS = 0 }: BuildOptions): Ep02Choreo => {
   const total = timing.totalFrames;
   const B = (id: string) => timing.byId[id];
   /** Frame `s` seconds into the RAW narration of the beat, moved to the same spot in the paced beat (see ep01/choreo.ts). */
@@ -777,7 +769,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   };
   /** How long a card stays beyond its read time (the camera must not move while it is up, so cards do not linger). */
   const CARD_EXTRA = sec(0.2);
-  const cards: Ep02CardSpec[] = [];
+  const cards: CardSpec[] = [];
   /** Numbers that count up when the card lands (indices in reading order, see SpecTagCard `countUp`). */
   const COUNT_UP: Record<string, boolean | number[]> = { buzz: true, engagement: [2] }; // "360° ÷ 24 = 15°": only the 15 counts
   for (const bt of timing.beats) {

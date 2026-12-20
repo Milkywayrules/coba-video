@@ -40,7 +40,7 @@ uv pip install --python .venv-vc/bin/python chatterbox-tts faster-whisper num2wo
    (`--all` forces every beat). Never run voice.py and vc.py at the same time: both write manifest.json.
    Check the converted beats yourself (spectrogram: no thin horizontal tone lines on the words) before the human hears them.
 4. Pacing (no TTS): `python3 pipeline/pace.py series/<slug>/episodes/<ep> --lang en` → `paced/*.wav` +
-   `paced_manifest.json` (bible `pacing:` + per-beat `pause_before_ms` / `pause_after_ms` / `reveal`). `render-episode.ts` also runs it.
+   `paced_manifest.json` (bible `pacing:` + per-beat `pause_before_ms` / `pause_after_ms` / `reveal`). `render-episode.ts --ep=<series>/<epNN>` also runs it (`npm run link:narration -- --ep=<series>/<epNN>` = pace + link only).
 5. Make `out/<slug>/<ep>/en/narration_preview.wav` (concat of paced beats, loudnorm -14) for the human to listen to.
    Review files: one short file per question (one per beat pair or comparison, e.g. `hook_old-new.wav`), not one long
    merged file; the human found long merged A/B files hard to review. Say in the caption what plays in which order.

@@ -56,7 +56,7 @@ npm run bible        # series/<slug>/bible/series.yaml -> series/<slug>/remotion
 npm run fonts        # only if public/fonts is missing: download the OFL fonts the bible names
 npm run studio       # live preview
 npm run still  -- RoadBike-Hero out/hero.png --frame=0
-npm run render:ep -- --concurrency=3                         # full episode (see scripts/render-episode.ts)
+npm run render:ep -- --ep=road-bike/ep02 --concurrency=3      # full episode (see scripts/render-episode.ts)
 ```
 
 ### Episodes with real narration
@@ -67,17 +67,23 @@ narration starts, the Captions use the word timings, and the actions inside a be
 `shared/narration.tsx`). Without a manifest it falls back to estimated durations. **Pacing:** `pipeline/pace.py` (run by
 `render-episode.ts`, no TTS) adds silence after sentences and beats (bible `pacing:`, per-beat `pause_before_ms` (cold open) / `pause_after_ms` / `reveal` in
 `episode.yaml`) and writes `paced/<beat>.wav` + `paced_manifest.json`, which the composition prefers over `manifest.json`
-(only the plain manifest uses `pause_between_beats_ms`). **Brand layer** (all series): `brand.yaml` at the repo root -> `shared/brand.tsx` (`Watermarks` from frame 0, `BrandCloser` (tagline -> CTA -> handle, staggered stack push, no boxes, soft scrim, one landing tock each) in an extra `end_hold_s` at the end (5.0 s; Ep01 pins 3.0 s in its own module); self-generated SFX: `python3 scripts/make-sfx.py`; `npm run bible` generates `shared/brand.generated.json`). `scripts/spike-check.py <video>` runs the per-second frame-difference spike check. `npx tsx scripts/choreo-report.ts [--ep=road-bike/ep02]` prints camera moves vs the bible
-`look.camera` limits, read times of tags/callouts and the beat timeline.
+(only the plain manifest uses `pause_between_beats_ms`). **Brand layer** (all series): `brand.yaml` at the repo root -> `shared/brand.tsx` (`Watermarks` from frame 0, `BrandCloser` (tagline -> CTA -> handle, staggered stack push, no boxes, soft scrim, one landing tock each) in an extra `end_hold_s` at the end (5.0 s; Ep01 pins 3.0 s in its own module); self-generated SFX: `python3 scripts/make-sfx.py`; `npm run bible` generates `shared/brand.generated.json`). `scripts/spike-check.py <video>` runs the per-second frame-difference spike check. `npx tsx scripts/choreo-report.ts --ep=road-bike/ep02` prints camera moves vs the bible
+`look.camera` limits, read times of tags/callouts and the beat timeline (with the closer hold the episode pins in its `module.ts`).
 
 ```
-npm run render:ep                                   # video -> out/road-bike/ep01-build-a-road-bike/en/ep01_en.mp4 (h264 + AAC)
-npm run render:ep -- --still=600                    # one frame -> out/ep01_storyboard/ep01_en_f00600.png
-npm run render:ep -- --concurrency=3 --scale=0.5    # anything else is passed on to `remotion render`
-npm run render:ep -- --rough-cut --concurrency=3        # rough cut: 540x960, 30 fps, x264 veryfast, loudnorm -14 LUFS -> ep01_en_roughcut.mp4
-npm run render:ep -- --rough-cut --beats=hook,wheels    # only those beats' frames; ONE FILE PER BEAT: ep01_en_roughcut_beat_<id>.mp4
-npm run link:narration && npm run studio            # make the narration visible to the Studio
+npm run render:ep -- --ep=road-bike/ep02                  # video -> out/road-bike/ep02-the-click/en/ep02_en.mp4 (h264 + AAC)
+npm run render:ep -- --ep=road-bike/ep02 --still=600     # one frame -> out/ep02_storyboard/ep02_en_f00600.png
+npm run render:ep -- --ep=road-bike/ep02 --concurrency=3 --scale=0.5   # anything else is passed on to `remotion render`
+npm run render:ep -- --ep=road-bike/ep02 --rough-cut --concurrency=3   # rough cut: 540x960, 30 fps, x264 veryfast, loudnorm -14 LUFS -> ep02_en_roughcut.mp4
+npm run render:ep -- --ep=road-bike/ep02 --rough-cut --beats=hook,recap   # only those beats' frames; ONE FILE PER BEAT: ep02_en_roughcut_beat_<id>.mp4
+npm run render:ep -- --ep=road-bike/ep02 --rough-cut --dry-run   # prints the composition id, narration folders and output file, runs nothing
+npm run link:narration -- --ep=road-bike/ep02 && npm run studio  # make the narration visible to the Studio
 ```
+
+Every script that works on one episode takes `--ep=<series>/<epNN>` (the full slug `road-bike/ep02-the-click` works too) and `--lang=<code>` (default `en`);
+`scripts/lib/episodeArgs.ts` resolves series, episode folder, composition id (from the episode's `module.ts`), narration folders and output paths.
+There is **no default episode**: without `--ep` a script stops and lists the episodes that exist. `render-episode.ts` still accepts the old
+`--series=<s> --episode=<slug> [--id=<Comp>]` for one release and prints a deprecation warning. (The Python pipeline CLIs `voice.py`, `vc.py`, `pace.py` still take a positional episode folder.)
 
 `scripts/render-episode.ts` symlinks the narration folder into `public/narration/<series>/<episode>/<lang>` (git-ignored; the audio is
 never copied or committed) so `staticFile()` can reach it, regenerates the bible/episode JSON, then renders.
@@ -85,10 +91,10 @@ never copied or committed) so `staticFile()` can reach it, regenerates the bible
 Beat ranges come from the narration manifest with the same timing code as the composition (`scripts/beat-timing.ts`), so a
 beat re-render matches the same frames of the full render. `--beats` also works without `--rough-cut` (full resolution, no loudnorm).
 
-Model sheet (review level 2a): `npx tsx scripts/model-sheet.ts [--only=wheels,brakes] [--out=out/model-sheet]` renders `RoadBike-ModelSheet` stills (one isolated part each)
+Model sheet (review level 2a): `npx tsx scripts/model-sheet.ts [--only=wheels,brakes] [--out=out/model-sheet]` renders `RoadBike-ModelSheet` stills (road-bike only for now) (one isolated part each)
 and lays them out as `<out>/sheet_<group>.jpg` (rows = parts; columns = solid side / three-quarter / close-up, ghost, highlight).
 
-Storyboard (review level 2b; real key frames from the 3D scene, made by `scripts/storyboard.ts --frames=a,b,c --out=out/storyboard_rNN [--id=<Comp>]` or `scripts/review-storyboard.ts jobs.json`). It writes only PNGs; add `--prep` after a narration or episode.yaml change to re-link narration and re-run bible first.
+Storyboard (review level 2b; real key frames from the 3D scene, made by `scripts/storyboard.ts --ep=road-bike/ep02 --frames=a,b,c --out=out/storyboard_rNN` or `scripts/review-storyboard.ts jobs.json --ep=road-bike/ep02`; for a composition that is not an episode (Hero, ModelSheet) pass `--id=<Comp>` instead of `--ep`). It writes only PNGs; add `--prep` after a narration or episode.yaml change to re-link that episode's narration and re-run bible first.
 
 A series registers compositions by exporting `compositions` from `series/<slug>/remotion/index.tsx`;
 `src/Root.tsx` picks every series up automatically. Shared building blocks (toon material + outlines, stage,

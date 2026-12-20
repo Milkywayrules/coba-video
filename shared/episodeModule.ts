@@ -3,21 +3,22 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { BeatScript } from "./narration";
-// The build options are Ep01's today (Ep02 reuses them); each episode has its own `Choreo` (frame state differs), the review scripts only need `ReviewChoreo`.
-import type { BuildOptions, Choreo } from "../series/road-bike/remotion/ep01/choreo";
+import type { OrbitParams } from "./camera";
+import type { BuildOptions, CalloutSpec, CameraMove, CardKind, CardSpec } from "./choreoTypes";
 
-/** The build options the review scripts pass: Ep01's, with the card types widened (Ep02 has recap cards). */
-export type ReviewBuildOptions = Omit<BuildOptions, "cards"> & { cards: Record<string, { type: "title" | "stat" | "alert" | "recap"; text: string }[]> };
-
-/** The part of an episode's choreography the review scripts (choreo-report, render-episode --beats) use. */
-export type ReviewChoreo = Pick<Choreo, "callouts" | "cameraPlan" | "cameraOrbit" | "calloutAnchor"> & {
-  /** Spec tags and recap cards (`variant` is the card type; a recap card has its items in `text`, split on "|"). */
-  cards: { variant: string; text: string; start: number; end: number }[];
-};
+/** The part of an episode's choreography the review scripts (choreo-report, choreo-golden, regress-stills, render-episode --beats) use. Each episode's own `Choreo` has more (frame state). */
+export interface ReviewChoreo {
+  cards: CardSpec[];
+  callouts: CalloutSpec[];
+  cameraPlan: (width: number, height: number) => CameraMove[];
+  cameraOrbit: (f: number, width: number, height: number) => OrbitParams;
+  /** Where a callout anchor is on screen at frame `f`, and the radius of the ring drawn around it (px). */
+  calloutAnchor: (key: string, f: number, width: number, height: number) => { screen: [number, number]; radius: number };
+}
 
 export interface EpisodeModuleBeat {
   id: string;
-  cards?: { type: "title" | "stat" | "alert" | "recap"; text: { en: string } }[];
+  cards?: { type: CardKind; text: { en: string } }[];
   callouts?: { part: string; text: { en: string } }[];
 }
 
@@ -30,7 +31,7 @@ export interface EpisodeModule {
   episode: { beats: EpisodeModuleBeat[] };
   beatScript: (lang: "en") => BeatScript[];
   cardText: (s: string) => string;
-  buildChoreo(o: ReviewBuildOptions): ReviewChoreo; // method syntax: bivariant, so Ep01 (narrower card types) and Ep02 (recap cards) both fit
+  buildChoreo: (o: BuildOptions) => ReviewChoreo;
 }
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -44,6 +45,3 @@ export const loadEpisodeModule = async (ep: string): Promise<EpisodeModule> => {
   if (!mod.episodeModule) throw new Error(`${file} does not export episodeModule`);
   return mod.episodeModule;
 };
-
-/** --ep=<series>/<epNN> from argv, default road-bike/ep01 */
-export const epArg = (argv = process.argv): string => argv.find((a) => a.startsWith("--ep="))?.slice(5) ?? "road-bike/ep01";

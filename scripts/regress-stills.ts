@@ -12,6 +12,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { episodesWithFixture, fixturePaced, loadEpisodeContext, pinnedEndHoldS, repoRoot, type EpisodeContext } from "./episode-context";
+import { episodesFromArgv } from "./lib/episodeArgs";
 import { bundleProject, chromiumVersion, openStillBrowser, renderStills, type StillBrowser } from "./still-session";
 
 const args = process.argv.slice(2);
@@ -119,7 +120,7 @@ const withWorktree = async <T>(commit: string, narration: { series: string; slug
 };
 
 // ---- main ----------------------------------------------------------------------------------------------------------------------
-const eps = args.includes("--all") ? await episodesWithFixture() : args.filter((a) => a.startsWith("--ep=")).map((a) => a.slice(5));
+const eps = args.includes("--all") ? await episodesWithFixture() : (await episodesFromArgv(args)).map((e) => e.ep);
 if (!eps.length) {
   console.error("usage: tsx scripts/regress-stills.ts --ep=road-bike/ep01 [--ep=...] | --all  [--base=<git commit>]");
   process.exit(2);
@@ -142,7 +143,7 @@ for (const ep of eps) {
   eis.push({ ep, ctx, endHoldS, narrationSha256 });
 }
 // the existing link step of render-episode.ts (no pacing: it would rewrite out/**/paced*)
-for (const { ctx } of eis) sh("npx", ["tsx", "scripts/render-episode.ts", `--series=${ctx.mod.series}`, `--episode=${ctx.mod.slug}`, "--link-only", "--no-pace"]);
+for (const { ep } of eis) sh("npx", ["tsx", "scripts/render-episode.ts", `--ep=${ep}`, "--link-only", "--no-pace"]);
 
 const browser: StillBrowser = await openStillBrowser();
 let failed = 0;

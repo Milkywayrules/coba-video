@@ -12,7 +12,7 @@ if you have it, instead of guessing; the series bible still wins over its generi
 
 Read first: CLAUDE.md, docs/LESSONS.md (every rule there came from a human review: follow all of them),
 docs/GLOSSARY.md, the series bible, the episode's `episode.yaml`, and the previous episode's composition as the model
-(Ep01: `series/road-bike/remotion/ep01/` — `Ep01.tsx`, `choreo.ts`, `episode.ts`, `overlays.tsx`).
+(Ep02: `series/road-bike/remotion/ep02/` — `Ep02.tsx`, `choreo.ts`, `episode.ts`, `module.ts`, `overlays.tsx`; Ep01 pins a 3 s closer as a published-episode exception). Shared pieces: `shared/tracks.ts` (animation helpers) and `shared/choreoTypes.ts` (`CardSpec`, `CalloutSpec`, `CameraMove`, `BuildOptions`): import them, never from another episode's folder.
 
 Rules:
 - Timing hangs on spoken words (`cueFrame` in `shared/narration.tsx`) from the paced manifest; never hard-code seconds.
@@ -25,6 +25,6 @@ Rules:
 - Pure function of the frame. `npx tsc --noEmit` clean.
 
 Proof (stop here unless told otherwise): `npx tsx scripts/choreo-report.ts --ep=<series>/<epNN>` passes (the episode folder exports `module.ts`, contract in
-`shared/episodeModule.ts`, copy `ep01/module.ts`),
-then a storyboard of 6–10 key frames (`scripts/storyboard.ts`) that you look at yourself. Report in under 200 words: files changed,
+`shared/episodeModule.ts`, copy `ep02/module.ts`),
+then a storyboard of 6–10 key frames (`scripts/storyboard.ts --ep=<series>/<epNN> --frames=... --out=...`) that you look at yourself. Report in under 200 words: files changed,
 report numbers, still paths, open issues. Don't commit, don't render full videos.

@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { episodesWithFixture, fixtureManifest, loadEpisodeContext, pinnedEndHoldS, repoRoot } from "./episode-context";
+import { episodesFromArgv } from "./lib/episodeArgs";
 
 const W = 1080;
 const H = 1920;
@@ -20,7 +21,6 @@ const ANCHOR_STEP = 3;
 
 const args = process.argv.slice(2);
 const update = args.includes("--update");
-const epArgs = args.filter((a) => a.startsWith("--ep=")).map((a) => a.slice(5));
 
 const goldenPath = (ep: string): string => path.join(repoRoot, "tests", "golden", `${ep}.json`);
 
@@ -170,7 +170,7 @@ const check = async (ep: string): Promise<boolean> => {
   return false;
 };
 
-const eps = args.includes("--all") ? await episodesWithFixture() : epArgs;
+const eps = args.includes("--all") ? await episodesWithFixture() : (await episodesFromArgv(args)).map((e) => e.ep);
 if (!eps.length) {
   console.error("usage: tsx scripts/choreo-golden.ts --ep=road-bike/ep01 [--ep=...] | --all  [--update]");
   process.exit(2);

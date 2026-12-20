@@ -171,9 +171,10 @@ export const Ep01: React.FC<Ep01Props> = ({ narrationDir, timing: timingProp, id
 
         {idPass ? null : (
           <>
-            {ch.cards.map((c, i) => (
-              <SpecTagCard key={i} variant={c.variant} text={c.text} startFrame={c.start} endFrame={c.end} />
-            ))}
+            {ch.cards.map((c, i) =>
+              // Ep01 has no recap card (CardSpec is shared with Ep02, which does)
+              c.variant === "recap" ? null : <SpecTagCard key={i} variant={c.variant} text={c.text} startFrame={c.start} endFrame={c.end} />,
+            )}
             {ch.callouts.map((c, i) => {
               if (f < c.start || f > c.end + 8) return null;
               const a = ch.calloutAnchor(c.anchor, f, width, height);

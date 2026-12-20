@@ -47,7 +47,8 @@ import { FRONT_CALIPER } from "../bike/Brakes";
 import { CASSETTE } from "../bike/dims";
 import { HW_R_GIANT, HW_R_NORMAL, HW_R_REAR, highWheelerPoints } from "../bike/HighWheeler";
 import { PAWLS, RATCHET_STEP, RATCHET_TEETH } from "./props3d";
-import { clamp01, dropK, ease, lerp, prog, smooth, track, type Key } from "./tracks";
+import type { BuildOptions, CalloutSpec, CameraMove, CardSpec } from "../../../../shared/choreoTypes";
+import { clamp01, dropK, ease, lerp, prog, smooth, track, type Key } from "../../../../shared/tracks";
 
 export const FPS = 30;
 const sec = (s: number) => Math.round(s * FPS);
@@ -156,44 +157,6 @@ export interface FrameState {
   ratchet?: { appear: number; phi: number; glow: number[]; kick: number[]; pulse: number };
 }
 
-export interface CardSpec {
-  variant: "title" | "stat" | "alert";
-  text: string;
-  start: number;
-  end: number;
-}
-
-export interface CalloutSpec {
-  /** Key in PART_ANCHORS. */
-  anchor: string;
-  label: string;
-  start: number;
-  end: number;
-  /** Where the tag sits relative to the anchor, px. */
-  offset: [number, number];
-  /** Ring around the part. False when a 3D Highlight rings the same part meanwhile: one ring at a time. */
-  marker: boolean;
-}
-
-export interface CameraMove {
-  index: number;
-  arriveFrame: number;
-  startFrame: number;
-  authoredMoveS: number;
-  /** Seconds the move really takes (>= authored, >= min_move_s, >= what the speed limits need). */
-  moveS: number;
-  /** True when the limits forced it to be longer than authored. */
-  stretched: boolean;
-  deg: number;
-  zoom: number;
-  pan: number;
-  needS: number;
-  /** Still time between the previous arrival and the start of this move. */
-  holdBeforeS: number;
-  az: number;
-  el: number;
-}
-
 export interface Choreo {
   focus: FocusKeyframe[];
   placeholders: FocusKeyframe[];
@@ -223,16 +186,6 @@ export interface Choreo {
   dots: { from: number; to: number; end: number };
   counter: { start: number; end: number; turnsAt: (f: number) => number };
   rulerLabel: { start: number; end: number };
-}
-
-export interface BuildOptions {
-  timing: EpisodeTiming;
-  bible: Bible;
-  cards: Record<string, { type: "title" | "stat" | "alert"; text: string }[]>;
-  /** Callout text from episode.yaml: beat id -> part name (as written in the yaml) -> label. */
-  callouts: Record<string, Record<string, string>>;
-  /** Seconds at the end of the episode that belong to the brand closer (no narration): the last camera move keeps going, the teaser tag leaves when it starts. */
-  endHoldS?: number;
 }
 
 export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutData, endHoldS = 0 }: BuildOptions): Choreo => {
