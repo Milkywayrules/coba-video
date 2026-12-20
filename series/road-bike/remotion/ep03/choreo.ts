@@ -621,8 +621,10 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       const s = sArr[idx(f)];
       const g = rdAt(s);
       const p = rdLinkAt(g.z - Z_CH).pins[2];
-      if (fx.pull > 0.01) out.push({ from: [p[0] - 24, p[1] + 10, p[2] + 16], to: [p[0] - 24, p[1] + 10, p[2] - 12], alpha: fx.pull, color: "accent", width: 5 });
-      if (fx.spring > 0.01) out.push({ from: [p[0] + 20, p[1] + 10, p[2] - 12], to: [p[0] + 20, p[1] + 10, p[2] + 16], alpha: fx.spring, color: "pair_b", width: 5 });
+      // along the cable, not along z: from the derailleur close-up (az about -52) a z arrow points at the lens and reads as a blob (rough cut r01).
+      // The cable pull runs forward (+x, towards the shifter) above the cable; the spring's pull back runs rearward below it.
+      if (fx.pull > 0.01) out.push({ from: [p[0] + 35, p[1] + 4, p[2]], to: [p[0] + 105, p[1] + 4, p[2]], alpha: fx.pull, color: "accent", width: 7 });
+      if (fx.spring > 0.01) out.push({ from: [p[0] + 105, p[1] - 34, p[2]], to: [p[0] + 35, p[1] - 34, p[2]], alpha: fx.spring, color: "pair_b", width: 7 });
     }
     return out;
   };
