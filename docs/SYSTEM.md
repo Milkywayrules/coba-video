@@ -24,28 +24,44 @@ Every episode script takes `--ep=<series>/<epNN>` (and `--lang`, default `en`) a
 
 ## 1. Skills flow (what runs, in what order)
 
+Every review level ends with Claude's own review, then a hand-off with two lists ("Fixed before you saw it",
+"Proposals"). Only the human moves an episode past a level; each approved level is merged as one PR (section 4).
+
 ```mermaid
 flowchart TD
     idea([You: topic idea]) --> isNew{New series?}
     isNew -- yes --> newSeries["/new-series<br/>folder + bible interview"]
     newSeries --> casting["/voice-casting<br/>pick the narrator"]
     casting --> newEp
-    isNew -- no --> newEp["/new-episode<br/>script → episode.yaml<br/>checked against canon"]
-    newEp --> ok1{You approve<br/>the script?}
-    ok1 -- edits --> newEp
-    ok1 -- yes --> narrate["/narrate<br/>voice per beat, 4 takes,<br/>Whisper check, voice conversion"]
-    narrate --> render["/render<br/>scenes + full video"]
-    render --> qa["/qa<br/>facts, safe zones, contrast,<br/>caption sync, audio"]
-    qa -- fails --> render
-    qa --> ok2{You approve<br/>the video?}
-    ok2 -- changes --> render
-    ok2 -- yes --> kit["/publish-kit<br/>title, description,<br/>hashtags, cover"]
+    isNew -- no --> newEp["/new-episode<br/>script + shot list,<br/>research gate, canon check"]
+    newEp --> fc[[fact-checker agent]] --> L1{"Level 1<br/>You approve the script?"}
+    L1 -- edits --> newEp
+    L1 -- yes --> narrate["/narrate<br/>VoxCPM2 takes, Whisper check,<br/>Chatterbox VC, pacing"]
+    L1 -- yes --> sheet["/render model sheet<br/>new parts: solid / ghost / highlight"]
+    sheet --> L2a{"Level 2a<br/>You approve the parts?"}
+    L2a -- changes --> sheet
+    L2a -- yes --> board["/render storyboard<br/>real key frames from the 3D scene"]
+    narrate --> board
+    board --> L2b{"Level 2b<br/>You approve the look?<br/>(storyboard + narration = animatic)"}
+    L2b -- changes --> board
+    L2b -- yes --> rough["/render rough cut<br/>half resolution, full fps"]
+    rough --> qa3["/qa motion checks<br/>camera, spin, safe zones, captions"]
+    qa3 --> L3{"Level 3<br/>You approve the motion?"}
+    L3 -- "changes (only that beat)" --> rough
+    L3 -- yes --> final["/render final<br/>full resolution, -14 LUFS"]
+    final --> qa4["/qa final checks<br/>hard cap 170 s, loudness"]
+    qa4 --> L4{"Level 4<br/>You approve to publish?"}
+    L4 -- changes --> final
+    L4 -- yes --> kit["/publish-kit<br/>title, caption, cover"]
     kit --> rel["/release<br/>draft GitHub release"]
     rel --> post([You post on YT Shorts / TT / IG])
-    post --> learn([Views + comments]) --> idea
+    post --> pub["release made public<br/>status: published"]
+    pub --> learn([Views + comments]) --> idea
+    learn -. "after every review level<br/>and every post" .-> lessons[["docs/LESSONS.md + skills updated<br/>next episode starts better"]]
+    lessons -.-> idea
 
-    render -. delegates .-> pm[[parts-modeler agent<br/>new 3D parts]]
-    render -. delegates .-> sb[[scene-builder agent<br/>beats → scenes]]
+    sheet -. delegates .-> pm[[parts-modeler agent]]
+    board -. delegates .-> sb[[scene-builder agent]]
 ```
 
 ## 2. Product view (who does what)
@@ -116,6 +132,42 @@ flowchart LR
     ff --> mp4[(out/…/ep01_en.mp4)]
     skills -. guide .-> VOICE
     skills -. guide .-> VIDEO
+```
+
+## 4. Git and GitHub flow (verasic governance)
+
+Nothing is committed or pushed to `main` directly (a hook blocks it). One episode is one branch and one PR; the human's
+approvals are commits on it. Small fixes, docs and tooling get their own short PRs. Deliverables never enter git.
+
+```mermaid
+flowchart TD
+    subgraph EPISODE ["An episode: one branch, one draft PR"]
+        eb["branch feat/ep03-the-shift<br/>+ draft PR into main"] --> ework[Claude works a review level]
+        ework --> ecommit["commits<br/>(hook checks every message)"]
+        ecommit --> eci{"ci on every push:<br/>typecheck, Python syntax,<br/>npm test"}
+        eci -- red --> ework
+        eci -- green --> erev{"You review the level<br/>(1, 2a, 2b, 3, 4)"}
+        erev -- changes --> ework
+        erev -- "approved 1-3" --> eapp["approval commit<br/>status_log line"] --> ework
+        erev -- "approved 4 (final)" --> emerge["You merge the PR<br/>(merge commit keeps<br/>every approval)"]
+    end
+
+    subgraph SMALL ["Anything else: fix, docs, tooling"]
+        sb["short branch<br/>fix/... docs/... chore/..."] --> spr[small PR] --> sci{ci green?}
+        sci -- no --> sb
+        sci -- yes --> smerge["Claude squash-merges,<br/>tells you in the hand-off"]
+    end
+
+    emerge --> main([main = approved truth])
+    smerge --> main
+    direct["git push to main"] -. "blocked by pre-push hook" .-> x((no))
+
+    subgraph RELEASE [Deliverables: never in git history]
+        stage["scripts/stage-release.sh<br/>orphan branch release-staging/tag"] --> wf["workflow release-from-staging<br/>release + assets + sha256"]
+        wf --> draft[(Draft release)]
+        draft -- "after you post" --> public[(Public release)]
+    end
+    erev -. "final approved" .-> stage
 ```
 
 ## Episode status (production tracking)
