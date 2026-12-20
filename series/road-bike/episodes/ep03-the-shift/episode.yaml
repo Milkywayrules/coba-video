@@ -37,6 +37,7 @@ beats:
     say:
       en: "Watch the chain. Still pedaling... and it jumps to a bigger cog. How?"
     mood: explain
+    take: { en: 3 }            # human pick by ear, 2026-12-20 (6 new takes; the old take 2's "How?" went up to a scream in voice conversion)
     pause_before_ms: 1000      # COLD OPEN like Ep02: 1 s of the real thing with no voice (cranks turning, the chain climbing one cog)
     visual: "Cold open, close-up of the cassette from behind the wheel: the cranks keep turning, the derailleur moves in, and the chain climbs from one cog to the next bigger one. Then the camera pulls out to the whole bike on the road slab."
     camera: "close-up of the cassette and derailleur, pull-out to the wide three-quarter on \"How?\""

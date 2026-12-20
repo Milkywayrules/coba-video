@@ -98,6 +98,9 @@
         "en": "Watch the chain. Still pedaling... and it jumps to a bigger cog. How?"
       },
       "mood": "explain",
+      "take": {
+        "en": 3
+      },
       "pause_before_ms": 1000,
       "visual": "Cold open, close-up of the cassette from behind the wheel: the cranks keep turning, the derailleur moves in, and the chain climbs from one cog to the next bigger one. Then the camera pulls out to the whole bike on the road slab.",
       "camera": "close-up of the cassette and derailleur, pull-out to the wide three-quarter on \"How?\""
