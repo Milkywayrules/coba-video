@@ -57,6 +57,8 @@ flowchart TD
     rel --> post([You post on YT Shorts / TT / IG])
     post --> pub["release made public<br/>status: published"]
     pub --> learn([Views + comments]) --> idea
+    learn -. "after every review level<br/>and every post" .-> lessons[["docs/LESSONS.md + skills updated<br/>next episode starts better"]]
+    lessons -.-> idea
 
     sheet -. delegates .-> pm[[parts-modeler agent]]
     board -. delegates .-> sb[[scene-builder agent]]
@@ -134,33 +136,38 @@ flowchart LR
 
 ## 4. Git and GitHub flow (verasic governance)
 
-Nothing is committed or pushed to `main` directly (a hook blocks it). Episode work gets one branch per review level;
-deliverables never enter git and go to a GitHub release via a staging branch.
+Nothing is committed or pushed to `main` directly (a hook blocks it). One episode is one branch and one PR; the human's
+approvals are commits on it. Small fixes, docs and tooling get their own short PRs. Deliverables never enter git.
 
 ```mermaid
 flowchart TD
-    start([Work starts:<br/>a review level or a fix]) --> br["git switch -c feat/ep03-model-sheet<br/>(fix/..., chore/..., docs/...)"]
-    br --> work[Claude edits code, bible, script]
-    work --> commit["git commit"]
-    commit --> hooks{"commit-msg hook:<br/>type: summary, lowercase,<br/>no period, blank line"}
-    hooks -- rejected --> commit
-    hooks -- ok --> push["git push the branch"]
-    push --> pr["Pull request into main"]
-    pr --> ci{"GitHub CI job ci:<br/>typecheck, Python syntax,<br/>npm test (choreo golden)"}
-    ci -- red --> work
-    ci -- green --> review{"You approve<br/>(the review level)"}
-    review -- changes --> work
-    review -- yes --> merge["Merge into main"]
-    merge --> done([main = approved truth])
+    subgraph EPISODE ["An episode: one branch, one draft PR"]
+        eb["branch feat/ep03-the-shift<br/>+ draft PR into main"] --> ework[Claude works a review level]
+        ework --> ecommit["commits<br/>(hook checks every message)"]
+        ecommit --> eci{"ci on every push:<br/>typecheck, Python syntax,<br/>npm test"}
+        eci -- red --> ework
+        eci -- green --> erev{"You review the level<br/>(1, 2a, 2b, 3, 4)"}
+        erev -- changes --> ework
+        erev -- "approved 1-3" --> eapp["approval commit<br/>status_log line"] --> ework
+        erev -- "approved 4 (final)" --> emerge["You merge the PR<br/>(merge commit keeps<br/>every approval)"]
+    end
 
+    subgraph SMALL ["Anything else: fix, docs, tooling"]
+        sb["short branch<br/>fix/... docs/... chore/..."] --> spr[small PR] --> sci{ci green?}
+        sci -- no --> sb
+        sci -- yes --> smerge["Claude squash-merges,<br/>tells you in the hand-off"]
+    end
+
+    emerge --> main([main = approved truth])
+    smerge --> main
     direct["git push to main"] -. "blocked by pre-push hook" .-> x((no))
 
     subgraph RELEASE [Deliverables: never in git history]
-        stage["scripts/stage-release.sh<br/>orphan branch release-staging/tag"] --> wf["workflow release-from-staging<br/>creates the release, uploads assets + sha256,<br/>deletes the staging branch"]
+        stage["scripts/stage-release.sh<br/>orphan branch release-staging/tag"] --> wf["workflow release-from-staging<br/>release + assets + sha256"]
         wf --> draft[(Draft release)]
         draft -- "after you post" --> public[(Public release)]
     end
-    done -.-> stage
+    erev -. "final approved" .-> stage
 ```
 
 ## Episode status (production tracking)
