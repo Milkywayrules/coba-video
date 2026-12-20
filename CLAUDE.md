@@ -2,7 +2,7 @@
 
 Read `README.md` first, then `docs/SYSTEM.md` (how the pipeline works), `docs/GLOSSARY.md` (names of
 on-screen elements), `docs/LESSONS.md` (what past reviews taught us; add to it after each review round),
-`docs/STORY-PATTERNS.md` (story spines), optionally `docs/PRODUCTION-GLOSSARY.md` (industry terms) and the bible of the series you are touching (`series/<slug>/bible/`).
+`docs/STORY-PATTERNS.md` (story spines), `docs/CODEMAP.md` (where code lives, before touching code), optionally `docs/PRODUCTION-GLOSSARY.md` (industry terms) and the bible of the series you are touching (`series/<slug>/bible/`).
 
 ## Skills and agents
 

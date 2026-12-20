@@ -153,7 +153,7 @@ export interface Ep02Choreo {
    * the click sound (`HOOK_CLICK_VOL`: loud in the cold open, low under the voice, faded out after the title card lands) and the visual weight of its pulse ring.
    */
   hookClicks: { frame: number; vol: number; ring: number }[];
-  /** Windows (frames) of the soft synthesized buzz (sfx/buzz_loop.wav): the fast part of `buzz` and the `loud` comparison. */
+  /** Windows (frames) of the soft synthesized buzz (sfx/buzz_crisp_loop.wav): the fast part of `buzz` and the `loud` comparison. */
   buzzSfx: { from: number; to: number }[];
   /** Spacing (mm) of the denser ring from ours in `loud`. */
   denseDx: number;

@@ -209,11 +209,11 @@ sfx:                         # sparse, low, under the voice; SELF-GENERATED only
   freehub_tick:
     file: public/sfx/freehub_tick.wav   # ep01 teaser: one tick per lit ratchet tooth, ~-24 LUFS-ish under the voice (Ep01.tsx `tickVolume`), fades out under the closer
     license: self-generated (ours, commercial use ok)
-  freehub_tick_close:
-    file: public/sfx/freehub_tick_close.wav   # ep02 hook: the same tick close-miked (fuller body), one per 15 degrees of wheel turn: cold open ~-20 LUFS short-term (Ep02.tsx `HOOK_CLICK_VOL.cold`), under the voice at the low level of freehub_tick (`.voice`), faded out after the title card lands
+  freehub_crisp:
+    file: public/sfx/freehub_crisp_{1..6}.wav   # ep02 (all hub sounds): crisp high-end freehub tick, 6 variants cycled (Ep02.tsx `crispTick`), loudness-matched at -25.5 LUFS; cold open ~-18 LUFS, under the voice `HOOK_CLICK_VOL.voice`. Replaced freehub_tick_close (human, 2026-12-19: "crisp" won)
     license: self-generated (ours, commercial use ok)
-  buzz_loop:
-    file: public/sfx/buzz_loop.wav      # ep02 buzz / loud: a soft 96-ticks-per-second buzz, seamless 1.25 s loop, faded in/out under the voice (Ep02.tsx `buzzVolume`, ~-26 dBFS). Self-made like the others (scripts/make-sfx.py)
+  buzz_crisp_loop:
+    file: public/sfx/buzz_crisp_loop.wav   # ep02 buzz / loud: the crisp tick at 96 clicks/s, seamless 1.25 s loop (Ep02.tsx `buzzVolume`). Replaced buzz_loop (one hub sound per episode)
     license: self-generated (ours, commercial use ok)
 
 signature:

@@ -6,7 +6,6 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
 import {
-  BRAND_END_HOLD_S,
   BackdropGrain,
   BibleProvider,
   BrandCloser,
@@ -37,7 +36,7 @@ import { FPS, buildChoreo, type Ep02Choreo } from "./choreo";
 import { beatScript, cardText, episode } from "./episode";
 import { TickRings, ToothCounter } from "./overlays";
 import { ArcSweep, BlurRing, DenseRing, GreaseDrop, ThreadHelix, WaveRing } from "./props3d";
-import { TAIL_S } from "./module";
+import { EP02_END_HOLD_S, TAIL_S } from "./module";
 
 const baseBible = loadBible(bibleJson, "series/road-bike/remotion/bible.generated.json");
 
@@ -100,7 +99,7 @@ const choreoFor = (timing: EpisodeTiming): Ep02Choreo => {
   const key = `${timing.totalFrames}:${timing.beats.map((b) => b.startFrame).join(",")}:${timing.beats.map((b) => b.words.length).join(",")}`;
   let c = choreoCache.get(key);
   if (!c) {
-    c = buildChoreo({ timing, bible: baseBible, cards: cardsByBeat, callouts: calloutsByBeat, endHoldS: BRAND_END_HOLD_S });
+    c = buildChoreo({ timing, bible: baseBible, cards: cardsByBeat, callouts: calloutsByBeat, endHoldS: EP02_END_HOLD_S });
     choreoCache.set(key, c);
   }
   return c;
@@ -117,7 +116,7 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
   const { width, height } = useVideoConfig();
   const timing = useMemo(() => timingProp ?? timingFor(null), [timingProp]);
   const ch = choreoFor(timing);
-  const closerStart = timing.totalFrames - Math.round(BRAND_END_HOLD_S * EP02_FPS);
+  const closerStart = timing.totalFrames - Math.round(EP02_END_HOLD_S * EP02_FPS);
   const words: CaptionWord[] = useMemo(() => retimeTicks(timing.beats.flatMap((b) => b.words), timing.byId.hook), [timing]);
 
   const f = frame;
