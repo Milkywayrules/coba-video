@@ -27,4 +27,4 @@ The required status check name is **`ci`**. Do not rename the job without updati
 
 ## Hard protection
 
-Active since 2026-12-20: the repository ruleset **protect main** (Settings → Rules → Rulesets) requires a PR (0 approvals, since the owner's account opens the PRs and cannot approve its own), the `ci` check, and blocks force pushes and deletion, with no bypass. Merge commit and squash are allowed, rebase is off; merged branches are deleted automatically.
+Active since 2026-12-20: the repository ruleset **protect main** (Settings → Rules → Rulesets) requires a PR (0 approvals: Claude opens the PRs through the owner's GitHub login, so GitHub counts the owner as author and will not let them press Approve; the owner approves in chat, Claude records it as an approval commit, and the owner merges episode PRs), the `ci` check, and blocks force pushes and deletion, with no bypass. Merge commit and squash are allowed, rebase is off; merged branches are deleted automatically.
