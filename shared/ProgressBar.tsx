@@ -6,14 +6,17 @@
 //   round 2 (human liked B's per-step fill and C's step number):
 //   steps_label - "STEP n / N" on the left, B's segments on the right
 //   steps_chip  - B's segments full width, a small "n / N" chip riding under the current segment
-//   steps_count - B's segments with a big "n" + small "/ N" on the right end
+//   steps_count - B's segments with a big "n" + small "/ N" on the right end   <- human pick (F), round 3 varies it:
+//   count_left  - F mirrored: the big number on the left, segments to the right
+//   count_pop   - F with a bigger number that pops (overshoot) when the step changes
+//   count_bold  - F with thick segments and an ink-outlined number (reads on any background)
 // Pure function of the frame: segments are frame ranges from the episode timing.
 import React from "react";
 import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { useBible } from "./bible";
 import { fontFamily } from "./fonts";
 
-export type ProgressVariant = "line" | "steps" | "pips" | "steps_label" | "steps_chip" | "steps_count";
+export type ProgressVariant = "line" | "steps" | "pips" | "steps_label" | "steps_chip" | "steps_count" | "count_left" | "count_pop" | "count_bold";
 export interface ProgressSegment {
   startFrame: number;
   endFrame: number;
@@ -112,6 +115,38 @@ export const ProgressBar: React.FC<{
         <div style={{ position: "absolute", right: left, top: top - 30 * k, display: "flex", alignItems: "baseline", gap: 6 * k }}>
           {label(60, step, { color: p.accent })}
           {label(30, `/ ${segments.length}`)}
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "count_left") {
+    const countW = 160 * k;
+    return (
+      <div style={{ position: "absolute", inset: 0, opacity: alpha }}>
+        <div style={{ position: "absolute", left, top: top - 30 * k, display: "flex", alignItems: "baseline", gap: 6 * k }}>
+          {label(60, step, { color: p.accent })}
+          {label(30, `/ ${segments.length}`)}
+        </div>
+        {segRow(left + countW, barW - countW)}
+      </div>
+    );
+  }
+
+  if (variant === "count_pop" || variant === "count_bold") {
+    const bold = variant === "count_bold";
+    const size = bold ? 72 : 84;
+    const countW = (bold ? 175 : 190) * k;
+    // pop: overshoot to 1.35 at the step change, settle in ~8 frames
+    const since = frame - (segments[Math.max(0, step - 1)]?.startFrame ?? 0);
+    const pop = !bold && since >= 0 && since < 10 ? 1 + 0.35 * Math.exp(-since / 3) * Math.cos(since / 3) : 1;
+    const ink = bold ? { WebkitTextStroke: `${8 * k}px ${p.background}`, paintOrder: "stroke fill" as const, textShadow: `0 ${5 * k}px 0 ${p.background}` } : {};
+    return (
+      <div style={{ position: "absolute", inset: 0, opacity: alpha }}>
+        {segRow(left, barW - countW, (bold ? 20 : 12) * k, (bold ? 10 : 8) * k)}
+        <div style={{ position: "absolute", right: left, top: top - size * 0.55 * k, display: "flex", alignItems: "baseline", gap: 6 * k }}>
+          {label(size, step, { color: p.accent, transform: `scale(${pop})`, transformOrigin: "50% 60%", ...ink })}
+          {label(bold ? 34 : 32, `/ ${segments.length}`, ink)}
         </div>
       </div>
     );

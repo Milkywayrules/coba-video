@@ -48,8 +48,10 @@ export interface CaptionLayout {
   maxWords: number;
   /** Max characters in one chunk (all lines together). */
   maxChars: number;
-  /** Vertical centre of the caption block, fraction of the frame height. */
+  /** Vertical position of the caption block, fraction of the frame height: its centre, or its top line with `anchor: "top"`. */
   positionY: number;
+  /** "top": the first line always starts at positionY, one line or two (human, 2026-12-20). Default "center". */
+  anchor?: "center" | "top";
 }
 
 export interface CaptionsProps {
@@ -112,7 +114,8 @@ export const Captions: React.FC<CaptionsProps> = ({ words, layout, uppercase = t
         left: 0,
         right: 0,
         top: height * (layout?.positionY ?? captions.position_y),
-        transform: `translateY(-50%) scale(${0.82 + 0.18 * Math.min(pop, 1.15)})`,
+        transform: `${layout?.anchor === "top" ? "" : "translateY(-50%) "}scale(${0.82 + 0.18 * Math.min(pop, 1.15)})`,
+        transformOrigin: layout?.anchor === "top" ? "50% 0" : undefined,
         display: "flex",
         justifyContent: "center",
         flexWrap: rows.length > 1 ? "wrap" : "nowrap",
