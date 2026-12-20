@@ -70,8 +70,11 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
 ## Git and GitHub (verasic governance, human 2026-12-20)
 
 - Never commit or push to `main`. Hooks (lefthook, installed by `npm install`) block a direct push; break-glass
-  `VERASIC_GOVERNANCE_BYPASS=1` only with the human's OK. The `ci` check (typecheck, Python syntax, `npm test`) must pass
-  before any merge.
+  `VERASIC_GOVERNANCE_BYPASS=1` only with the human's OK. On GitHub, the ruleset "protect main" (set by the human,
+  2026-12-20) enforces it server-side: PR required (0 approvals: the PRs are opened with the human's own account, which
+  cannot approve itself), required check `ci`, no force push, no deletion, no bypass; merge methods merge commit and
+  squash (rebase off); merged branches are deleted automatically. The `ci` check (typecheck, Python syntax, `npm test`)
+  must pass before any merge.
 - **One episode = one branch = one PR** (`feat/ep03-the-shift`), opened as a draft when the episode's work starts.
   Commits go on it as work happens; each human approval is its own commit that adds the `status_log` line
   (e.g. `chore(ep03): approve model sheet (level 2a)`), so the approvals live in git history. The human merges it
@@ -87,7 +90,8 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
   (`scripts/hooks/commit-msg` checks the message without stripping them).
 - Release staging branches (`release-staging/<tag>`) are pushed directly, as before; they never touch `main`.
 - GitHub settings changes (protection, repo settings) go through `.agents/skills/verasic-github-governance` and need
-  the human's explicit OK.
+  the human's explicit OK. The cloud proxy blocks settings writes (and deleting remote branches), so Claude reads them
+  with `gh api` and gives the human the click path; Settings → Rules → Rulesets for branch rules.
 - While a subagent is editing the tree, commit exact paths only (never `git add <dir>`).
 
 ## Repo hygiene
