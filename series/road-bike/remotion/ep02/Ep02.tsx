@@ -11,6 +11,7 @@ import {
   BrandCloser,
   Callout,
   Captions,
+  type CaptionLayout,
   FloorGrid,
   NarrationAudio,
   RecapCard,
@@ -62,6 +63,8 @@ export type Ep02Props = {
   bibleOverride?: BibleOverride;
   /** Review only (2026-12-20 preview): draw a progress bar look; the real render never sets it. */
   progress?: ProgressVariant;
+  /** Review only (2026-12-20 preview): caption layout override; the real render never sets it. */
+  captionLayout?: CaptionLayout;
 };
 
 const pauseMs = (): number => {
@@ -117,7 +120,7 @@ const ROAD_DEPTH = 7;
 const STAGE = { depth: ROAD_DEPTH, dashLength: 6, dashGap: 4.5, dashWidth: 0.45, cornerRadius: 0.02 } as const;
 const GRID_Y = -0.402;
 
-export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, idPass = false, sceneOnly = false, bibleOverride, brandTagline: taglineVariant, progress }) => {
+export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, idPass = false, sceneOnly = false, bibleOverride, brandTagline: taglineVariant, progress, captionLayout }) => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const timing = useMemo(() => timingProp ?? timingFor(null), [timingProp]);
@@ -209,7 +212,7 @@ export const Ep02: React.FC<Ep02Props> = ({ narrationDir, timing: timingProp, id
                 endFrame={closerStart}
               />
             ) : null}
-            <Captions words={words} pulseAt={(w) => (isTickWord(w) && w.start < hookTitleStartS ? w.start : undefined)} />
+            <Captions words={words} layout={captionLayout} pulseAt={(w) => (isTickWord(w) && w.start < hookTitleStartS ? w.start : undefined)} />
             <Watermarks closerStartFrame={closerStart} />
             <BrandCloser startFrame={closerStart} tagline={brandTagline(taglineVariant)} cta={episode.closer_cta} />
             <NarrationAudio timing={timing} narrationDir={narrationDir} />

@@ -1,4 +1,5 @@
-// Captions: word-timestamped, 1-3 word chunks, current word highlighted (bible `captions`).
+// Captions: word-timestamped chunks (bible `captions`: 1-3 words on one line), current word highlighted.
+// `layout` (review preview 2026-12-20) overrides the bible: up to 2 balanced lines, more words per chunk, another height.
 import React, { useMemo } from "react";
 import { spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { fitText } from "@remotion/layout-utils";
@@ -31,7 +32,29 @@ export const chunkWords = (words: CaptionWord[], [, maxWords]: [number, number],
   return chunks;
 };
 
+/** Split a chunk into `lines` lines with the most even character counts (words keep their order). */
+export const balanceLines = (chunk: CaptionWord[], lines: number): CaptionWord[][] => {
+  if (lines < 2 || chunk.length < 2) return [chunk];
+  const len = (ws: CaptionWord[]) => ws.reduce((n, w) => n + w.word.length + 1, -1);
+  let best = 1;
+  for (let i = 1; i < chunk.length; i++) if (Math.max(len(chunk.slice(0, i)), len(chunk.slice(i))) < Math.max(len(chunk.slice(0, best)), len(chunk.slice(best)))) best = i;
+  // a short chunk that fits one line stays one line
+  return len(chunk) <= 14 ? [chunk] : [chunk.slice(0, best), chunk.slice(best)];
+};
+
+export interface CaptionLayout {
+  lines: 1 | 2;
+  /** Max words in one chunk. */
+  maxWords: number;
+  /** Max characters in one chunk (all lines together). */
+  maxChars: number;
+  /** Vertical centre of the caption block, fraction of the frame height. */
+  positionY: number;
+}
+
 export interface CaptionsProps {
+  /** Review only: override the bible layout (see CaptionLayout). Absent = the bible. */
+  layout?: CaptionLayout;
   words: CaptionWord[];
   /** Uppercase the captions (default true: punchy short-form look). */
   uppercase?: boolean;
@@ -46,12 +69,15 @@ export interface CaptionsProps {
   pulseS?: number;
 }
 
-export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, holdS = 0.35, pulseAt, pulseScale = 1.15, pulseS = 0.15 }) => {
+export const Captions: React.FC<CaptionsProps> = ({ words, layout, uppercase = true, holdS = 0.35, pulseAt, pulseScale = 1.15, pulseS = 0.15 }) => {
   const { captions, typography, safe_zones: safe } = useBible();
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const fontsReady = useFontsReady();
-  const chunks = useMemo(() => chunkWords(words, captions.words_per_chunk), [words, captions.words_per_chunk]);
+  const chunks = useMemo(
+    () => (layout ? chunkWords(words, [1, layout.maxWords], layout.maxChars) : chunkWords(words, captions.words_per_chunk)),
+    [words, captions.words_per_chunk, layout],
+  );
   if (!fontsReady) return null;
 
   const t = frame / fps;
@@ -72,7 +98,10 @@ export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, hol
   // Always one line inside the side margins: shrink the chunk's font if the bible size would not fit.
   const sideMargin = Math.round(safe.side_margin * width);
   const family = fontFamily(typography.captions);
-  const text = chunk.map((w) => (uppercase ? w.word.toUpperCase() : w.word)).join(" ");
+  const rows = balanceLines(chunk, layout?.lines ?? 1);
+  const text = rows
+    .map((r) => r.map((w) => (uppercase ? w.word.toUpperCase() : w.word)).join(" "))
+    .reduce((a, b) => (b.length > a.length ? b : a));
   const fit = fitText({ text, withinWidth: width - 2 * sideMargin - stroke * 2 - 24, fontFamily: family, fontWeight: 900 }).fontSize;
   const size = Math.min(captions.size_px, Math.floor(fit));
 
@@ -82,11 +111,11 @@ export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, hol
         position: "absolute",
         left: 0,
         right: 0,
-        top: height * captions.position_y,
+        top: height * (layout?.positionY ?? captions.position_y),
         transform: `translateY(-50%) scale(${0.82 + 0.18 * Math.min(pop, 1.15)})`,
         display: "flex",
         justifyContent: "center",
-        flexWrap: "nowrap",
+        flexWrap: rows.length > 1 ? "wrap" : "nowrap",
         gap: `0 ${Math.round(size * 0.26)}px`,
         padding: `0 ${sideMargin}px`,
         maxWidth: width,
@@ -95,13 +124,15 @@ export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, hol
       }}
     >
       {chunk.map((w, i) => {
+        const breakBefore = rows.length > 1 && i === rows[0].length;
         // pop: a quick scale pulse (sine up and down) on the word as it is spoken
         const p0 = pulseAt?.(w);
         const u = p0 === undefined ? 1 : (t - p0) / pulseS;
         const pop = u >= 0 && u < 1 ? 1 + (pulseScale - 1) * Math.sin(Math.PI * u) : 1;
         return (
+        <React.Fragment key={`${idx}-${i}`}>
+        {breakBefore ? <div style={{ flexBasis: "100%", height: 0 }} /> : null}
         <span
-          key={`${idx}-${i}`}
           style={{
             display: "inline-block",
             fontFamily: family,
@@ -119,6 +150,7 @@ export const Captions: React.FC<CaptionsProps> = ({ words, uppercase = true, hol
         >
           {w.word}
         </span>
+        </React.Fragment>
         );
       })}
     </div>

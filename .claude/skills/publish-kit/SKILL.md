@@ -40,6 +40,13 @@ Pick the moment that shows **the part the episode is about**, big and close (hum
 the whole bike, "the whole bike is less interesting"), and always show the episode number.
 Name: `<NNN>_<slug>_epNN_en_cover_vNNN.png`.
 
+## Pinned comment (optional)
+
+A first comment the human posts and pins on each platform after publishing. Use it only when the fact-check names a likely
+"well, actually" that the video leaves out on purpose (a rare exception, an edge case); one or two plain sentences, no links.
+Source: the `research.notes` of `episode.yaml`. Write it as a `## Pinned comment` section in `publish.md`, or "none"
+(human, 2026-12-20).
+
 ## After
 
 Never ask the human for the post links: they give them when they have them (human, 2026-12-19).

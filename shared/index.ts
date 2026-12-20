@@ -14,7 +14,7 @@ export { EpisodeCover, gridCrop, type EpisodeCoverProps } from "./EpisodeCover";
 export { RecapCard, type RecapCardProps } from "./RecapCard";
 export { Callout, type CalloutProps } from "./Callout";
 export * from "./calloutLayout";
-export { Captions, chunkWords, type CaptionWord, type CaptionsProps } from "./Captions";
+export { Captions, chunkWords, balanceLines, type CaptionWord, type CaptionsProps, type CaptionLayout } from "./Captions";
 export { Gear, type GearProps } from "./Gear";
 export type { SeriesComposition, SeriesModule } from "./series";
 export * from "./narration";

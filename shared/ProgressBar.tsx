@@ -3,13 +3,17 @@
 //   line  - one thin continuous bar, time-based
 //   steps - one segment per build step (beat), the current segment fills as it is spoken
 //   pips  - "STEP n / N" + a row of dots, one per build step
+//   round 2 (human liked B's per-step fill and C's step number):
+//   steps_label - "STEP n / N" on the left, B's segments on the right
+//   steps_chip  - B's segments full width, a small "n / N" chip riding under the current segment
+//   steps_count - B's segments with a big "n" + small "/ N" on the right end
 // Pure function of the frame: segments are frame ranges from the episode timing.
 import React from "react";
 import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { useBible } from "./bible";
 import { fontFamily } from "./fonts";
 
-export type ProgressVariant = "line" | "steps" | "pips";
+export type ProgressVariant = "line" | "steps" | "pips" | "steps_label" | "steps_chip" | "steps_count";
 export interface ProgressSegment {
   startFrame: number;
   endFrame: number;
@@ -54,17 +58,61 @@ export const ProgressBar: React.FC<{
     );
   }
 
-  if (variant === "steps") {
-    const h = 12 * k;
-    const gap = 8 * k;
-    const segW = (barW - gap * (segments.length - 1)) / segments.length;
+  const step = Math.min(segments.length, Math.max(1, current < 0 ? done : current + 1));
+  const label = (size: number, children: React.ReactNode, extra: React.CSSProperties = {}) => (
+    <div style={{ fontFamily: fontFamily(bible.typography.cards), fontWeight: 700, fontSize: size * k, letterSpacing: "0.06em", color: p.card_bg, textShadow: shadow, whiteSpace: "nowrap", lineHeight: 1, ...extra }}>
+      {children}
+    </div>
+  );
+  const segRow = (x: number, w: number, h = 12 * k, gap = 8 * k) => {
+    const segW = (w - gap * (segments.length - 1)) / segments.length;
     return (
-      <div style={{ position: "absolute", left, top: top - h / 2, width: barW, height: h, display: "flex", gap, opacity: alpha }}>
+      <div style={{ position: "absolute", left: x, top: top - h / 2, width: w, height: h, display: "flex", gap }}>
         {segments.map((s, i) => (
           <div key={i} style={{ width: segW, height: h, borderRadius: h / 2, background: track, overflow: "hidden", boxShadow: shadow }}>
             <div style={{ width: `${(i < done ? 1 : i === current ? fill(s.startFrame, s.endFrame) : 0) * 100}%`, height: "100%", background: i === current ? p.accent : p.card_bg }} />
           </div>
         ))}
+      </div>
+    );
+  };
+
+  if (variant === "steps") return <div style={{ position: "absolute", inset: 0, opacity: alpha }}>{segRow(left, barW)}</div>;
+
+  if (variant === "steps_label") {
+    const labelW = 230 * k;
+    return (
+      <div style={{ position: "absolute", inset: 0, opacity: alpha }}>
+        <div style={{ position: "absolute", left, top: top - 18 * k }}>{label(36, `STEP ${step} / ${segments.length}`)}</div>
+        {segRow(left + labelW, barW - labelW)}
+      </div>
+    );
+  }
+
+  if (variant === "steps_chip") {
+    const gap = 8 * k;
+    const segW = (barW - gap * (segments.length - 1)) / segments.length;
+    const i = Math.max(0, step - 1);
+    const cx = left + i * (segW + gap) + segW / 2;
+    return (
+      <div style={{ position: "absolute", inset: 0, opacity: alpha }}>
+        {segRow(left, barW)}
+        <div style={{ position: "absolute", left: cx, top: top + 16 * k, transform: "translateX(-50%)", background: p.accent, borderRadius: 8 * k, padding: `${6 * k}px ${12 * k}px`, boxShadow: shadow }}>
+          {label(30, `${step} / ${segments.length}`, { textShadow: "none" })}
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "steps_count") {
+    const countW = 150 * k;
+    return (
+      <div style={{ position: "absolute", inset: 0, opacity: alpha }}>
+        {segRow(left, barW - countW)}
+        <div style={{ position: "absolute", right: left, top: top - 30 * k, display: "flex", alignItems: "baseline", gap: 6 * k }}>
+          {label(60, step, { color: p.accent })}
+          {label(30, `/ ${segments.length}`)}
+        </div>
       </div>
     );
   }
@@ -73,7 +121,6 @@ export const ProgressBar: React.FC<{
   const d = 20 * k;
   const gap = 14 * k;
   const pulse = 1 + 0.18 * Math.max(0, Math.sin(((frame - (segments[current]?.startFrame ?? 0)) / 30) * Math.PI * 2));
-  const step = Math.min(segments.length, Math.max(1, current < 0 ? done : current + 1));
   return (
     <div style={{ position: "absolute", left, top: top - 24 * k, display: "flex", alignItems: "center", gap: 22 * k, opacity: alpha }}>
       <div style={{ fontFamily: fontFamily(bible.typography.cards), fontWeight: 700, fontSize: 36 * k, letterSpacing: "0.06em", color: p.card_bg, textShadow: shadow, whiteSpace: "nowrap" }}>
