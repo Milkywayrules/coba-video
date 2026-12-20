@@ -13,6 +13,7 @@ status_log:
   - { status: script_approved, date: 2026-12-20, note: "human: script + shot list approved; detailed derailleur parts wanted. Open: beat break, progress bar look" }
   - { status: scripting, date: 2026-12-20, note: "reopened for the human-approved beat break: guide beat sentences reordered so it ends on 'lift it up', then ~1.5 s silent slow-motion climb + one clunk" }
   - { status: script_approved, date: 2026-12-20, note: "beat break in (human OK); look from Ep03: progress bar F + 2-line top-aligned captions (bible)" }
+  - { status: script_approved, date: 2026-12-20, note: "level 2a approved (human): detailed rear derailleur model sheet r03 (108-link chain, all 11 cogs on the 50 ring, return spring between the plates); look_approved waits for 2b" }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 4"
 research:
