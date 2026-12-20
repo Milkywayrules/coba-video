@@ -130,8 +130,10 @@ beats:
 
   - id: teaser
     say:
-      en: "Next episode: gears. Twenty-two combinations, but some of them are almost the same gear. Why? See you there."
+      en: "Next episode... Gears. Twenty-two combinations, but some of them are almost the same gear. Why? See you there."
     mood: hype
+    take: { en: 4 }            # human pick by ear, 2026-12-20 (r2 takes, "Next episode... Gears.")
+    sentence_pause_ms: 600     # human: "Why? See you there" needs a breath; longer pauses at the sentence ends of this beat only
     visual: "Both chainrings and the cassette light up; two pairs of combinations with nearly the same ratio glow in the same colour."
     cards: [{ type: stat, text: { en: "NEXT EPISODE | THE GEAR MATH" } }]
     camera: "wide on the drivetrain"

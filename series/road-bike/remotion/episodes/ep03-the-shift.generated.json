@@ -316,9 +316,13 @@
     {
       "id": "teaser",
       "say": {
-        "en": "Next episode: gears. Twenty-two combinations, but some of them are almost the same gear. Why? See you there."
+        "en": "Next episode... Gears. Twenty-two combinations, but some of them are almost the same gear. Why? See you there."
       },
       "mood": "hype",
+      "take": {
+        "en": 4
+      },
+      "sentence_pause_ms": 600,
       "visual": "Both chainrings and the cassette light up; two pairs of combinations with nearly the same ratio glow in the same colour.",
       "cards": [
         {
