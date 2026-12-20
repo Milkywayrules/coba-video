@@ -1,0 +1,25 @@
+# Verasic governance — lefthook standard for new repos
+# Hooks are copied to .github/verasic-governance/hooks/ by bootstrap-repo.sh
+# commit-msg: run wire-hooks.sh after verasic-git-commits-convention is installed (verasic-init)
+
+pre-commit:
+  commands:
+    governance-pre-commit:
+      run: bash .github/verasic-governance/hooks/pre-commit
+
+pre-push:
+  commands:
+    governance-pre-push:
+      run: bash .github/verasic-governance/hooks/pre-push {1}
+      use_stdin: true
+
+# commit-msg wired by wire-hooks.sh when verasic-git-commits-convention is present:
+#   .agents/skills/verasic-git-commits-convention/hooks/commit-msg (preferred)
+#   .cursor/skills/verasic-git-commits-convention/hooks/commit-msg
+
+# coba-video: the wrapper runs the verasic checks but keeps the Co-Authored-By / Claude-Session trailers (human's call).
+# Do not re-run wire-hooks.sh: it would point this back at the stripping hook.
+commit-msg:
+  commands:
+    verasic:
+      run: bash scripts/hooks/commit-msg {1}

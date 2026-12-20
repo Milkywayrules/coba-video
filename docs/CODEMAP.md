@@ -48,3 +48,6 @@ timing into per-frame state (camera, focus, cards, callouts).
 - **Pacing / voice**: bible `pacing:` / `voice:`, per-beat `pause_*_ms`; code in `pipeline/`.
 - **Cover (TikTok/Reels)**: `shared/EpisodeCover.tsx` + `ep0N/Cover.tsx` (registered in `index.tsx`); see `/publish-kit`.
 - **Publish / release**: `publish.md` via `/publish-kit`; `scripts/stage-release.sh` via `/release`.
+- **Git hooks / CI**: `lefthook.yml` (installed by `npm install`), `.github/verasic-governance/hooks/` (block direct push to
+  `main`), `scripts/hooks/commit-msg` (verasic commit checks, trailers kept), `.github/workflows/ci.yml` (job `ci`:
+  typecheck, Python syntax, `npm test`). The verasic skills they use are vendored in `.agents/skills/`.

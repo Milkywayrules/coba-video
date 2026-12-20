@@ -37,6 +37,7 @@
     "@types/react-dom": "19.2.0",
     "@types/three": "0.180.0",
     "@types/webpack-env": "1.18.8",
+    "lefthook": "2.3.3",
     "tsx": "4.20.5",
     "typescript": "5.9.2"
   }
