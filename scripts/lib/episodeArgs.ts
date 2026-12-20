@@ -133,9 +133,9 @@ export const defaultStillOut = (e: ResolvedEpisode, frame: number | string): str
 /** File of one beat next to `video`: <name>_beat_<id>.mp4. */
 export const beatOut = (video: string, beatId: string): string => video.replace(/\.mp4$/, `_beat_${beatId}.mp4`);
 
-/** Studio deliverable name for a rough cut / final, e.g. 001_road-bike_ep02_en_roughcut_vNNN.mp4 (CLAUDE.md "Versioning"); undefined if the bible has no series number. */
+/** Studio deliverable name for a rough cut / final, e.g. 001-02_road-bike_en_roughcut_vNNN.mp4 (CLAUDE.md "Versioning"); undefined if the bible has no series number. */
 export const deliverableName = (e: ResolvedEpisode, kind: string, ext = "mp4"): string | undefined => {
   const file = path.join(repoRoot, "series", e.series, "bible", "series.yaml");
   const n = (parseYaml(fs.readFileSync(file, "utf8")) as { number?: string | number } | null)?.number;
-  return n === undefined ? undefined : `${String(n).padStart(3, "0")}_${e.series}_${e.epNN}_${e.lang}_${kind}_vNNN.${ext}`;
+  return n === undefined ? undefined : `${String(n).padStart(3, "0")}-${e.epNN.replace(/^ep/, "")}_${e.series}_${e.lang}_${kind}_vNNN.${ext}`;
 };

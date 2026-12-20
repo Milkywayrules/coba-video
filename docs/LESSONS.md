@@ -228,3 +228,10 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   from one framing to the next in time, cut on a sentence boundary (Ep03 `Shot.cut`): shifter close-up -> ~1.3 s cable-route wide -> derailleur close-up; index = click on the shifter, cut to the derailleur
   for the one-cog step (the chain starts 0.25 s after the click so the cut sees the whole step). Hide the rear tyre/rim in derailleur close-ups from behind (it fills the foreground). A 15 mm part (limit screws) framed
   with a +-24 mm box fills the frame but the low-poly body reads as blocks; +-45 mm keeps the pair readable on a recognisable derailleur. Arrows along z (sideways) only read from az <= -50; from az -30 they are end-on blobs.
+
+### Round 22 (2026-12-20): immutable releases
+- The repo has GitHub immutable releases on. Re-staging Ep01/Ep02 under new tags with `--public` created the releases
+  already published, so the asset upload failed ("Cannot upload assets to an immutable release") and the two new tags
+  (`001-01-v1`, `001-02-v1`) are burned: a tag of an immutable release can never be reused. The workflow now always
+  creates a draft, uploads, then publishes, and refuses to touch a published release. Rename a published release by
+  editing its title and notes only.

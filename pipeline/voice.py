@@ -64,6 +64,12 @@ def apply_lexicon(text: str, lexicon: dict) -> str:
     return text
 
 
+def asr_wer(tts_text: str, asr: list[dict], lexicon: dict) -> float:
+    """WER of the ASR words against the text the TTS read. The ASR writes the real word ("derailleur"), not the
+    respelling the TTS read ("derailer"), so the lexicon is applied to both sides before scoring."""
+    return wer(norm_words(tts_text), norm_words(apply_lexicon(" ".join(x["word"] for x in asr), lexicon)))
+
+
 def script_words(text: str, asr: list[dict]) -> list[dict]:
     """Caption words = the SCRIPT's words with the ASR's timing. ASR words that match the script (after number
     spelling, so "24" = "twenty-four") are kept as heard (captions keep digits); misheard ones ("paddle" for "pedal",
@@ -272,7 +278,7 @@ def main():
             segs, _ = asr.transcribe(audio16, language=a.lang, word_timestamps=True, beam_size=5)
             words = [{"word": x.word.strip(), "start": round(x.start, 3), "end": round(x.end, 3), "p": round(x.probability, 3)}
                      for s in segs for x in (s.words or [])]
-            score = wer(ref_words, norm_words(" ".join(x["word"] for x in words)))
+            score = asr_wer(tts_text, words, v.get("lexicon"))
             dur = sf.info(str(path)).duration
             vp = voice_profile(audio16, b_profile.get("f0_hz")) if b_profile else None
             if vp:

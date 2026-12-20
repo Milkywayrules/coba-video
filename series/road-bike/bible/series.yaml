@@ -1,6 +1,7 @@
 # Series identity: How a Road Bike Works. Every episode reads these values; do not override per episode.
 slug: road-bike
-number: "001"              # series number in start order: prefixes deliverables (001_road-bike_...) and release tags
+number: "001"              # series number in start order: first half of the episode ID (001-03) on deliverables, tags, branches (CLAUDE.md "Versioning")
+short_name: Road Bike      # internal name in release titles (001-03 · Road Bike · <episode title>); viewers see `title`
 title:
   en: How a Road Bike Works
   id: Cara Kerja Sepeda Balap

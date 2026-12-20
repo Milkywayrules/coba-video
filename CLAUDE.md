@@ -70,11 +70,18 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
 ## Git and GitHub (verasic governance, human 2026-12-20)
 
 - Never commit or push to `main`. Hooks (lefthook, installed by `npm install`) block a direct push; break-glass
-  `VERASIC_GOVERNANCE_BYPASS=1` only with the human's OK. The `ci` check (typecheck, Python syntax, `npm test`) must pass
-  before any merge.
-- **One episode = one branch = one PR** (`feat/ep03-the-shift`), opened as a draft when the episode's work starts.
+  `VERASIC_GOVERNANCE_BYPASS=1` only with the human's OK. On GitHub, the ruleset "protect main" (set by the human,
+  2026-12-20) enforces it server-side: PR required (0 approvals: Claude opens the PRs, but through the human's
+  GitHub login, so GitHub sees the human as author and blocks their Approve button; the human's approval is given in
+  chat and recorded as an approval commit, and only the human merges an episode PR), required check `ci`, no force push, no deletion, no bypass; merge methods merge commit and
+  squash (rebase off); merged branches are deleted automatically. The `ci` check (typecheck, Python syntax, `npm test`)
+  must pass before any merge.
+- **One episode = one branch = one PR**: branch `feat/<NNN>-<NN>-<slug>` (`feat/001-04-gears`; Ep03 started as
+  `feat/ep03-the-shift`), PR title `feat(<NNN>-<NN>): <episode title, lowercase>`, opened as a draft when the episode's work starts.
+  Commit scope is the episode ID: `feat(001-03): ...`.
   Commits go on it as work happens; each human approval is its own commit that adds the `status_log` line
-  (e.g. `chore(ep03): approve model sheet (level 2a)`), so the approvals live in git history. The human merges it
+  (`chore(<NNN>-<NN>): approve <level name> (level <N>)`, level names: script, model sheet, storyboard, rough cut,
+  final; the `status_log` note starts with `level <N> approved (human):`), so the approvals live in git history. The human merges it
   (merge commit, never squash: the approval commits must survive) when they approve the final (level 4).
   Shared code an episode needs (shared/, bible, scripts) rides on the episode branch.
 - **Anything else** (a fix to a published episode, docs, tooling, skills): a short branch (`fix/...`, `docs/...`,
@@ -87,7 +94,8 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
   (`scripts/hooks/commit-msg` checks the message without stripping them).
 - Release staging branches (`release-staging/<tag>`) are pushed directly, as before; they never touch `main`.
 - GitHub settings changes (protection, repo settings) go through `.agents/skills/verasic-github-governance` and need
-  the human's explicit OK.
+  the human's explicit OK. The cloud proxy blocks settings writes (and deleting remote branches), so Claude reads them
+  with `gh api` and gives the human the click path; Settings → Rules → Rulesets for branch rules.
 - While a subagent is editing the tree, commit exact paths only (never `git add <dir>`).
 
 ## Repo hygiene
@@ -100,15 +108,28 @@ Give subagents narrow tasks with exact acceptance criteria and a stop point (e.g
 
 - Code, bible and scripts: git; `main` is the published truth. Rendered media never goes in git history.
 - Every series has a 3-digit number in the order it was started (road-bike = 001), set in its bible
-  (`series.yaml: number`). Folder names stay as the slug (`series/road-bike/`).
-- Deliverables are versioned like a studio: `<NNN>_<series>_ep<NN>_<lang>_<kind>_v<NNN>.<ext>`, e.g.
-  `001_road-bike_ep01_en_narration_v001.zip`, `001_road-bike_ep01_en_final_v001.mp4`; rough cuts are `..._roughcut_v001.mp4`. Bump `vNNN` on any change;
-  never overwrite.
-- Each episode has one GitHub release, tag `<NNN>-<series>-ep<NN>-v<N>` (e.g. `001-road-bike-ep01-v1`), kept as a
-  **draft** (private) until the episode is published. Assets: approved narration zip (beats + manifest.json) and the
-  final MP4. A re-cut after publishing gets a new tag (`-v2`). Release notes list each asset with its sha256.
+  (`series.yaml: number`).
+- **Episode ID `<NNN>-<NN>`** (series number + episode number, e.g. `001-03`; human, 2026-12-20). It goes first
+  everywhere we sort or search: release titles and tags, deliverable and review file names, branches, commit scopes,
+  PR titles. It is internal only: public post titles (YouTube, TikTok, Reels) never carry it.
+- Code folders keep the slug (`series/road-bike/episodes/ep03-the-shift/`, `--ep=road-bike/ep03`) until the series is
+  marked done; then one PR renames that series' folders to the ID (human, 2026-12-20).
+- The episode's title lives in one place, `episode.yaml` `title.en`; the release title uses it. The public post title
+  is written separately in the publish kit.
+- Deliverables: `<NNN>-<NN>_<series>_<lang>_<kind>_v<NNN>.<ext>`, e.g. `001-03_road-bike_en_final_v001.mp4`.
+  `kind` is one of `final`, `roughcut`, `narration` (zip of the paced beats + manifests), `cover`. Bump `vNNN` on any
+  change of that file; never overwrite. Review files for the human: `<NNN>-<NN>_<what>.<ext>` in `out/share/`.
+- Each episode has one GitHub release per public cut: tag `<NNN>-<NN>-v<N>` (`001-03-v1`), title
+  `<NNN>-<NN> · <Series name> · <Episode title>` (`001-03 · Road Bike · How Your Derailleur Shifts Gears`); a re-cut
+  after publishing gets the next tag and ` · v2` at the end of the title. Tag `vN` counts public cuts, file `vNNN`
+  counts revisions of one file: they move independently. Kept as a **draft** (private) until the episode is published.
+  Notes follow the fixed template in `.claude/skills/release/SKILL.md`; `scripts/stage-release.sh` checks tag, title,
+  notes and asset names.
+- The repo has **immutable releases**: once published, a release takes no new or changed assets, and its tag name can
+  never be used again, even after the release is deleted. Publish only a draft that already holds every asset (the
+  workflow does draft, upload, then publish). Ep01/Ep02 (published before the ID names) keep their tags
+  `001-road-bike-ep0N-v1` and asset names; only their titles and notes follow the new layout.
 - Cloud sessions cannot call the releases API. Instead push an orphan branch `release-staging/<tag>` holding
   `release.json` ({tag, title, notes, draft}), `assets/` and a copy of `.github/workflows/release-from-staging.yml`
   (a push only triggers workflows present in the pushed commit). The workflow creates/updates the release, uploads
   the assets with sha256 sums, and deletes the staging branch.
-
