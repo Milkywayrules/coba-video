@@ -20,6 +20,8 @@ const rerender = args.includes("--rerender");
 /** Road-bike's model-sheet composition (series/road-bike/remotion/ModelSheet.tsx). A second series would pass its own: see GROUPS, which is road-bike specific too. */
 const MODEL_SHEET_ID = "RoadBike-ModelSheet";
 
+const RD_ALL = "guide_pulley,tension_pulley,rd_cage,rd_parallelogram,rd_knuckles,rd_springs,limit_screws";
+const CASSETTE_ALL = "cog_11,cog_12,cog_13,cog_14,cog_15,cog_17,cog_19,cog_21,cog_24,cog_27,cog_30";
 /** Row label -> ids drawn in that row. */
 export const GROUPS: Record<string, [string, string, Record<string, unknown>?][]> = {
   wheels: ["tire_front", "rim_front", "spokes_front", "hub_front", "tire_rear", "rim_rear", "spokes_rear", "hub_rear"].map((p) => [p, p]),
@@ -68,6 +70,9 @@ export const GROUPS: Record<string, [string, string, Record<string, unknown>?][]
     ["rear derailleur (all, on cog 30)", "guide_pulley,tension_pulley,rd_cage,rd_parallelogram,rd_knuckles,rd_springs,limit_screws", { rdCog: 30 }],
     ["parallelogram + knuckles", "rd_parallelogram,rd_knuckles"],
     ["cage + pulleys + spring", "rd_cage,guide_pulley,tension_pulley,rd_springs"],
+    // in context: the derailleur on its hanger tab with the cassette, the chain, the hub and the stays (framed on the derailleur + the cassette, like the Ep01 close-up)
+    ["derailleur on bike, cog 11 (50 ring)", `${RD_ALL},${CASSETTE_ALL},chain,hub_rear,chain_stays`, { rdCog: 11, frame: `${RD_ALL},cog_21` }],
+    ["derailleur on bike, cog 30 (34 ring, 102 links)", `${RD_ALL},${CASSETTE_ALL},chain,hub_rear,chain_stays`, { rdCog: 30, frame: `${RD_ALL},cog_21` }],
   ],
   brakes: ["brake_front", "brake_rear", "cable_brake", "cable_shift"].map((p) => [p, p]),
 };

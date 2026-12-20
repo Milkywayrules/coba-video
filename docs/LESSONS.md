@@ -185,10 +185,17 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - Beat break (pattern interrupt): at most one per episode, at the "aha", ~1.5 s with no voice: the picture (and its one
   real sound) explains. Ep03: the chain climbing in the guide beat.
 
-### Round 20 (2026-12-20): Ep03 detailed rear derailleur (model sheet)
+### Round 20 (2026-12-20): Ep03 detailed rear derailleur (model sheet, r01 -> r02)
 - The old simplified derailleur has a FIXED cage pivot, so the chain cannot close on cogs 19+ (`getDrive` throws). Ep03's "guide follows the cog" needs the
-  pivot to move with the cog: `DriveSpec.swing` + `rdLinkAt(dz)` in driveline.ts (identical on cog 11, opt-in via `rdDetail`).
-- A rigid planar parallelogram cannot lower the guide as it moves inboard (the pendulum rises towards its pivot). A slanted one can, if the pin axes are
-  tilted and the upper pins sit inboard behind the cassette; found by a numeric search, not by eye. Real-world accuracy of those pin positions: unchecked.
-- 50x24..30 cannot close with 102 links (big-big cross chain): the big cogs are shown on the small ring.
-- A model-sheet tile that frames a huge empty area has a stray part at the origin (a placeholder `cylZ(0,0,...)`): `Measure` fits every geometry.
+  pivot to move with the cog: `DriveSpec.swing` + `rdLinkAt(dz)` in driveline.ts, one place for the chain, the pulleys and the parallelogram (opt-in via `rdDetail`).
+- r01 hid the fixed pins inboard behind the cassette (not how a derailleur is built; the human lead caught it). r02 is built like a real one: the B-knuckle on the hanger tab
+  (behind/below the axle, outboard of cog 11) carries the fixed pins, two equal black links run inboard to the P-knuckle (moving pins + cage pivot). A planar
+  parallelogram CAN lower the guide: the pin axes are tilted ~33 degrees from vertical towards the spokes, so the swing is a circle in a tilted plane (inboard AND down/back).
+  Found by a numeric search (random multi-start + refine) on the real chain solver, not by eye. The whole-derailleur rotation about the hanger bolt was tried and
+  was not needed (it moved the gap by about 1 mm), so it is not modelled.
+- Acceptance is a number, not a look: guide-pulley tooth tip to cog tooth tip, cogs 11..30, 4.8-10.2 mm (one 5.4 mm band) with 50 ring on 11-15 and 34 ring on 17-30.
+  Ring matters: 50x17..21 pulls the cage far forward and the gap collapses (4 / 1 / -3 mm), 50x24..30 does not close. Episode choreography must use 34 from cog 17.
+- Check collisions of swept parts numerically (pins vs cog tips at every z they pass), and check the shading at the real viewing angle: a slanted black plate gets
+  a strong fresnel rim and reads grey (fix: `rimScale` / `rimStart` on that mesh).
+- A model-sheet tile of a tiny part (screws, 15 mm) is framed from inside the camera's 0.5-unit near plane and drawn half-clipped (black hull blobs): `ModelSheet`
+  now pads boxes smaller than 22 mm; `frame` frames a row on other ids than it draws (context rows: derailleur + cassette + chain + stays).

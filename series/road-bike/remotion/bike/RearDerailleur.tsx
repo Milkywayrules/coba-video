@@ -1,11 +1,14 @@
 // Detailed rear derailleur (Ep03 "The Shift"), opt-in with the Bike prop `rdDetail`: it replaces the simplified `derailleur_rear` part.
+// Built like a real road derailleur (see driveline.ts for the geometry): the B-knuckle bolts to the frame's hanger tab behind and below the axle and
+// carries the two fixed pins; two black link plates run inboard to the P-knuckle, which carries the two moving pins and the cage pivot; the cage
+// (two plates, two pulleys) hangs below. Black anodized body and cage, silver pins and bolts as accents, one steel coil for the return spring.
 // Parts (parts.ts; all tagged "derailleur_rear" too, so a state / highlight on that old id still reaches them):
 //   guide_pulley / tension_pulley  11-tooth jockey wheels (black) with flanges and a silver centre bolt; they spin with the chain
 //   rd_cage                        the two cage plates (black), swinging about the P-knuckle
-//   rd_parallelogram               two silver link plates + four silver pivot pins on axes slanted ~45 degrees: the slant parallelogram
-//   rd_knuckles                    B-knuckle (black body, hanger tab + hanger bolt, barrel adjuster) and P-knuckle (cage pivot housing + bolt)
-//   rd_springs                     the parallelogram return spring (diagonal coil between the links) and the cage spring (coil round the P-knuckle)
-//   limit_screws                   the two limit screws (H, L) on the B-knuckle
+//   rd_parallelogram               the two link plates (black; the outer one is the wide "face" of the body) + four small silver pins on slanted axes
+//   rd_knuckles                    the frame's hanger tab (alloy), the B-knuckle (hanger boss, neck, pin bosses, barrel adjuster) and the P-knuckle (pin bosses, cage pivot)
+//   rd_springs                     the parallelogram return spring (diagonal coil behind the links) and the cage spring (coil round the P-knuckle's pivot)
+//   limit_screws                   the two limit screws (H, L) side by side on the back of the B-knuckle neck
 // Pose: one number from the drive, `dz` (sideways offset of the chain plane), gives the linkage (driveline.ts rdLinkAt: pins, cage pivot);
 // the cage angle phi and the pulley angles are the Drive's own (the same ones the chain was solved with), so the pulleys sit exactly where
 // the chain path puts them. Everything is a function of the props; nothing animates by itself.
@@ -14,7 +17,7 @@ import * as THREE from "three";
 import { Gear, MM, ToonMesh, rootRadiusMm, useBible } from "../../../../shared";
 import { BikePart } from "./BikePart";
 import { JOCKEY_TEETH, REAR_AXLE, Z_CHAIN } from "./dims";
-import { RD, RD_PIN_UP, RD_PIVOT_Z, rdLinkAt, type Drive } from "./driveline";
+import { RD, RD_CAGE_OFFSET, RD_PIVOT_Z, rdLinkAt, type Drive } from "./driveline";
 import { ball, cylZ, extrude, merge, roundBox, slot, tube, world, type V3 } from "./geom";
 import { useGeometry } from "./hooks";
 
@@ -24,17 +27,24 @@ const ay = REAR_AXLE[1];
 /** Point given relative to the rear axle (mm) -> bike frame. */
 const A = (x: number, y: number, z: number): V3 => [ax + x, ay + y, z];
 
-// --- fixed layout of the B-knuckle (mm, relative to the rear axle; z = lateral) ---------------------------------------------------
-/** Hanger bolt: where the derailleur bolts to the frame's hanger tab (behind the axle; the tab runs from the dropout to here). */
-const HANGER = A(-38, -13, 0);
-const HANGER_Z0 = 65;
-const HANGER_Z1 = 74;
-/** The B-knuckle bar: a block behind the cassette that holds the two upper pins, reaching inboard from the hanger. */
-const BAR_X = ax - 50;
-const BAR_Y = ay - 18.5;
-/** Where the shift cable enters: the tip of the barrel adjuster on the B-knuckle (bike frame, mm). Route the cable end here. */
-export const RD_CABLE_ENTRY: V3 = [BAR_X + 16, BAR_Y + 26, 46];
-const ADJ_FROM: V3 = [BAR_X + 5, BAR_Y + 14, 46];
+// --- fixed layout of the B-knuckle (mm, bike frame; z = lateral) ------------------------------------------------------------------
+/** Link pose on cog 11: the pins and the pin axis (unit) the static bodies are built from. */
+const LINK0 = rdLinkAt(0);
+const AXIS: V3 = LINK0.axis;
+/** Point + k along the pin axis. */
+const along = (p: V3, k: number): V3 => [p[0] + AXIS[0] * k, p[1] + AXIS[1] * k, p[2] + AXIS[2] * k];
+const mid3 = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+/** Hanger bolt: where the derailleur bolts to the frame's hanger tab (behind and below the axle; the tab runs from the dropout to here). */
+const HANGER: V3 = [ax - 38, ay - 13, 0];
+const HANGER_TAB = [62, 68.6] as const; // the frame's tab (z)
+const HANGER_BOSS = [68.6, 75.6] as const; // the B-knuckle's boss on the tab's outer face
+const HANGER_Z = (HANGER_BOSS[0] + HANGER_BOSS[1]) / 2;
+/** Link plate faces and knuckle bodies along the pin axis (mm, 0 = pin centre): plates -2..+1, knuckle bosses +1.8..+13, pin heads outboard at -3.4. */
+const PLATE = [-2, 1] as const;
+const BOSS = [1.8, 13] as const;
+/** Where the shift cable enters: the tip of the barrel adjuster on the back of the B-knuckle (bike frame, mm). Route the cable end here. */
+export const RD_CABLE_ENTRY: V3 = [LINK0.pins[1][0] - 17, LINK0.pins[1][1] - 5, LINK0.pins[1][2] + 6];
+const ADJ_FROM: V3 = [LINK0.pins[1][0] - 8, LINK0.pins[1][1] - 3, LINK0.pins[1][2] + 6];
 
 const CAGE_PLATE_T = 2.0;
 /** Cage plate faces relative to the cage pivot (z): outer plate outboard of the chain plane, inner plate inboard. */
@@ -89,45 +99,65 @@ const pulleyBolt = () => {
 
 /** A link plate in its own frame: x along the link (pin to pin), z along the pin axis. */
 const linkPlate = (len: number, r: number, z0: number, z1: number) => slot([0, 0], [len, 0], r, z0, z1);
-/** One pivot pin (axis z): silver shaft with a head at each end. */
-const pinGeometry = () => merge([cylZ(0, 0, -8, 8, 3.4, 16), cylZ(0, 0, 8, 9.8, 5.2, 16), cylZ(0, 0, -9.8, -8, 5.2, 16)]);
+/** One pivot pin (axis z, shared by all four): a small silver shaft with a flat head outboard of the plate and a nut behind the knuckle. */
+const pinGeometry = () => merge([cylZ(0, 0, -3.3, 13.8, 2.3, 14), cylZ(0, 0, -3.4, PLATE[0], 4.0, 16), cylZ(0, 0, 12.6, 14.4, 3.3, 6)]);
 
-const pKnuckleBody = (s: V3) =>
-  merge([
-    cylZ(0, 0, PL_OUT[1], 9, 6.8, 24), // cage pivot housing (axis = the cage pivot)
-    tube([0, 0, 3], [0, RD_PIN_UP, 0], 5.8, 5.8, 16), // lug up to the first link pin
-    ball([0, RD_PIN_UP, 0], 5.8, 14),
-    tube([0, RD_PIN_UP, 0], [s[0], RD_PIN_UP + s[1], s[2]], 5, 5, 14), // arm out to the second link pin
-    ball([s[0], RD_PIN_UP + s[1], s[2]], 5.2, 14),
+/** One pin boss of a knuckle: a short solid cylinder round the pin axis, behind the link plate (axis = the pin axis). */
+/** Anchor post of the return spring: a short silver stud on the outboard face of a link plate (on pin B2 and pin P1; axis = the pin axis). */
+const springPost = () => cylZ(0, 0, -7.6, -3.2, 2.0, 12);
+const pinBoss = (p: V3, r: number) => tube(along(p, BOSS[0]), along(p, BOSS[1]), r, r, 22);
+
+/** P-knuckle in the cage frame (origin = cage pivot): pin bosses of both pins, the web between them, and the lug down to the cage pivot housing. */
+const pKnuckleBody = (s: V3) => {
+  const p1: V3 = [-RD_CAGE_OFFSET[0], -RD_CAGE_OFFSET[1], -RD_CAGE_OFFSET[2]];
+  const p2: V3 = [p1[0] + s[0], p1[1] + s[1], p1[2] + s[2]];
+  const w1 = along(p1, 7.4);
+  const w2 = along(p2, 7.4);
+  const housing: V3 = [0, 0, 3];
+  return merge([
+    pinBoss(p1, 8.4),
+    pinBoss(p2, 7.2),
+    tube(w1, w2, 6.6, 6.6, 16), // web between the two pin bosses
+    tube(housing, w1, 6.9, 6.9, 16), // lug: cage pivot housing -> pin 1 boss
+    tube(housing, w2, 6.2, 6.2, 16),
+    cylZ(0, 0, PL_OUT[1], 9, 7.6, 28), // cage pivot housing (axis = the cage pivot)
   ]);
+};
 const pKnuckleBolt = () => merge([cylZ(0, 0, 9, 11.6, 4.8, 6)]);
 
+/** The frame's hanger tab (alloy): from the dropout (rear axle) back to the hanger bolt, outboard of the dropout's inner face. */
+const hangerTab = () => merge([slot([ax - 14, ay - 4], [HANGER[0], HANGER[1]], 7.2, HANGER_TAB[0], HANGER_TAB[1])]);
+
 const bKnuckleBlack = () => {
-  const hz: V3 = [HANGER[0], HANGER[1], 68];
-  const b1: V3 = [BAR_X, ay - 25, 22];
-  const b2: V3 = [BAR_X, ay - 12, 42];
-  const armEnd: V3 = [BAR_X + 4, ay - 10, 50];
+  const [b1, b2] = LINK0.pins;
+  const w1 = along(b1, 7.4);
+  const w2 = along(b2, 7.4);
+  const boss: V3 = [HANGER[0], HANGER[1], HANGER_Z];
   return merge([
-    cylZ(HANGER[0], HANGER[1], 61.5, 65.5, 11.5, 28), // end of the frame's hanger tab (the dropout side of the bolt)
-    cylZ(HANGER[0], HANGER[1], HANGER_Z0, HANGER_Z1, 9.5, 24), // B-knuckle boss round the hanger bolt
-    tube(hz, armEnd, 7, 7, 16), // arm from the boss back and inboard
-    tube(armEnd, b2, 6.6, 6.6, 14),
-    tube(b2, b1, 6.4, 6.4, 14), // the pin bar: carries the two upper pins
-    ball(b1, 6.4, 14),
-    ball(b2, 6.6, 14),
+    cylZ(HANGER[0], HANGER[1], HANGER_BOSS[0], HANGER_BOSS[1], 10.8, 30), // B-knuckle boss round the hanger bolt
+    tube(boss, w1, 9, 8.2, 20), // neck: boss -> pin 1 boss
+    pinBoss(b1, 8.6),
+    pinBoss(b2, 7.4),
+    tube(w1, w2, 6.8, 6.8, 16), // web between the two fixed pins
+    ball(w1, 8.2, 16),
   ]);
 };
 const bKnuckleSilver = () =>
   merge([
-    cylZ(HANGER[0], HANGER[1], HANGER_Z1, HANGER_Z1 + 3, 4.8, 12), // hanger bolt head
-    tube(ADJ_FROM, RD_CABLE_ENTRY, 3.4, 3.4, 12), // barrel adjuster
-    tube(RD_CABLE_ENTRY, [RD_CABLE_ENTRY[0] + 2.2, RD_CABLE_ENTRY[1] + 2.2, RD_CABLE_ENTRY[2]], 4.4, 4.4, 12), // its knurled end cap
+    cylZ(HANGER[0], HANGER[1], HANGER_BOSS[1], HANGER_BOSS[1] + 3, 5.2, 6), // hanger bolt head
+    tube(ADJ_FROM, RD_CABLE_ENTRY, 3.2, 3.2, 12), // barrel adjuster
+    tube(RD_CABLE_ENTRY, [RD_CABLE_ENTRY[0] - 2.6, RD_CABLE_ENTRY[1] - 0.8, RD_CABLE_ENTRY[2]], 4.2, 4.2, 12), // its knurled end cap
   ]);
 
-/** Limit screws (axis +y, on top of the bar): head + threaded shank. */
+/** Limit screws (axis -x, side by side along z on the back of the neck): threaded shank + a round head each. */
 const limitScrews = () => {
-  const one = (x: number, y: number, z: number) => merge([tube([x, y, z], [x, y + 3, z], 1.9, 1.9, 10), tube([x, y + 3, z], [x, y + 6.4, z], 3.4, 3.4, 14)]);
-  return merge([one(BAR_X - 5, ay - 25 + 5.5, 26), one(BAR_X + 5, ay - 12 + 6, 40)]);
+  const [b1] = LINK0.pins;
+  const m = mid3(along(b1, 7.4), [HANGER[0], HANGER[1], HANGER_Z]);
+  const one = (z: number) => {
+    const x = m[0] - 7.6;
+    return merge([tube([x + 3, m[1], z], [x - 2.2, m[1], z], 1.9, 1.9, 10), tube([x - 2.2, m[1], z], [x - 5, m[1], z], 3.5, 3.5, 14)]);
+  };
+  return merge([one(m[2] - 4.8), one(m[2] + 4.8)]);
 };
 
 /** A coil spring along +Y (mm): axis through the origin, `length` long. */
@@ -211,6 +241,7 @@ export const RearDerailleurDetail: React.FC<RdPoseInput> = (input) => {
   const flanges = useGeometry(pulleyFlanges);
   const bolt = useGeometry(pulleyBolt);
   const pin = useGeometry(pinGeometry);
+  const post = useGeometry(springPost);
   const bBlack = useGeometry(bKnuckleBlack);
   const bSilver = useGeometry(bKnuckleSilver);
   const pBody = useGeometry(() => pKnuckleBody(sVec), [sVec]);
@@ -218,15 +249,16 @@ export const RearDerailleurDetail: React.FC<RdPoseInput> = (input) => {
   const screws = useGeometry(limitScrews);
   const retSpring = useGeometry(returnSpring);
   const cSpring = useGeometry(cageSpring);
-  const outerPlate = useGeometry(() => linkPlate(Math.hypot(link1.x, link1.y, link1.z), 8.6, -3.2, 3.2), [Math.round(link1.length() * 100)]);
-  const innerPlate = useGeometry(() => linkPlate(Math.hypot(link2.x, link2.y, link2.z), 7.4, -3.2, 3.2), [Math.round(link2.length() * 100)]);
+  const tab = useGeometry(hangerTab);
+  const outerPlate = useGeometry(() => linkPlate(link1.length(), 9.4, PLATE[0], PLATE[1]), [Math.round(link1.length() * 100)]);
+  const innerPlate = useGeometry(() => linkPlate(link2.length(), 8.2, PLATE[0], PLATE[1]), [Math.round(link2.length() * 100)]);
 
   const qAxis = basisQ(new THREE.Vector3(1, 0, 0), axis);
   const qLink1 = basisQ(link1.clone().normalize(), axis);
   const qLink2 = basisQ(link2.clone().normalize(), axis);
 
   // parallelogram return spring: the short diagonal B2 -> P1, lifted off the link plates along the pin axis
-  const lift = axis.clone().multiplyScalar(axis.z < 0 ? -9.5 : 9.5);
+  const lift = axis.clone().multiplyScalar(-7.4); // in front of the link plates, between the two links: the one spring you can see from the side
   const sA = vec3(b2).add(lift);
   const sB = vec3(p1).add(lift);
   const sDir = sB.clone().sub(sA);
@@ -260,21 +292,23 @@ export const RearDerailleurDetail: React.FC<RdPoseInput> = (input) => {
       </BikePart>
 
       <BikePart id="rd_parallelogram">
-        {/* the two links (silver plates), each from its upper pin to its lower pin */}
+        {/* the two link plates (black), each from its fixed pin on the B-knuckle to its moving pin on the P-knuckle; the outer one is the wide face */}
         <group position={tupleMM(b1)} quaternion={quatTuple(qLink1)}>
-          <ToonMesh geometry={outerPlate} color={materials.polished_silver} metal={1} extrusionAxis="z" outline={0.016} />
+          <ToonMesh geometry={outerPlate} color={materials.anodized_black} extrusionAxis="z" outline={0.016} rimScale={0.4} rimStart={0.55} />
         </group>
         <group position={tupleMM(b2)} quaternion={quatTuple(qLink2)}>
-          <ToonMesh geometry={innerPlate} color={materials.polished_silver} metal={1} extrusionAxis="z" outline={0.016} />
+          <ToonMesh geometry={innerPlate} color={materials.anodized_black} extrusionAxis="z" outline={0.016} rimScale={0.4} rimStart={0.55} />
         </group>
         {[b1, b2, p1, p2].map((p, i) => (
           <group key={i} position={tupleMM(p)} quaternion={quatTuple(qAxis)}>
             <ToonMesh geometry={pin} color={materials.polished_silver} metal={1} extrusionAxis="z" outline={0.012} highlightHull={false} />
+            {i === 1 || i === 2 ? <ToonMesh geometry={post} color={materials.polished_silver} metal={1} extrusionAxis="z" outline={0.01} highlightHull={false} /> : null}
           </group>
         ))}
       </BikePart>
 
       <BikePart id="rd_knuckles">
+        <ToonMesh geometry={tab} color={materials.alloy_silver} metal={1} extrusionAxis="z" outline={0.014} />
         <ToonMesh geometry={bBlack} color={materials.anodized_black} outline={0.016} />
         <ToonMesh geometry={bSilver} color={materials.polished_silver} metal={1} outline={0.012} highlightHull={false} />
         <group position={tupleMM(cage)}>
@@ -293,7 +327,7 @@ export const RearDerailleurDetail: React.FC<RdPoseInput> = (input) => {
       </BikePart>
 
       <BikePart id="limit_screws">
-        <ToonMesh geometry={screws} color={materials.steel_mid} metal={1} outline={0.01} highlightHull={false} />
+        <ToonMesh geometry={screws} color={materials.steel_mid} outline={0.01} highlightHull={false} />
       </BikePart>
     </>
   );
