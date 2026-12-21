@@ -95,6 +95,7 @@ beats:
     parts_added: [cable_shift, shifter_right]
     cards: [{ type: stat, text: { en: "CABLE PULLS IN | SPRING PULLS OUT" } }]
     camera: "follow the cable from the lever down to the derailleur"
+    sentence_pause_ms: 1300     # human 2026-12-21: breath at each end of the camera swing
 
   - id: index
     say:
@@ -103,6 +104,7 @@ beats:
     visual: "The lever clicks three times; each click the cable pulls one fixed step and the guide lands exactly under the next cog."
     cards: [{ type: stat, text: { en: "1 CLICK = 1 COG | SAME CABLE STEP EVERY TIME" } }]
     camera: "split attention, lever top and derailleur bottom"
+    sentence_pause_ms: 1300     # human 2026-12-21: breath at each end of the camera swing
 
   - id: limits
     say:

@@ -240,7 +240,8 @@
           }
         }
       ],
-      "camera": "follow the cable from the lever down to the derailleur"
+      "camera": "follow the cable from the lever down to the derailleur",
+      "sentence_pause_ms": 1300
     },
     {
       "id": "index",
@@ -257,7 +258,8 @@
           }
         }
       ],
-      "camera": "split attention, lever top and derailleur bottom"
+      "camera": "split attention, lever top and derailleur bottom",
+      "sentence_pause_ms": 1300
     },
     {
       "id": "limits",
