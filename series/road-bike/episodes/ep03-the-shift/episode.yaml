@@ -6,7 +6,7 @@ id: ep03
 title:
   en: How Your Derailleur Shifts Gears
 thing: { en: a rear derailleur }
-status: look_approved  # production status, see docs/SYSTEM.md "Episode status"
+status: scripting  # production status, see docs/SYSTEM.md "Episode status"
 status_log:
   - { status: scripting, date: 2026-12-20, note: "draft r1 by /new-episode (research brief docs/research/road-bike-roadmap as the starting source list)" }
   - { status: scripting, date: 2026-12-20, note: "r2: fact-check applied (0 false, 4 rewordings), sources S1-S6" }
@@ -15,6 +15,7 @@ status_log:
   - { status: script_approved, date: 2026-12-20, note: "beat break in (human OK); look from Ep03: progress bar F + 2-line top-aligned captions (bible)" }
   - { status: script_approved, date: 2026-12-20, note: "level 2a approved (human): detailed rear derailleur model sheet r03 (108-link chain, all 11 cogs on the 50 ring, return spring between the plates); look_approved waits for 2b" }
   - { status: look_approved, date: 2026-12-20, note: "level 2b approved (human): storyboard r02 + lead fixes (limit-screw framing), animatic with the take-4 teaser; open for level 3: index cuts vs bible no-hard-cut rule, thicker cable/spring arrows, clunk A/B/C pick, P-knuckle vs cog 11 check" }
+  - { status: scripting, date: 2026-12-22, note: "reopened (human OK): cable + index lines told from the rider (brake lever = bigger cog, easier; small lever = smaller cog, harder); shifter remodelled as a two-lever brake/shift lever; split-screen layout 17 + extra release (layout 20)" }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 4"
 research:
@@ -27,6 +28,8 @@ research:
     - { id: S4, tier: T1, url: "https://www.sheldonbrown.com/gear-theory.html", supports: "duplicate / near-duplicate gears (teaser)" }
     - { id: S5, tier: T2, url: "https://www.bikeradar.com/advice/workshop/bike-cassettes/", supports: "shaped teeth and ramps on the sprockets" }
     - { id: S6, tier: T1, url: "https://www.sheldonbrown.com/gloss_p.html", supports: "parallelogram moves the cage sideways while staying parallel" }
+    - { id: S7, tier: T1, url: "https://www.trekbikes.com/us/en_US/how-to-shift-gears/", supports: "push the whole right lever inward = bigger cog, easier; the smaller inner lever = smaller cog, harder but faster" }
+    - { id: S8, tier: T2, url: "https://en.wikipedia.org/wiki/Shifter_(bicycle_part)", supports: "road brake levers with integrated shifters; other layouts exist (single lever with short/long throw, thumb button), hence 'on most road bikes'" }
   notes: |
     0 false claims; 4 rewordings applied (guide moves up OR down, slack appears when shifting to a smaller cog, "one fixed step" not "same length", the two limit screws named per end).
     Teaser math (canon 50/34 x 11-30): no exact duplicates, 7 pairs within 5%; closest 34x13 = 2.615 vs 50x19 = 2.632 (0.6%). Never put a count on screen.
@@ -90,21 +93,22 @@ beats:
 
   - id: cable
     say:
-      en: "Who moves it? A cable from your shifter. Pull the cable, and the chain climbs to bigger cogs. Let it go, and a spring pulls it back to smaller ones."
-    visual: "The shift cable runs from the right lever along the frame to the derailleur. Pull = the parallelogram swings in; release = the spring swings it out. Arrows show pull vs spring."
+      en: "Who moves it? You do. On most road bikes, push the brake lever sideways. It pulls a cable, and the chain climbs to a bigger cog, easier to pedal. Push the small lever behind it, and the cable lets go. A spring drops the chain to a smaller cog, harder but faster."
+    visual: "Split screen (human 2026-12-22, layout 17): the right brake/shift lever on top, the derailleur below with the camera swinging side -> rear -> side. The brake lever swings inward: the cable pulls, the chain climbs one cog (chain arrow, counter EASIER). The small lever behind it clicks: the cable lets go, the spring drops the chain one cog (counter HARDER). Arrows show pull vs spring."
     parts_added: [cable_shift, shifter_right]
-    cards: [{ type: stat, text: { en: "CABLE PULLS IN | SPRING PULLS OUT" } }]
-    camera: "follow the cable from the lever down to the derailleur"
+    # no stat card (human 2026-12-22, layouts 17/20): the split screen fills the frame; the gear counter (EASIER / HARDER) and the pull / spring arrows carry it
+    camera: "split screen: the rider's view of the lever on top; the derailleur below, swinging side -> rear (climb) -> side (drop)"
     sentence_pause_ms: 1300     # human 2026-12-21: breath at each end of the camera swing
 
   - id: index
     say:
-      en: "And every click of the shifter pulls the cable one fixed step. One click, one cog."
+      en: "And every click moves the cable one fixed step, in or out. One click, one cog."
     reveal: true
-    visual: "The lever clicks three times; each click the cable pulls one fixed step and the guide lands exactly under the next cog."
-    cards: [{ type: stat, text: { en: "1 CLICK = 1 COG | SAME CABLE STEP EVERY TIME" } }]
-    camera: "split attention, lever top and derailleur bottom"
+    visual: "The brake lever clicks inward three times; each click the cable pulls one fixed step and the guide lands exactly under the next cog. Then one click of the small lever at the rear view: the chain drops one cog (layout 20)."
+    # no stat card (as cable): the counter steps one cog per click
+    camera: "split screen: lever on top; the derailleur below, from behind, swinging between the clicks"
     sentence_pause_ms: 1300     # human 2026-12-21: breath at each end of the camera swing
+    pause_after_ms: 2000        # human 2026-12-22 (layout 20): room for the small lever's click at the rear after the three clicks
 
   - id: limits
     say:
