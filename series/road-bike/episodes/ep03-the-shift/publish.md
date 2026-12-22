@@ -2,7 +2,7 @@
 
 Video: `001-03_road-bike_en_final_v001.mp4` (GitHub draft release `001-03-v1`).
 Cover: YouTube Shorts = pick a frame in the app; candidates A 0:48.0 (derailleur from the side), B 1:04.0 (the split screen:
-lever on top, derailleur below), C 1:29.0 (the finished derailleur, rear three-quarter). Human pick: _pending_.
+lever on top, derailleur below), C 1:29.0 (the finished derailleur, rear three-quarter). Human pick: **B, 1:04.0** (the split screen; human 2026-12-22).
 TikTok/Reels: upload `001-03_road-bike_en_cover_v001.png` (composition `RoadBike-Ep03-Cover`, frame 2670 = 1:29.0, the same
 moment as candidate C; title + EP 3 tags inside the 3:4 profile-grid crop).
 AI disclosure: not added (human decision, 2026-12-17).
