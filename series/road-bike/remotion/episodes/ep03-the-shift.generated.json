@@ -8,7 +8,7 @@
   "thing": {
     "en": "a rear derailleur"
   },
-  "status": "final",
+  "status": "ready_to_publish",
   "status_log": [
     {
       "status": "scripting",
@@ -59,6 +59,11 @@
       "status": "final",
       "date": "2026-12-22",
       "note": "final v001 rendered (+ recap click, human OK): 1080x1920, 122.7 s, -14.0 LUFS, -2.4 dBTP, 94 MiB (crf 21 slow: crf 18 was 144 MB), QA pass; waits for level 4 approval"
+    },
+    {
+      "status": "ready_to_publish",
+      "date": "2026-12-22",
+      "note": "level 4 approved (human): final v001 (\"damn nice! lets go!\"); publish kit + cover v001 written, canon appended; draft release 001-03-v1 staged"
     }
   ],
   "published": {},
