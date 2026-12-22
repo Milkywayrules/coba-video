@@ -8,7 +8,7 @@
   "thing": {
     "en": "a rear derailleur"
   },
-  "status": "rough_cut_approved",
+  "status": "final",
   "status_log": [
     {
       "status": "scripting",
@@ -54,6 +54,11 @@
       "status": "rough_cut_approved",
       "date": "2026-12-22",
       "note": "level 3 approved (human): rough cut r22 (\"very nice i approve this one\"), which also approves the reworked cable/index lines and voice (cable take 1, index take 3), the lever remodel and the split screen; with the shorter cable pauses (900 ms) the human asked for"
+    },
+    {
+      "status": "final",
+      "date": "2026-12-22",
+      "note": "final v001 rendered (+ recap click, human OK): 1080x1920, 122.7 s, -14.0 LUFS, -2.4 dBTP, 94 MiB (crf 21 slow: crf 18 was 144 MB), QA pass; waits for level 4 approval"
     }
   ],
   "published": {},

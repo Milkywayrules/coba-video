@@ -6,7 +6,7 @@ id: ep03
 title:
   en: How Your Derailleur Shifts Gears
 thing: { en: a rear derailleur }
-status: rough_cut_approved  # production status, see docs/SYSTEM.md "Episode status"
+status: final  # production status, see docs/SYSTEM.md "Episode status"
 status_log:
   - { status: scripting, date: 2026-12-20, note: "draft r1 by /new-episode (research brief docs/research/road-bike-roadmap as the starting source list)" }
   - { status: scripting, date: 2026-12-20, note: "r2: fact-check applied (0 false, 4 rewordings), sources S1-S6" }
@@ -17,6 +17,7 @@ status_log:
   - { status: look_approved, date: 2026-12-20, note: "level 2b approved (human): storyboard r02 + lead fixes (limit-screw framing), animatic with the take-4 teaser; open for level 3: index cuts vs bible no-hard-cut rule, thicker cable/spring arrows, clunk A/B/C pick, P-knuckle vs cog 11 check" }
   - { status: scripting, date: 2026-12-22, note: "reopened (human OK): cable + index lines told from the rider (brake lever = bigger cog, easier; small lever = smaller cog, harder); shifter remodelled as a two-lever brake/shift lever; split-screen layout 17 + extra release (layout 20)" }
   - { status: rough_cut_approved, date: 2026-12-22, note: "level 3 approved (human): rough cut r22 (\"very nice i approve this one\"), which also approves the reworked cable/index lines and voice (cable take 1, index take 3), the lever remodel and the split screen; with the shorter cable pauses (900 ms) the human asked for" }
+  - { status: final, date: 2026-12-22, note: "final v001 rendered (+ recap click, human OK): 1080x1920, 122.7 s, -14.0 LUFS, -2.4 dBTP, 94 MiB (crf 21 slow: crf 18 was 144 MB), QA pass; waits for level 4 approval" }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 4"
 research:
