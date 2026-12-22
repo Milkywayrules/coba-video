@@ -8,7 +8,7 @@
   "thing": {
     "en": "a rear derailleur"
   },
-  "status": "scripting",
+  "status": "rough_cut_approved",
   "status_log": [
     {
       "status": "scripting",
@@ -49,6 +49,11 @@
       "status": "scripting",
       "date": "2026-12-22",
       "note": "reopened (human OK): cable + index lines told from the rider (brake lever = bigger cog, easier; small lever = smaller cog, harder); shifter remodelled as a two-lever brake/shift lever; split-screen layout 17 + extra release (layout 20)"
+    },
+    {
+      "status": "rough_cut_approved",
+      "date": "2026-12-22",
+      "note": "level 3 approved (human): rough cut r22 (\"very nice i approve this one\"), which also approves the reworked cable/index lines and voice (cable take 1, index take 3), the lever remodel and the split screen; with the shorter cable pauses (900 ms) the human asked for"
     }
   ],
   "published": {},
