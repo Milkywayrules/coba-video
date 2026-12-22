@@ -5,7 +5,7 @@
 // (Bike `rdDetail`) built up beat by beat; from Ep03 on the look is the current bible: the build progress bar (F) and 2-line top-aligned captions.
 // Render: `npm run render:ep -- --ep=road-bike/ep03`.
 import React, { useMemo } from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
+import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig, type CalculateMetadataFunction } from "remotion";
 import {
   BackdropGrain,
   BibleProvider,
@@ -34,7 +34,7 @@ import bibleJson from "../bible.generated.json";
 import { Bike, DIMS } from "../bike";
 import { BIKE_X, FPS, buildChoreo, type Ep03Choreo } from "./choreo";
 import { beatScript, cardText, episode } from "./episode";
-import { StopMark } from "./overlays";
+import { GearCounter, StopMark } from "./overlays";
 import { Arrow3D } from "./props3d";
 import { EP03_END_HOLD_S, TAIL_S } from "./module";
 
@@ -88,6 +88,18 @@ const choreoFor = (timing: EpisodeTiming): Ep03Choreo => {
   return c;
 };
 
+/**
+ * The bible `sfx` of a real shift (human picks 2026-12-21): the chain seating (chain_clunk) on the cold open and the slow beat break, the lever click
+ * (shift_click) on the rider's shifts of `cable` / `index`, quieter on the payoff; none on the demos (slack, limits sweeps). Linear gains under the voice.
+ */
+const shiftSfx = (sh: Ep03Choreo["shifts"][number]): { file: string; vol: number } | null => {
+  if (sh.beat === "hook") return { file: "sfx/chain_clunk.wav", vol: 0.4 };
+  if (sh.slow) return { file: "sfx/chain_clunk.wav", vol: 0.35 };
+  if (sh.beat === "cable" || sh.beat === "index") return { file: "sfx/shift_click.wav", vol: 0.25 };
+  if (sh.beat === "payoff") return { file: "sfx/shift_click.wav", vol: 0.12 };
+  return null;
+};
+
 const ROAD_X0 = -140;
 const ROAD_X1 = 70;
 const ROAD_DEPTH = 7;
@@ -107,43 +119,62 @@ export const Ep03: React.FC<Ep03Props> = ({ narrationDir, timing: timingProp, id
   const st = ch.frame(f);
   const pose = ch.camera(f, width, height);
   const stop = ch.stopAnchor(f, width, height);
+  const inSplit = f >= ch.split.from && f < ch.split.to;
+  const splitY = Math.round(ch.split.y * height);
+  const divider = bible.overlays?.split_screen?.divider_px ?? 6;
+
+  /** The 3D scene seen through one camera (the split screen draws it twice: the lever panel and the derailleur panel). */
+  const scene = (p: typeof pose) => (
+    <Scene3D width={width} height={height} pose={p} shadowExtent={16} lightTarget={[ch.toWorld([0, 0, 0])[0], 0, 0]}>
+      <FloorGrid y={GRID_Y} centerX={BIKE_X} />
+      <group position={[0, -60 * st.roadDrop, 0]}>
+        <Stage {...STAGE} xMin={ROAD_X0} xMax={ROAD_X1} grid={false} scrollX={-st.scroll} />
+      </group>
+      <group position={[BIKE_X, 0, 0]}>
+        <group position={[-DIMS.REAR_AXLE[0] * DIMS.MM, 0, 0]}>
+          <Bike
+            pedalTurns={st.pedalTurns}
+            timeline={ch.focus}
+            placeholders={ch.placeholders}
+            highlight={ch.highlights}
+            idPass={idPass}
+            rollAngle={st.rollAngle}
+            cogAngle={st.cogAngle}
+            ringAngle={st.ringAngle}
+            wheelBlur={st.wheelBlur}
+            drive={st.drive}
+            driveTo={st.driveTo}
+            blend={st.blend}
+            chainReveal={1}
+            motion={st.motion}
+            rdDetail
+            shifterPull={st.shifterPull}
+            shifterRelease={st.shifterRelease}
+          />
+          {/* the arrows (no part ids): bike frame, mm */}
+          {st.arrows.map((a, i) => (
+            <Arrow3D key={i} from={a.from} to={a.to} alpha={a.alpha} color={a.color} width={a.width ?? 3} />
+          ))}
+        </group>
+      </group>
+    </Scene3D>
+  );
 
   return (
     <BibleProvider bible={bible}>
       <AbsoluteFill style={{ background: backdropCss(bible) }}>
         <BackdropGrain />
-        <Scene3D width={width} height={height} pose={pose} shadowExtent={16} lightTarget={[ch.toWorld([0, 0, 0])[0], 0, 0]}>
-          <FloorGrid y={GRID_Y} centerX={BIKE_X} />
-          <group position={[0, -60 * st.roadDrop, 0]}>
-            <Stage {...STAGE} xMin={ROAD_X0} xMax={ROAD_X1} grid={false} scrollX={-st.scroll} />
-          </group>
-          <group position={[BIKE_X, 0, 0]}>
-            <group position={[-DIMS.REAR_AXLE[0] * DIMS.MM, 0, 0]}>
-              <Bike
-                pedalTurns={st.pedalTurns}
-                timeline={ch.focus}
-                placeholders={ch.placeholders}
-                highlight={ch.highlights}
-                idPass={idPass}
-                rollAngle={st.rollAngle}
-                cogAngle={st.cogAngle}
-                ringAngle={st.ringAngle}
-                wheelBlur={st.wheelBlur}
-                drive={st.drive}
-                driveTo={st.driveTo}
-                blend={st.blend}
-                chainReveal={1}
-                motion={st.motion}
-                rdDetail
-                shifterPull={st.shifterPull}
-              />
-              {/* the arrows (no part ids): bike frame, mm */}
-              {st.arrows.map((a, i) => (
-                <Arrow3D key={i} from={a.from} to={a.to} alpha={a.alpha} color={a.color} width={a.width ?? 3} />
-              ))}
-            </group>
-          </group>
-        </Scene3D>
+        {inSplit ? (
+          <>
+            <div style={{ position: "absolute", left: 0, top: 0, width, height: splitY, overflow: "hidden" }}>{scene(ch.topCamera(f, width, height))}</div>
+            <div style={{ position: "absolute", left: 0, top: splitY + divider, width, height: height - splitY - divider, overflow: "hidden" }}>
+              <div style={{ position: "absolute", left: 0, top: -(splitY + divider), width, height }}>{scene(pose)}</div>
+            </div>
+            <div style={{ position: "absolute", left: 0, top: splitY, width, height: divider, background: bible.palette.card_text, opacity: 0.85 }} />
+          </>
+        ) : (
+          scene(pose)
+        )}
 
         {idPass || sceneOnly ? null : (
           <>
@@ -162,11 +193,20 @@ export const Ep03: React.FC<Ep03Props> = ({ narrationDir, timing: timingProp, id
               return <Callout key={i} anchor={a.screen} offset={c.offset} label={c.label} markerRadius={a.radius} marker={c.marker} fade={fade} startFrame={c.start} endFrame={c.end} />;
             })}
             <StopMark alpha={st.fx.stop} center={stop.screen} radius={stop.radius} />
+            {inSplit ? <GearCounter {...ch.counter(f)} top={Math.round(height * 0.085)} /> : null}
             <ProgressBar segments={ch.progress.segments} startFrame={ch.progress.startFrame} endFrame={ch.progress.endFrame} />
             <Captions words={words} />
             <Watermarks closerStartFrame={closerStart} />
             <BrandCloser startFrame={closerStart} tagline={brandTagline(taglineVariant)} cta={episode.closer_cta} />
             <NarrationAudio timing={timing} narrationDir={narrationDir} />
+            {ch.shifts.map((sh) => {
+              const fx = shiftSfx(sh);
+              return fx ? (
+                <Sequence key={`sh${sh.frame}`} from={sh.frame} durationInFrames={15} layout="none">
+                  <Audio src={staticFile(fx.file)} volume={fx.vol} />
+                </Sequence>
+              ) : null;
+            })}
           </>
         )}
       </AbsoluteFill>

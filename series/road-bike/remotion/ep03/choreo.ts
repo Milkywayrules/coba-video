@@ -113,8 +113,10 @@ export interface FrameState {
   /** The fractional cog index of the chain (0 = 11 .. 10 = 30). */
   shift: number;
   motion: BikeMotion;
-  /** 0..1: how far the shift paddle is pulled. */
+  /** 0..1: how far the right brake lever is swung inward (cable pulled: bigger cog). */
   shifterPull: number;
+  /** 0..1: how far the small shift lever behind it is pushed (cable let go: smaller cog). */
+  shifterRelease: number;
   /** 0..1: the road slab sinks out of the close-ups. */
   roadDrop: number;
   /** Treadmill: how far the road has moved under the bike (world units). */
@@ -133,8 +135,8 @@ export interface Ep03Choreo {
   callouts: CalloutSpec[];
   /** Segments of the build progress bar (one per build beat: cogs ... limits) and where the bar fades in / out. */
   progress: { segments: { startFrame: number; endFrame: number }[]; startFrame: number; endFrame: number };
-  /** Frames of every real shift of the chain (the one soft chain clunk of the bible `sfx.chain_clunk` is placed on each, level 2b: not made yet) and its slow-motion flag. */
-  shifts: { frame: number; slow: boolean }[];
+  /** Frames of every real shift of the chain, its slow-motion flag, its direction (+1 = to a bigger cog) and its beat: the composition puts the bible `sfx` on them. */
+  shifts: { frame: number; slow: boolean; dir: 1 | -1; beat: string }[];
   /** Key frames of the actions (for the review scripts / storyboard): cues and shift starts. */
   marks: Record<string, number>;
   frame: (f: number) => FrameState;
@@ -150,6 +152,11 @@ export interface Ep03Choreo {
   closerStart: number;
   /** Frames where the straight-path guide demo (parallelogram beat) is on: used by the composition to hide the real chain. */
   demo: { from: number; to: number };
+  /** The split screen of `cable` + `index` (frames [from, to)), its divider (fraction of the height) and the lever panel's camera. */
+  split: { from: number; to: number; y: number };
+  topCamera: (f: number, width: number, height: number) => CameraPose;
+  /** The gear counter of the split screen: its opacity, the cog the chain is on (1 = smallest, 11 = biggest) and how lit the EASIER / HARDER halves are. */
+  counter: (f: number) => { alpha: number; cog: number; up: number; down: number };
 }
 
 export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutData, endHoldS = 0 }: BuildOptions): Ep03Choreo => {
@@ -200,11 +207,12 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     slSwings: cue("slack", /^swings$/i, 0.7),
     slTight: cue("slack", /^tight$/i, 0.97),
     cbWho: cue("cable", /^who$/i, 0.0),
-    cbCable: cue("cable", /^cable$/i, 0.2),
-    cbPull: cue("cable", /^pull$/i, 0.28),
-    cbClimbs: cue("cable", /^climbs$/i, 0.43),
-    cbLet: cue("cable", /^let$/i, 0.62),
-    cbSpring: cue("cable", /^spring$/i, 0.72),
+    cbSideways: cue("cable", /^sideways$/i, 0.25),
+    cbPull: cue("cable", /^pulls$/i, 0.32),
+    cbClimbs: cue("cable", /^climbs$/i, 0.42),
+    cbSmall: cue("cable", /^small$/i, 0.62),
+    cbLet: cue("cable", /^lets$/i, 0.72),
+    cbSpring: cue("cable", /^spring$/i, 0.8),
     ixClick: cue("index", /^click$/i, 0.1),
     ixFixed: cue("index", /^fixed$/i, 0.5),
     ixOneClick: cue("index", /^click$/i, 0.7, 1),
@@ -261,16 +269,19 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const cgB = cgA + sec(1.4);
   const cgC = cgB + sec(0.2);
   const cgD = Math.min(cgC + sec(1.4), end("slack") - sec(0.3));
-  // cable: pull = the chain climbs to bigger cogs; let go = it falls back
-  const cbA = c.cbPull + sec(0.5);
-  const cbB = cbA + sec(1.5);
-  const cbC = c.cbSpring - sec(0.15);
-  const cbD = cbC + sec(1.4);
+  // cable (told from the rider, human 2026-12-22): the brake lever pushed sideways pulls the cable, the chain climbs ONE cog on "climbs";
+  // the small lever lets the cable go, the spring drops the chain ONE cog on "spring"
+  const cbA = c.cbClimbs - sec(0.1);
+  const cbB = cbA + sec(0.55);
+  const cbC = c.cbSpring + sec(0.1);
+  const cbD = cbC + sec(0.55);
   // index: three clicks, one cog each
   const ixT = [c.ixClick - sec(0.1), c.ixFixed + sec(0.05), c.ixOneClick - sec(0.1)];
   const IX_DUR = sec(0.55);
   /** The chain starts to climb a little after the click (cable travel + the derailleur's reaction), so a cut from the shifter to the derailleur sees the whole step. */
   const IX_LAG = sec(0.25);
+  /** After the three clicks of the brake lever, one click of the small lever drops the chain one cog (layout 20, human 2026-12-22), in the beat's 2 s tail. */
+  const ixE = end("index") - sec(1.0);
   // limits: sweep to the small end, stop; sweep to the big end, stop
   // the beat opens on the screws (cut, ~1.8 s), then a cut to the derailleur for the two sweeps
   const lmCut = B("limits").startFrame + sec(1.8);
@@ -314,14 +325,16 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     [cgD, 6, "inout"],
     // cable: pull climbs, release falls
     [cbA, 6],
-    [cbB, 9, "inout"],
-    [cbC, 9],
+    [cbB, 7, "inout"],
+    [cbC, 7],
     [cbD, 6, "inout"],
     // index: three clicks
     [ixT[0] + IX_LAG, 6],
     ...ixT.flatMap((t, k): Key[] => [[t + IX_LAG + IX_DUR, 7 + k, "inout"], ...(k < 2 ? ([[ixT[k + 1] + IX_LAG, 7 + k]] as Key[]) : [])]),
+    [ixE, 9],
+    [ixE + sec(0.45), 8, "inout"],
     // limits: to the small end, to the big end
-    [lmA, 9],
+    [lmA, 8],
     [lmB, 0, "inout"],
     [lmC, 0],
     [lmD, LAST, "inout"],
@@ -398,7 +411,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     let lastCog = Math.round(sArr[0]);
     for (let f = 1; f < N; f++) {
       const cogNow = Math.round(sArr[f]);
-      if (cogNow !== lastCog && Math.abs(sArr[f] - sArr[f - 1]) > 1e-4) shifts.push({ frame: f, slow: f >= slowA && f <= slowB });
+      if (cogNow !== lastCog && Math.abs(sArr[f] - sArr[f - 1]) > 1e-4)
+        shifts.push({ frame: f, slow: f >= slowA && f <= slowB, dir: cogNow > lastCog ? 1 : -1, beat: timing.beats.find((b) => f >= b.startFrame && f < b.endFrame)?.id ?? "" });
       lastCog = cogNow;
     }
   }
@@ -447,12 +461,10 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const dropCage = c.slSecond - sec(0.2);
   pushN(dropCage, BUILT_CAGE, UNBUILT_ALL(BUILT_CAGE), 0.3);
   const dropCable = B("cable").startFrame - sec(0.1);
-  // cable / index: shifter close-up -> a short wide look at the cable route (the spokes only here) -> derailleur close-up; the ghost context is the whole bike
-  const cbWide = c.cbCable - sec(0.15);
-  const cbRd = c.cbPull - sec(0.2);
-  push(dropCable, BUILT_CABLE, noSpokes(ctx(BUILT_CABLE, UNBUILT_ALL(BUILT_CABLE), true)), 0.3);
-  push(cbWide, [...BUILT_CABLE, ...REAR_WHEEL_FULL], ctx([...BUILT_CABLE, ...REAR_WHEEL_FULL], UNBUILT_ALL(BUILT_CABLE), true), 0.25);
-  push(cbRd, BUILT_CABLE, noSpokes(ctx(BUILT_CABLE, UNBUILT_ALL(BUILT_CABLE), true)), 0.25);
+  // cable / index: the split screen (lever on top, derailleur below); the ghost context is the whole bike without the spokes (they smear into white streaks in the swing)
+  // the right brake lever is the rider's shifter: solid in the split screen (it is the lever panel's subject)
+  const SPLIT_SOLID: PartId[] = [...BUILT_CABLE, "brake_lever_right"];
+  push(dropCable, SPLIT_SOLID, noSpokes(ctx(SPLIT_SOLID, UNBUILT_ALL(BUILT_CABLE), true)), 0.3);
   const dropScrews = c.lmScrews - sec(0.6);
   push(dropScrews, BUILT_ALL, ctx(BUILT_ALL, []), 0.3);
   // payoff: the whole bike solid (the Ghost context turns solid)
@@ -485,8 +497,12 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     hl("guide_pulley", c.gdGuide - sec(0.05), c.gdCog),
     hl("rd_parallelogram", c.pgParallelogram - sec(0.1), c.pgSideways - sec(0.2)),
     hl("tension_pulley", c.slSecond + sec(0.05), c.slArm + sec(0.9)),
-    hl("cable_shift", c.cbWho + sec(0.8), c.cbLet - sec(0.1)),
-    hl("shifter_right", c.ixClick - sec(0.2), c.ixCog + sec(0.5)),
+    // the lever the rider pushes lights up while it is pushed (the brake lever = bigger cog, the small lever = smaller cog); the cable while it is named
+    hl("brake_lever_right", c.cbSideways - sec(0.15), cbB + sec(0.3)),
+    hl("cable_shift", c.cbPull - sec(0.1), cbB + sec(0.3)),
+    hl("shifter_right", c.cbSmall - sec(0.15), cbD + sec(0.3)),
+    hl("brake_lever_right", ixT[0] - sec(0.2), ixT[2] + IX_DUR + sec(0.3)),
+    hl("shifter_right", ixE - IX_LAG - sec(0.2), ixE + sec(0.75)),
     hl("limit_screws", c.lmScrews - sec(0.05), speechEnd("limits") - sec(0.1)),
     // teaser: both chainrings and the cassette light up, then two pairs of combinations with nearly the same ratio glow in the same colour (the closest two of the 22:
     // 34x13 = 2.615 and 50x19 = 2.632 (0.6 % apart) in orange; 34x14 = 2.429 and 50x21 = 2.381 (2 % apart) in teal). Never a count on screen (episode.yaml research notes).
@@ -537,8 +553,6 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     cogs: c.cgCogs - sec(0.1),
     guide: c.gdClimbs - sec(0.35),
     slack: c.slSecond - sec(0.2),
-    cable: c.cbPull - sec(0.1),
-    index: c.ixFixed - sec(0.2),
     limits: rel("limits", 0.05),
     payoff: rel("payoff", 0.05),
     recap: rel("recap", 0.2),
@@ -577,9 +591,13 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   }
 
   // ---- Frame state ------------------------------------------------------------------------------------------------------------------
+  /** One push of a lever (0..1): in over 0.35 s from `from`, held, back over 0.35 s from `to`. */
+  const pushHeld = (f: number, from: number, to: number): number => ease("inout", prog(f, from, from + sec(0.35))) * (1 - ease("inout", prog(f, to, to + sec(0.35))));
+  const releaseOf = (f: number): number =>
+    Math.max(pushHeld(f, c.cbSmall - sec(0.1), cbD + sec(0.1)), Math.sin(Math.PI * clamp01((f - (ixE - IX_LAG - sec(0.1))) / (IX_DUR + sec(0.2)))));
   const pullOf = (f: number): number => {
-    // cable beat: the paddle is held while the chain climbs, let go with the spring
-    const held = ease("inout", prog(f, c.cbPull - sec(0.1), c.cbPull + sec(0.4))) * (1 - ease("inout", prog(f, cbC - sec(0.1), cbC + sec(0.4))));
+    // cable beat: the brake lever is pushed on "sideways" and held while the chain climbs
+    const held = pushHeld(f, c.cbSideways - sec(0.1), cbB + sec(0.1));
     // index: one pulse per click
     let clicks = 0;
     for (const t of ixT) clicks = Math.max(clicks, Math.sin(Math.PI * clamp01((f - (t - sec(0.1))) / (IX_DUR + sec(0.2)))));
@@ -626,6 +644,19 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       if (fx.pull > 0.01) out.push({ from: [p[0] + 35, p[1] + 4, p[2]], to: [p[0] + 105, p[1] + 4, p[2]], alpha: fx.pull, color: "accent", width: 7 });
       if (fx.spring > 0.01) out.push({ from: [p[0] + 105, p[1] - 34, p[2]], to: [p[0] + 35, p[1] - 34, p[2]], alpha: fx.spring, color: "pair_b", width: 7 });
     }
+    // the chain's way (z, across the cogs) at the guide pulley: up to the bigger cogs on the cable pull and each click, down on the small lever's click.
+    // Only where the camera looks from behind (the cable climb, the index beat): from the side a z arrow points at the lens. Two cogs are only ~8 mm
+    // apart, so the arrow is longer than the step (76 mm) to read.
+    const g = rdAt(sArr[idx(f)]);
+    const sg = Math.sign(DIMS.cogZ(LAST) - DIMS.cogZ(0));
+    const A: Vec3 = [g.guide[0] - 30, g.guide[1], g.z - 38 * sg];
+    const Bz: Vec3 = [g.guide[0] - 30, g.guide[1], g.z + 38 * sg];
+    const pulse = (t: number): number => Math.sin(Math.PI * clamp01((f - (t - sec(0.2))) / sec(1.2)));
+    let up = fx.pull;
+    for (const t of ixT) up = Math.max(up, pulse(t));
+    if (up > 0.01) out.push({ from: A, to: Bz, alpha: up, color: "accent", width: 7 });
+    const dn = pulse(ixE);
+    if (dn > 0.01) out.push({ from: Bz, to: A, alpha: dn, color: "pair_b", width: 7 });
     return out;
   };
 
@@ -645,6 +676,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
       shift: sArr[i],
       motion: motionAt(f),
       shifterPull: pullOf(f),
+      shifterRelease: releaseOf(f),
       roadDrop: Math.min(1, roadDropAt(f)),
       scroll: scroll[i],
       fx,
@@ -664,10 +696,14 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     fill?: number;
     top?: number;
     bottom?: number;
+    /** Right edge of the subject zone (fraction of the width): the lever panel keeps the lever left of the gear counter. */
+    right?: number;
     panLead?: boolean;
     panAhead?: number;
     /** A cut (no camera move) at `at`, on a sentence boundary: used where the camera limits cannot reach the next framing in time. */
     cut?: boolean;
+    /** A swing of the split screen's derailleur panel: may turn at the bible's `swing_max_deg_per_s` (human 2026-12-22: "current is too shy"). */
+    swing?: boolean;
   }
   const mm = (x: number, y: number, z = 0): Vec3 => [x * MMU, y * MMU, z * MMU];
   const bikeShot = (pts: Vec3[]) => (f: number): Vec3[] => pts.map((p) => toWorld(p, f));
@@ -717,11 +753,10 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     mm(AX - 38, AY - 13, 76),
   ];
 
-  /** The right shifter (hood + paddle): a small box round its anchor, so the paddle is the subject. */
+  /** The right brake/shift lever (hood, brake lever, small lever, and where both swing to): a box from the anchor (bike frame, mm offsets). */
   const SHIFTER_PTS: Vec3[] = (() => {
     const a = PART_ANCHORS.shifter_right!.at;
-    const r = 80 * MMU;
-    return [-1, 1].flatMap((dx) => [-1, 1].flatMap((dy) => [-1, 1].map((dz): Vec3 => [a[0] + dx * r * 1.1, a[1] + dy * r * 0.8, a[2] + dz * r * 0.4])));
+    return [-120, 0].flatMap((dx) => [-65, 100].flatMap((dy) => [-45, 25].map((dz): Vec3 => [a[0] + dx * MMU, a[1] + dy * MMU, a[2] + dz * MMU])));
   })();
   /** The derailleur and the cassette over the range the cable / index beats use (19T..30T). */
   const RD_CABLE: Vec3[] = [...cassRd(6), ...cassRd(9)];
@@ -729,6 +764,13 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const SLACK_PTS: Vec3[] = [...cassRd(6), ...cassRd(LAST), mm(AX + 190, AY - 85, Z_CH), mm(AX + 190, AY - 5, Z_CH)];
   /** The two limit screws (15 mm) with the derailleur body round them: tight enough to read the pair, wide enough that the low-poly body does not fill the frame. */
   const SCREWS_PTS: Vec3[] = [-1, 1].flatMap((dx) => [-1, 1].flatMap((dy) => [-1, 1].map((dz): Vec3 => mm(LIMIT_SCREWS_AT[0] + dx * 45, LIMIT_SCREWS_AT[1] + dy * 45, LIMIT_SCREWS_AT[2] + dz * 30))));
+
+  /** The split screen of `cable` + `index` (bible `overlays.split_screen`): lever panel above `SPLIT_Y`, derailleur panel below; each panel's subject zone. */
+  const SPLIT_Y = bible.overlays?.split_screen?.y ?? 0.335;
+  const SPLIT_LOW = { top: SPLIT_Y + 0.025, bottom: bible.safe_zones.stage_zone[1] + 0.02 };
+  const split = { from: B("cable").startFrame, to: B("limits").startFrame };
+  /** The lever panel: the rider's view of the right lever from behind the bar, looking down at the brake lever and the small lever behind it. */
+  const topShots: Shot[] = [{ at: split.from, move: 0, cut: true, pts: bikeShot(SHIFTER_PTS), az: -95, el: 22, fill: 0.92, top: 0.075, bottom: SPLIT_Y - 0.015, right: 0.66 }];
 
   const shots: Shot[] = [
     // hook: COLD OPEN, close on the cassette and the guide pulley (the chain climbs one cog); the camera pulls out to the wide three-quarter on "How?"
@@ -747,15 +789,14 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     { at: B("parallelogram").startFrame + sec(0.5), move: 2.4, pts: bikeShot(RD_TRAVEL), az: -72, el: 6, fill: 0.95 },
     // slack: the drive side (a cut at the beat start: the camera limits cannot swing from behind the cassette to the side in time), tight on cassette + derailleur + the lower chain run
     { at: B("slack").startFrame, move: 0, cut: true, pts: bikeShot(SLACK_PTS), az: -14, el: 6, fill: 0.88 },
-    // cable: "Who moves it?" on the shifter paddle; "A cable from your shifter" a short wide look at the route (about 1.3 s); "Pull the cable ..." on the derailleur (cuts at sentence boundaries)
-    { at: B("cable").startFrame, move: 0, cut: true, pts: bikeShot(SHIFTER_PTS), az: -28, el: 12, fill: 0.95 },
-    { at: c.cbCable - sec(0.15), move: 0, cut: true, pts: bikeShot(BIKE_POINTS), az: -10, el: 9, fill: 0.95 },
-    { at: c.cbPull - sec(0.2), move: 0, cut: true, pts: bikeShot(RD_CABLE), az: -52, el: 8, fill: 0.95 },
-    // index: the click on the shifter, then the derailleur moving one cog (click 1 and 2 shown as a pair of cuts, click 3 on the derailleur)
-    { at: B("index").startFrame, move: 0, cut: true, pts: bikeShot(SHIFTER_PTS), az: -28, el: 12, fill: 0.95 },
-    { at: ixT[0] + sec(0.3), move: 0, cut: true, pts: bikeShot(RD_CABLE), az: -30, el: 8, fill: 0.95 },
-    { at: ixT[1] - sec(0.3), move: 0, cut: true, pts: bikeShot(SHIFTER_PTS), az: -28, el: 12, fill: 0.95 },
-    { at: ixT[1] + sec(0.3), move: 0, cut: true, pts: bikeShot(RD_CABLE), az: -30, el: 8, fill: 0.95 },
+    // cable + index: the SPLIT SCREEN's derailleur panel (layout 17 "tilt-up", human 2026-12-22): side -> up and round to the rear for the climb ->
+    // side for the drop -> rear for the clicks, each arrival ~0.3 s before the chain moves so it holds while the chain moves. The lever panel: `topShots`.
+    { at: B("cable").startFrame, move: 0, cut: true, pts: bikeShot(RD_CABLE), az: -15, el: 5, fill: 0.85, ...SPLIT_LOW },
+    { at: cbA - sec(0.6), move: 3.0, swing: true, pts: bikeShot(RD_CABLE), az: -82, el: 30, fill: 1.05, ...SPLIT_LOW },
+    { at: cbC - sec(0.3), move: 2.6, swing: true, pts: bikeShot(RD_CABLE), az: -15, el: 5, fill: 0.9, ...SPLIT_LOW },
+    { at: ixT[0] + IX_LAG - sec(0.3), move: 2.0, swing: true, pts: bikeShot(RD_CABLE), az: -65, el: 22, fill: 1.0, ...SPLIT_LOW },
+    { at: ixT[1] + IX_LAG - sec(0.3), move: 1.5, swing: true, pts: bikeShot(RD_CABLE), az: -80, el: 28, fill: 1.15, ...SPLIT_LOW },
+    { at: ixT[2] + IX_LAG - sec(0.3), move: 1.5, swing: true, pts: bikeShot(RD_CABLE), az: -70, el: 18, fill: 1.3, ...SPLIT_LOW },
     // limits: the beat opens on the two screws, then a cut to the derailleur for the sweeps
     { at: B("limits").startFrame, move: 0, cut: true, pts: bikeShot(SCREWS_PTS), az: -55, el: 10, fill: 0.95 },
     { at: lmCut, move: 0, cut: true, pts: bikeShot(RD_TRAVEL), az: -52, el: 12, fill: 0.95 },
@@ -771,6 +812,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
 
   const CAM = {
     maxDeg: bible.look.camera?.max_deg_per_s ?? 20,
+    maxDegSwing: bible.look.camera?.swing_max_deg_per_s ?? bible.look.camera?.max_deg_per_s ?? 20,
     maxZoom: bible.look.camera?.max_zoom_per_s ?? 0.6,
     maxPan: bible.look.camera?.max_pan_per_s ?? 0.5,
     minMove: bible.look.camera?.min_move_s ?? 0.9,
@@ -781,83 +823,90 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const PEAK = Math.PI / 2;
   const DRIFT_S = 4;
 
-  const orbitOf = (sh: Shot, f: number, width: number, height: number) => {
-    const rect: PixelRect = stageRect(bible.safe_zones, width, height);
-    if (sh.top !== undefined) rect.y0 = sh.top * height;
-    if (sh.bottom !== undefined) rect.y1 = sh.bottom * height;
-    const u = (f - sh.at) / FPS - (sh.hold ?? CAM.hold);
-    const r = CAM.ramp;
-    const T = DRIFT_S;
-    const drift = sh.drift && u > 0 ? sh.drift * (u < r ? (u * u) / (2 * r) : u < T - r ? u - r / 2 : u < T ? T - 1.5 * r + (u - (T - r)) - ((u - (T - r)) ** 2) / (2 * r) : T - r) : 0;
-    return fitOrbit({ points: sh.pts(f), azimuth: sh.az + drift, elevation: sh.el, fov: FOV, rect, width, height, fill: sh.fill ?? 0.95 });
-  };
+  /** The camera of one shot list (the main camera, and the split screen's lever panel). */
+  const cameraOf = (shots: Shot[]) => {
+    const orbitOf = (sh: Shot, f: number, width: number, height: number) => {
+      const rect: PixelRect = stageRect(bible.safe_zones, width, height);
+      if (sh.top !== undefined) rect.y0 = sh.top * height;
+      if (sh.bottom !== undefined) rect.y1 = sh.bottom * height;
+      if (sh.right !== undefined) rect.x1 = sh.right * width;
+      const u = (f - sh.at) / FPS - (sh.hold ?? CAM.hold);
+      const r = CAM.ramp;
+      const T = DRIFT_S;
+      const drift = sh.drift && u > 0 ? sh.drift * (u < r ? (u * u) / (2 * r) : u < T - r ? u - r / 2 : u < T ? T - 1.5 * r + (u - (T - r)) - ((u - (T - r)) ** 2) / (2 * r) : T - r) : 0;
+      return fitOrbit({ points: sh.pts(f), azimuth: sh.az + drift, elevation: sh.el, fov: FOV, rect, width, height, fill: sh.fill ?? 0.95 });
+    };
 
-  const moveNeeds = (k: number, width: number, height: number) => {
-    const sh = shots[k];
-    const a = orbitOf(shots[k - 1], sh.at, width, height);
-    const bb = orbitOf(sh, sh.at, width, height);
-    const deg = Math.hypot(bb.azimuth - a.azimuth, bb.elevation - a.elevation);
-    const zoom = Math.abs(Math.log(bb.distance / a.distance));
-    const pan = Math.hypot(bb.target[0] - a.target[0], bb.target[1] - a.target[1], bb.target[2] - a.target[2]) / Math.min(a.distance, bb.distance);
-    const needS = PEAK * Math.max(deg / CAM.maxDeg, zoom / CAM.maxZoom, pan / CAM.maxPan);
-    return { deg, zoom, pan, needS };
-  };
-  const planCache = new Map<string, number[]>();
-  const movePlan = (width: number, height: number): number[] => {
-    const key = `${width}x${height}`;
-    let p = planCache.get(key);
-    if (!p) {
-      p = shots.map((sh, k) => (k === 0 || sh.cut ? 0 : sec(Math.max(sh.move, CAM.minMove, moveNeeds(k, width, height).needS))));
-      planCache.set(key, p);
-    }
-    return p;
-  };
-
-  const cameraOrbit = (f: number, width: number, height: number): OrbitParams => {
-    const plan = movePlan(width, height);
-    let k = 0;
-    for (let i = 1; i < shots.length; i++) if (f >= shots[i].at - plan[i]) k = i;
-    const cur = shots[k];
-    let orbit = orbitOf(cur, f, width, height);
-    if (k > 0 && plan[k] > 0) {
-      const t = prog(f, cur.at - plan[k], cur.at);
-      if (t < 1) {
-        const a = orbitOf(shots[k - 1], f, width, height);
-        const e = camEase(t);
-        const lin = lerpOrbit(a, orbit, e);
-        const d = a.distance * Math.pow(orbit.distance / a.distance, e);
-        let wgt = Math.abs(1 / orbit.distance - 1 / a.distance) < 1e-9 ? e : (1 / d - 1 / a.distance) / (1 / orbit.distance - 1 / a.distance);
-        if (cur.panLead && Math.abs(orbit.distance - a.distance) > 1e-9) wgt = (a.distance - d) / (a.distance - orbit.distance);
-        if (cur.panAhead) wgt = wgt + cur.panAhead * wgt * (1 - wgt);
-        orbit = { ...lin, distance: d, target: [0, 1, 2].map((q) => a.target[q] + (orbit.target[q] - a.target[q]) * wgt) as [number, number, number] };
+    const moveNeeds = (k: number, width: number, height: number) => {
+      const sh = shots[k];
+      const a = orbitOf(shots[k - 1], sh.at, width, height);
+      const bb = orbitOf(sh, sh.at, width, height);
+      const deg = Math.hypot(bb.azimuth - a.azimuth, bb.elevation - a.elevation);
+      const zoom = Math.abs(Math.log(bb.distance / a.distance));
+      const pan = Math.hypot(bb.target[0] - a.target[0], bb.target[1] - a.target[1], bb.target[2] - a.target[2]) / Math.min(a.distance, bb.distance);
+      const needS = PEAK * Math.max(deg / (sh.swing ? CAM.maxDegSwing : CAM.maxDeg), zoom / CAM.maxZoom, pan / CAM.maxPan);
+      return { deg, zoom, pan, needS };
+    };
+    const planCache = new Map<string, number[]>();
+    const movePlan = (width: number, height: number): number[] => {
+      const key = `${width}x${height}`;
+      let p = planCache.get(key);
+      if (!p) {
+        p = shots.map((sh, k) => (k === 0 || sh.cut ? 0 : sec(Math.max(sh.move, CAM.minMove, moveNeeds(k, width, height).needS))));
+        planCache.set(key, p);
       }
-    }
-    return orbit;
-  };
-  const camera = (f: number, width: number, height: number): CameraPose => orbitPose(cameraOrbit(f, width, height));
+      return p;
+    };
 
-  const cameraPlan = (width: number, height: number): CameraMove[] => {
-    const plan = movePlan(width, height);
-    return shots.map((sh, k) => {
-      const n = k === 0 || sh.cut ? { deg: 0, zoom: 0, pan: 0, needS: 0 } : moveNeeds(k, width, height);
-      const startFrame = sh.at - plan[k];
-      return {
-        index: k,
-        arriveFrame: sh.at,
-        startFrame,
-        authoredMoveS: sh.move,
-        moveS: plan[k] / FPS,
-        stretched: k > 0 && plan[k] > sec(sh.move) + 1,
-        deg: n.deg,
-        zoom: n.zoom,
-        pan: n.pan,
-        needS: n.needS,
-        holdBeforeS: k === 0 ? 0 : (startFrame - shots[k - 1].at) / FPS,
-        az: sh.az,
-        el: sh.el,
-      };
-    });
+    const cameraOrbit = (f: number, width: number, height: number): OrbitParams => {
+      const plan = movePlan(width, height);
+      let k = 0;
+      for (let i = 1; i < shots.length; i++) if (f >= shots[i].at - plan[i]) k = i;
+      const cur = shots[k];
+      let orbit = orbitOf(cur, f, width, height);
+      if (k > 0 && plan[k] > 0) {
+        const t = prog(f, cur.at - plan[k], cur.at);
+        if (t < 1) {
+          const a = orbitOf(shots[k - 1], f, width, height);
+          const e = camEase(t);
+          const lin = lerpOrbit(a, orbit, e);
+          const d = a.distance * Math.pow(orbit.distance / a.distance, e);
+          let wgt = Math.abs(1 / orbit.distance - 1 / a.distance) < 1e-9 ? e : (1 / d - 1 / a.distance) / (1 / orbit.distance - 1 / a.distance);
+          if (cur.panLead && Math.abs(orbit.distance - a.distance) > 1e-9) wgt = (a.distance - d) / (a.distance - orbit.distance);
+          if (cur.panAhead) wgt = wgt + cur.panAhead * wgt * (1 - wgt);
+          orbit = { ...lin, distance: d, target: [0, 1, 2].map((q) => a.target[q] + (orbit.target[q] - a.target[q]) * wgt) as [number, number, number] };
+        }
+      }
+      return orbit;
+    };
+    const camera = (f: number, width: number, height: number): CameraPose => orbitPose(cameraOrbit(f, width, height));
+
+    const cameraPlan = (width: number, height: number): CameraMove[] => {
+      const plan = movePlan(width, height);
+      return shots.map((sh, k) => {
+        const n = k === 0 || sh.cut ? { deg: 0, zoom: 0, pan: 0, needS: 0 } : moveNeeds(k, width, height);
+        const startFrame = sh.at - plan[k];
+        return {
+          index: k,
+          arriveFrame: sh.at,
+          startFrame,
+          authoredMoveS: sh.move,
+          moveS: plan[k] / FPS,
+          stretched: k > 0 && plan[k] > sec(sh.move) + 1,
+          deg: n.deg,
+          zoom: n.zoom,
+          pan: n.pan,
+          needS: n.needS,
+          holdBeforeS: k === 0 ? 0 : (startFrame - shots[k - 1].at) / FPS,
+          az: sh.az,
+          el: sh.el,
+        };
+      });
+    };
+    return { orbitOf, cameraOrbit, camera, cameraPlan };
   };
+  const { cameraOrbit, camera, cameraPlan } = cameraOf(shots);
+  const topCamera = cameraOf(topShots).camera;
 
   // ---- callout anchors ---------------------------------------------------------------------------------------------------------------
   /** Where a part is NOW: the derailleur parts move with the chain, so their anchors come out of the shift state. */
@@ -893,12 +942,33 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   const marks: Record<string, number> = {
     ...c,
     hk0, hk1, jump0, jump1, nudge0, nudge1, nudge2, stillA, stillB, climb0, climb1, slowA, slowB, demoA, demoMid, demoB, dropPg, swA, swB, swC, swD, slA, slB, cgA, cgB, cgC, cgD, cbA, cbB, cbC, cbD,
-    ix1: ixT[0], ix2: ixT[1], ix3: ixT[2], lmA, lmB, lmC, lmD, poA, poB, poC, closerStart,
+    ix1: ixT[0], ix2: ixT[1], ix3: ixT[2], ixE, lmA, lmB, lmC, lmD, poA, poB, poC, closerStart,
   };
 
   // progress bar: one segment per build beat (cogs ... limits); it fades in with the title card and out under the closer
   const buildIds = ["cogs", "guide", "parallelogram", "slack", "cable", "index", "limits"];
   const progress = { segments: buildIds.map((id) => ({ startFrame: B(id).startFrame, endFrame: B(id).endFrame })), startFrame: rel("hook-title", 0.05), endFrame: closerStart };
 
-  return { focus, placeholders, highlights, cards, callouts, progress, shifts, marks, frame, camera, cameraOrbit, cameraPlan, calloutAnchor, stopAnchor, toWorld, closerStart, demo: { from: demoA, to: dropPg + sec(0.9) } };
+  // the gear counter: fades in with the split screen, lights EASIER / HARDER for a while after each shift of the chain in it
+  const LIT = sec(1.6);
+  const counter: Ep03Choreo["counter"] = (f) => {
+    const alpha = smooth(prog(f, split.from + sec(0.2), split.from + sec(0.6))) * (1 - smooth(prog(f, split.to - sec(0.4), split.to - sec(0.1))));
+    let up = 0;
+    let down = 0;
+    for (const sh of shifts) {
+      if (sh.frame < split.from || sh.frame >= split.to || f < sh.frame) continue;
+      const k = 1 - clamp01((f - sh.frame) / LIT);
+      if (sh.dir > 0) up = Math.max(up, k);
+      else down = Math.max(down, k);
+    }
+    return { alpha, cog: Math.round(sArr[idx(f)]) + 1, up, down };
+  };
+
+  return {
+    focus, placeholders, highlights, cards, callouts, progress, shifts, marks, frame, camera, cameraOrbit, cameraPlan, calloutAnchor, stopAnchor, toWorld, closerStart,
+    demo: { from: demoA, to: dropPg + sec(0.9) },
+    split: { ...split, y: SPLIT_Y },
+    topCamera,
+    counter,
+  };
 };

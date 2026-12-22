@@ -128,6 +128,7 @@ look:
     style: continuous; never hard-cut inside an episode. Slow orbit + push-ins on the new part, then HOLD still
     ease: sine-in-out        # every move eases in and out (no linear moves, no jumps)
     max_deg_per_s: 20        # PEAK orbit speed (azimuth / elevation, combined) of any move; sine in-out peaks at 1.57x the average, so a 60 deg swing takes >= 4.7 s
+    swing_max_deg_per_s: 40  # a shot flagged `swing` only: the split screen's derailleur panel (Ep03 cable + index, human 2026-12-22: "current is too shy the movement", picked the 2x swing)
     max_zoom_per_s: 0.8      # PEAK dolly speed as ln(distance) per second (0.8 = the view gets 2.2x closer/farther in a second at the fastest instant; a 2x dolly takes >= 1.4 s)
     max_pan_per_s: 0.5       # PEAK sideways travel of the look-at point, in camera distances per second
     min_move_s: 0.9          # no move is shorter than this
@@ -198,6 +199,8 @@ overlays:                    # small explainer graphics drawn over / around the 
   count_up: { where: stat cards with numbers, duration_s: 0.6, ease: out, rule: the final text is exactly the episode text }
   tick_ring: { color: accent, style: thin flat ring (5 px, no fill) drawn over the hub, one per real freehub click, grows from ~1.4x to ~3.2x the hub radius in 0.3 s (ease out) and fades, use: Ep02 hook cold open + the spoken ticks (the picture of the sound), fades out with the click sound after the title card lands }
   progress_bar: { y: 0.045, from: ep03, style: "one segment per build beat (title card to payoff); done = card_bg, current fills in accent; big accent step number + small '/ N' at the right end, no word STEP", fades: in with the title card, out under the closer }   # human pick F, 2026-12-20
+  split_screen: { y: 0.335, divider_px: 6, divider: card text white at 85%, from: ep03, use: "the lever the rider pushes on top (rider's view), the derailleur below (its own camera, may swing); hard cut in and out at beat boundaries" }   # human pick layout 17/20, 2026-12-22
+  gear_counter: { font: cards, position: lever panel right of the lever, style: "card_bg plate; 'COG' + the cog number (1 = smallest, 11 = biggest) in accent; ▲ EASIER (accent) / ▼ HARDER (pair_b) light up after each shift, the lit side's word shown big", from: ep03 }   # rider's view: bigger cog = easier (Ep01 canon), human 2026-12-22
   tick_pop: { target: the caption word TICK in the Ep02 hook, scale: 1.15, duration_s: 0.15, style: one sine pulse (up and back) on top of the current-word scale, starts at the spoken onset of the word }
 
 safe_zones:                  # fractions of frame height; see docs/GLOSSARY.md
@@ -207,7 +210,7 @@ safe_zones:                  # fractions of frame height; see docs/GLOSSARY.md
   platform_ui: [0.80, 1.0]   # covered by app buttons/text on TikTok/Reels/Shorts: nothing important (lowered from 0.76 after the human checked the real Ep01/Ep02 posts)
   side_margin: 0.06          # right edge also has like/comment buttons on TikTok/Reels
 
-sfx:                         # sparse, low, under the voice; SELF-GENERATED only (numpy synthesis, scripts/make-sfx.py), no samples or downloads
+sfx:                         # sparse, low, under the voice; self-generated (scripts/make-sfx.py) or CC0 recordings (scripts/fetch-sfx.py). CC BY only with the author's name (no site name); never NC or Sampling+ (monetised). Human 2026-12-21/22
   closer_land:
     file: public/sfx/closer_land.wav   # brand closer (brand.yaml closer.sfx): one soft tock per landing, none on the push-up
     license: self-generated (ours, commercial use ok)
@@ -218,8 +221,11 @@ sfx:                         # sparse, low, under the voice; SELF-GENERATED only
     file: public/sfx/freehub_crisp_{1..6}.wav   # ep02 (all hub sounds): crisp high-end freehub tick, 6 variants cycled (Ep02.tsx `crispTick`), loudness-matched at -25.5 LUFS; cold open ~-18 LUFS, under the voice `HOOK_CLICK_VOL.voice`. Replaced freehub_tick_close (human, 2026-12-19: "crisp" won)
     license: self-generated (ours, commercial use ok)
   chain_clunk:
-    file: public/sfx/chain_clunk.wav   # ep03 hub sound (human, 2026-12-20): one soft clunk per real shift = cold open 1, beat break 1 (slow), index beat 3 (one per click), payoff shifts quieter, under the voice. TO MAKE in scripts/make-sfx.py at level 2b
-    license: self-generated (ours, commercial use ok)
+    file: public/sfx/chain_clunk.wav   # ep03 (human pick S3, 2026-12-21): the chain seating on a cog = cold open + beat break (slow), under the voice
+    license: CC0 (freesound 435724, LampEight; no credit needed), scripts/fetch-sfx.py
+  shift_click:
+    file: public/sfx/shift_click.wav   # ep03 (human pick S4, 2026-12-21): lever click + chain moving one cog = every other real shift (cable, index, payoff quieter), under the voice
+    license: CC0 (freesound 267915, ChemiCatz; no credit needed), scripts/fetch-sfx.py
   buzz_crisp_loop:
     file: public/sfx/buzz_crisp_loop.wav   # ep02 buzz / loud: the crisp tick at 96 clicks/s, seamless 1.25 s loop (Ep02.tsx `buzzVolume`). Replaced buzz_loop (one hub sound per episode)
     license: self-generated (ours, commercial use ok)
