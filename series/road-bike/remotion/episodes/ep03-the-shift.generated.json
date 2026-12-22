@@ -250,7 +250,7 @@
         "shifter_right"
       ],
       "camera": "split screen: the rider's view of the lever on top; the derailleur below, swinging side -> rear (climb) -> side (drop)",
-      "sentence_pause_ms": 1300
+      "sentence_pause_ms": 900
     },
     {
       "id": "index",
