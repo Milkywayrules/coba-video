@@ -605,7 +605,8 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
   };
   const fxAt = (f: number): Fx => ({
     push: smooth(prog(f, c.cgSideways - sec(0.9), c.cgSideways - sec(0.5))) * (1 - smooth(prog(f, end("cogs") - sec(0.6), end("cogs") - sec(0.2)))),
-    pull: smooth(prog(f, c.cbPull - sec(0.1), c.cbPull + sec(0.3))) * (1 - smooth(prog(f, c.cbLet - sec(0.2), c.cbLet + sec(0.2)))),
+    // ends once the chain has climbed: still on when the small lever lets the cable go, it said "pull" over "let go" (rough cut r22)
+    pull: smooth(prog(f, c.cbPull - sec(0.1), c.cbPull + sec(0.3))) * (1 - smooth(prog(f, cbB + sec(0.4), cbB + sec(0.8)))),
     spring: smooth(prog(f, c.cbSpring - sec(0.1), c.cbSpring + sec(0.3))) * (1 - smooth(prog(f, end("cable") - sec(0.6), end("cable") - sec(0.2)))),
     stop: Math.max(
       Math.max(0, 1 - Math.abs(f - (lmB + sec(0.15))) / sec(0.7)),

@@ -243,3 +243,9 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - **A rule change is shown, not argued.** Before changing a bible rule (Ep03: hard cuts in the index beat), render the beat both ways (a temporary choreo edit,
   `--beats=<ids> --no-pace`, then restore the file) and give the human one side-by-side file.
 - **QA spikes on a cut-heavy episode are mostly caption flips and card entrances.** Check each with a 6-frame strip; on Ep03 all 18 were intended.
+- **Explain a control from the rider's side, and check the part against a real one** (Ep03 r22). "Pull the cable / release" meant nothing to the human
+  until it became "push the brake lever sideways: bigger cog, easier; small lever: smaller cog, harder" (Trek's own how-to). The model must match it:
+  a flat paddle read as fake, so the right lever was remodelled as a brake/shift lever. A split screen (the hand's lever on top, the derailleur
+  below, a gear counter in rider words) ties cause to effect.
+- **An arrow lives only as long as its cause.** The cable-pull arrow stayed on until "lets go", so it said "pull" while the small lever let go
+  (r22). End every arrow when its motion settles, not at the next cue.
