@@ -54,9 +54,11 @@ export interface BikeProps extends Omit<FocusProviderProps, "children"> {
   lever?: number;
   /** Ep02: draw the freehub internals in the rear wheel (hub_shell_rear, ratchet_ring, freehub_body, pawls, pawl_springs, cog_fixed). Omit for the normal bike (nothing extra is drawn). */
   freehub?: FreehubSpec;
-  /** Ep03: 0..1 how far the shift paddle is pushed (needs `rdDetail`). */
+  /** Ep03: 0..1 how far the right brake lever is swung inward = cable pulled, bigger cog (needs `rdDetail`). */
   shifterPull?: number;
-  /** Ep03: the detailed rear derailleur (guide_pulley, tension_pulley, rd_cage, rd_parallelogram, rd_knuckles, rd_springs, limit_screws) and the shifter_right paddle replace the simplified `derailleur_rear`. Omit for the normal bike (Ep01/Ep02 stay pixel-identical). */
+  /** Ep03: 0..1 how far the short lever behind it is pushed = cable let go, smaller cog (needs `rdDetail`). */
+  shifterRelease?: number;
+  /** Ep03: the detailed rear derailleur (guide_pulley, tension_pulley, rd_cage, rd_parallelogram, rd_knuckles, rd_springs, limit_screws) and the shifter_right lever replace the simplified `derailleur_rear`. Omit for the normal bike (Ep01/Ep02 stay pixel-identical). */
   rdDetail?: boolean;
 }
 
@@ -77,14 +79,15 @@ interface BodyProps {
   freehub?: FreehubSpec;
   rdDetail?: boolean;
   shifterPull?: number;
+  shifterRelease?: number;
 }
 
-const Body: React.FC<BodyProps> = ({ pedalTurns, roll, frontRoll, cogAngle, ringAngle, drive, driveTo, blend, chainReveal, squeeze, lever, blur, frontBlur, freehub, rdDetail, shifterPull }) => (
+const Body: React.FC<BodyProps> = ({ pedalTurns, roll, frontRoll, cogAngle, ringAngle, drive, driveTo, blend, chainReveal, squeeze, lever, blur, frontBlur, freehub, rdDetail, shifterPull, shifterRelease }) => (
   <>
     <Wheel side="front" angle={frontRoll} blur={frontBlur} />
     <Wheel side="rear" angle={roll} blur={blur} freehub={freehub} bodyAngle={cogAngle} />
     <Frameset />
-    <Cockpit lever={lever} shifter={rdDetail} shifterPull={shifterPull} />
+    <Cockpit lever={lever} shifter={rdDetail} shifterPull={shifterPull} shifterRelease={shifterRelease} />
     <Seating />
     <Brakes squeeze={squeeze} rdDetail={rdDetail} />
     <Drivetrain pedalTurns={pedalTurns} drive={drive} driveTo={driveTo} blend={blend} chainReveal={chainReveal} cogAngle={cogAngle} ringAngle={ringAngle} rdDetail={rdDetail} />
@@ -112,6 +115,7 @@ export const Bike: React.FC<BikeProps> = ({
   freehub,
   rdDetail,
   shifterPull,
+  shifterRelease,
   ...focus
 }) => {
   const swung = (d: DriveSpec | undefined) => (rdDetail && d ? withSwing(d) : d);
@@ -119,7 +123,7 @@ export const Bike: React.FC<BikeProps> = ({
   const roll = rollAngle ?? (wheelsRoll ? a.cog : 0);
   const frontRoll = frontRollAngle ?? roll;
   const m = motion ?? {};
-    const body: BodyProps = { pedalTurns, roll, frontRoll, cogAngle: cogAngle ?? rollAngle, ringAngle, drive, driveTo, blend, chainReveal, squeeze, lever, blur: wheelBlur, frontBlur: frontWheelBlur ?? wheelBlur, freehub, rdDetail, shifterPull };
+    const body: BodyProps = { pedalTurns, roll, frontRoll, cogAngle: cogAngle ?? rollAngle, ringAngle, drive, driveTo, blend, chainReveal, squeeze, lever, blur: wheelBlur, frontBlur: frontWheelBlur ?? wheelBlur, freehub, rdDetail, shifterPull, shifterRelease };
   return (
     <>
       <BikeMotionProvider value={m}>

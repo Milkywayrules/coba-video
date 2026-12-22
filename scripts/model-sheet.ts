@@ -56,7 +56,7 @@ export const GROUPS: Record<string, [string, string, Record<string, unknown>?][]
     ["engagement, pawls down", "ratchet_ring,pawls,pawl_springs", { pawlPose: 0 }],
     ["internals (ring, body, pawls, springs)", "ratchet_ring,freehub_body,pawls,pawl_springs"],
   ],
-  // Ep03 "The Shift": the detailed rear derailleur (bike/RearDerailleur.tsx) + the shift paddle. props.rdCog = the cog the chain is on (always the 50 ring, 108-link chain).
+  // Ep03 "The Shift": the detailed rear derailleur (bike/RearDerailleur.tsx) + the right brake/shift lever (bike/Cockpit.tsx). props.rdCog = the cog the chain is on (always the 50 ring, 108-link chain).
   derailleur: [
     ["guide_pulley", "guide_pulley"],
     ["tension_pulley", "tension_pulley"],
@@ -65,7 +65,10 @@ export const GROUPS: Record<string, [string, string, Record<string, unknown>?][]
     ["rd_knuckles", "rd_knuckles"],
     ["rd_springs", "rd_springs"],
     ["limit_screws", "limit_screws"],
-    ["shifter_right", "shifter_right"],
+    // the whole right brake/shift lever: at rest, brake lever swung inward (bigger cog), short lever pushed (smaller cog)
+    ["lever at rest", "brake_lever_right,shifter_right"],
+    ["lever pushed (bigger cog)", "brake_lever_right,shifter_right", { shifterPull: 1 }],
+    ["lever released (smaller cog)", "brake_lever_right,shifter_right", { shifterRelease: 1 }],
     ["rear derailleur (all, on cog 11)", "guide_pulley,tension_pulley,rd_cage,rd_parallelogram,rd_knuckles,rd_springs,limit_screws", { rdCog: 11 }],
     ["rear derailleur (all, on cog 30)", "guide_pulley,tension_pulley,rd_cage,rd_parallelogram,rd_knuckles,rd_springs,limit_screws", { rdCog: 30 }],
     ["parallelogram + knuckles", "rd_parallelogram,rd_knuckles"],
@@ -81,6 +84,7 @@ const EXTRA_COLS: Record<string, [string, string, string][]> = {
   derailleur: [
     ["solid_rear", "rear", "solid"],
     ["solid_pins", "pins", "solid"],
+    ["solid_front", "front", "solid"],
   ],
 };
 const colsOf = (group: string): [string, string, string][] => [...COLS, ...(EXTRA_COLS[group] ?? [])];
