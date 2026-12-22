@@ -119,6 +119,8 @@ const CameraLimitsSchema = z
     min_move_s: z.number().positive(),
     hold_s: z.number().min(0),
     drift_ramp_s: z.number().positive().default(0.8),
+    /** Peak orbit speed of a shot flagged `swing` (a deliberate swing of a split-screen panel). Absent = max_deg_per_s. */
+    swing_max_deg_per_s: z.number().positive().optional(),
   })
   .loose();
 export type CameraLimits = z.infer<typeof CameraLimitsSchema>;
@@ -213,7 +215,11 @@ export const BibleSchema = z
       })
       .loose(),
     overlays: z
-      .object({ progress_bar: z.object({ y: z.number() }).loose().optional() })
+      .object({
+        progress_bar: z.object({ y: z.number() }).loose().optional(),
+        /** A split screen (two cameras, one above the other): `y` = the divider, fraction of the height. */
+        split_screen: z.object({ y: z.number(), divider_px: z.number().optional() }).loose().optional(),
+      })
       .loose()
       .optional(),
     safe_zones: SafeZonesSchema,

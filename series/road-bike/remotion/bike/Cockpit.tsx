@@ -113,28 +113,42 @@ const bladeGeometry = (side: 1 | -1) => {
 };
 
 /**
- * Generic shift paddle (Ep03, `shifter_right`): a slim black lever hinged behind the brake blade, swept the same way but shorter, with a
- * silver pivot pin and a small black mounting boss on the back of the hood. No brand shape cues: a plain stadium bar.
+ * Generic two-lever road brake/shift lever (Ep03, right side only; no brand shape cues).
+ *  - The long silver brake lever blade also swings INWARD, toward the bike's centreline: cable pulled, bigger cog (`shifterPull`).
+ *  - A short black lever right behind it (`shifter_right`) pushes inward on its own pin: cable let go, smaller cog (`shifterRelease`).
+ * The short lever hangs from a silver fore-aft pin near the top of the blade, so the blade's shift swing carries it; braking does not move it.
  */
 const shifterGeometry = (side: 1 | -1) => {
   const [cx, cy] = BAR_CLAMP;
   const o: P2 = [cx + CORNER, cy];
   const path: P2[] = [
-    [66, -30],
-    [80, -56],
-    [82, -88],
-    [72, -112],
+    [70, -34],
+    [80, -55],
+    [83, -71],
+    [82, -85],
   ].map(([x, y]) => [o[0] + x, o[1] + y] as P2);
   const z0 = side * HOOD_Z;
   const parts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < path.length - 1; i++) parts.push(slot(path[i], path[i + 1], 3.8, z0 - 3, z0 + 6));
-  parts.push(slot([o[0] + 54, o[1] - 22], [o[0] + 68, o[1] - 32], 6, z0 - 6, z0 + 8)); // mounting boss on the back of the hood
+  for (let i = 0; i < path.length - 1; i++) parts.push(slot(path[i], path[i + 1], 3.8, z0 - 5, z0 + 5));
   return merge(parts);
 };
+/** Height of the short lever's pin (bike frame, mm). */
+const PADDLE_PIN_Y = BAR_CLAMP[1] - 37;
 const shifterPin = (side: 1 | -1) => {
-  const [cx, cy] = BAR_CLAMP;
-  return cylZ(cx + CORNER + 66, cy - 30, side * HOOD_Z - 7, side * HOOD_Z + 9.2, 2.6, 14);
+  const x = BAR_CLAMP[0] + CORNER;
+  return tube([x + 68, PADDLE_PIN_Y, side * HOOD_Z], [x + 87, PADDLE_PIN_Y, side * HOOD_Z], 2.6, 2.6, 14);
 };
+
+/** Inward swings (rad) at full travel: the brake lever blade (bigger cog) and the short lever behind it (smaller cog). */
+const BLADE_SHIFT = 0.38;
+const PADDLE_PUSH = 0.35;
+
+/** Swing about a fore-aft (x-parallel) axis at height `y` (mm) on the right hood. Positive angle: the lower end moves inward (towards z = 0). */
+const InwardSwing: React.FC<{ y: number; angle: number; children: React.ReactNode }> = ({ y, angle, children }) => (
+  <group position={[0, y * MM, HOOD_Z * MM]} rotation={[angle, 0, 0]}>
+    <group position={[0, -y * MM, -HOOD_Z * MM]}>{children}</group>
+  </group>
+);
 
 /** Where each brake cable leaves its lever (bike frame, mm): nose of the hood on the outer side. */
 export const hoodCableExit = (side: 1 | -1): V3 => [BAR_CLAMP[0] + CORNER + 28, BAR_CLAMP[1] + 38, side * (HOOD_Z - 10)];
@@ -220,11 +234,15 @@ const BLADE_PULL = 0.42;
 export interface CockpitProps {
   /** 0..1: how far the brake levers are pulled. */
   lever?: number;
-  /** Ep03: also draw the right shift paddle (`shifter_right`). Default false: nothing extra is drawn (Ep01/Ep02 unchanged). */
+  /** Ep03: make the right lever a brake/shift lever and draw the short lever behind the blade (`shifter_right`). Default false: nothing extra is drawn (Ep01/Ep02 unchanged). */
   shifter?: boolean;
+  /** Ep03: 0..1 how far the right brake lever is swung inward = cable pulled, bigger cog (needs `shifter`). Default 0 = at rest. */
+  shifterPull?: number;
+  /** Ep03: 0..1 how far the short lever behind it is pushed inward = cable let go, smaller cog (needs `shifter`). Default 0 = at rest. */
+  shifterRelease?: number;
 }
 
-export const Cockpit: React.FC<CockpitProps> = ({ lever = 0, shifter = false }) => {
+export const Cockpit: React.FC<CockpitProps> = ({ lever = 0, shifter = false, shifterPull = 0, shifterRelease = 0 }) => {
   const { materials } = useBible();
   const headset = useGeometry(headsetGeometry);
   const stem = useGeometry(stemGeometry);
@@ -235,6 +253,14 @@ export const Cockpit: React.FC<CockpitProps> = ({ lever = 0, shifter = false }) 
   const bladeL = useGeometry(() => bladeGeometry(-1));
   const paddle = useGeometry(() => shifterGeometry(1));
   const paddlePin = useGeometry(() => shifterPin(1));
+  // the right blade with its brake swing; with `shifter` it sits inside the inward shift swing
+  const brakeBladeR = (
+    <group position={[BLADE_PIVOT[0] * MM, BLADE_PIVOT[1] * MM, 0]} rotation={[0, 0, -lever * BLADE_PULL]}>
+      <group position={[-BLADE_PIVOT[0] * MM, -BLADE_PIVOT[1] * MM, 0]}>
+        <ToonMesh geometry={bladeR} color={materials.polished_silver} metal={1} outline={0.016} />
+      </group>
+    </group>
+  );
   return (
     <>
       <BikePart id="headset">
@@ -248,16 +274,22 @@ export const Cockpit: React.FC<CockpitProps> = ({ lever = 0, shifter = false }) 
       </BikePart>
       <BikePart id="brake_lever_right">
         <ToonMesh geometry={hoodR} color={materials.rubber_black} />
-        <group position={[BLADE_PIVOT[0] * MM, BLADE_PIVOT[1] * MM, 0]} rotation={[0, 0, -lever * BLADE_PULL]}>
-          <group position={[-BLADE_PIVOT[0] * MM, -BLADE_PIVOT[1] * MM, 0]}>
-            <ToonMesh geometry={bladeR} color={materials.polished_silver} metal={1} outline={0.016} />
-          </group>
-        </group>
+        {shifter ? (
+          <InwardSwing y={BLADE_PIVOT[1]} angle={shifterPull * BLADE_SHIFT}>
+            {brakeBladeR}
+          </InwardSwing>
+        ) : (
+          brakeBladeR
+        )}
       </BikePart>
       {shifter ? (
         <BikePart id="shifter_right">
-          <ToonMesh geometry={paddle} color={materials.anodized_black} outline={0.014} />
-          <ToonMesh geometry={paddlePin} color={materials.polished_silver} metal={1} outline={0.01} highlightHull={false} />
+          <InwardSwing y={BLADE_PIVOT[1]} angle={shifterPull * BLADE_SHIFT}>
+            <InwardSwing y={PADDLE_PIN_Y} angle={shifterRelease * PADDLE_PUSH}>
+              <ToonMesh geometry={paddle} color={materials.anodized_black} outline={0.014} />
+              <ToonMesh geometry={paddlePin} color={materials.polished_silver} metal={1} outline={0.01} highlightHull={false} />
+            </InwardSwing>
+          </InwardSwing>
         </BikePart>
       ) : null}
       <BikePart id="brake_lever_left">

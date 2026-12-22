@@ -6,13 +6,19 @@ id: ep03
 title:
   en: How Your Derailleur Shifts Gears
 thing: { en: a rear derailleur }
-status: script_approved  # production status, see docs/SYSTEM.md "Episode status"
+status: ready_to_publish  # production status, see docs/SYSTEM.md "Episode status"
 status_log:
   - { status: scripting, date: 2026-12-20, note: "draft r1 by /new-episode (research brief docs/research/road-bike-roadmap as the starting source list)" }
   - { status: scripting, date: 2026-12-20, note: "r2: fact-check applied (0 false, 4 rewordings), sources S1-S6" }
   - { status: script_approved, date: 2026-12-20, note: "human: script + shot list approved; detailed derailleur parts wanted. Open: beat break, progress bar look" }
   - { status: scripting, date: 2026-12-20, note: "reopened for the human-approved beat break: guide beat sentences reordered so it ends on 'lift it up', then ~1.5 s silent slow-motion climb + one clunk" }
   - { status: script_approved, date: 2026-12-20, note: "beat break in (human OK); look from Ep03: progress bar F + 2-line top-aligned captions (bible)" }
+  - { status: script_approved, date: 2026-12-20, note: "level 2a approved (human): detailed rear derailleur model sheet r03 (108-link chain, all 11 cogs on the 50 ring, return spring between the plates); look_approved waits for 2b" }
+  - { status: look_approved, date: 2026-12-20, note: "level 2b approved (human): storyboard r02 + lead fixes (limit-screw framing), animatic with the take-4 teaser; open for level 3: index cuts vs bible no-hard-cut rule, thicker cable/spring arrows, clunk A/B/C pick, P-knuckle vs cog 11 check" }
+  - { status: scripting, date: 2026-12-22, note: "reopened (human OK): cable + index lines told from the rider (brake lever = bigger cog, easier; small lever = smaller cog, harder); shifter remodelled as a two-lever brake/shift lever; split-screen layout 17 + extra release (layout 20)" }
+  - { status: rough_cut_approved, date: 2026-12-22, note: "level 3 approved (human): rough cut r22 (\"very nice i approve this one\"), which also approves the reworked cable/index lines and voice (cable take 1, index take 3), the lever remodel and the split screen; with the shorter cable pauses (900 ms) the human asked for" }
+  - { status: final, date: 2026-12-22, note: "final v001 rendered (+ recap click, human OK): 1080x1920, 122.7 s, -14.0 LUFS, -2.4 dBTP, 94 MiB (crf 21 slow: crf 18 was 144 MB), QA pass; waits for level 4 approval" }
+  - { status: ready_to_publish, date: 2026-12-22, note: "level 4 approved (human): final v001 (\"damn nice! lets go!\"); publish kit + cover v001 written, canon appended; draft release 001-03-v1 staged" }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 4"
 research:
@@ -25,6 +31,8 @@ research:
     - { id: S4, tier: T1, url: "https://www.sheldonbrown.com/gear-theory.html", supports: "duplicate / near-duplicate gears (teaser)" }
     - { id: S5, tier: T2, url: "https://www.bikeradar.com/advice/workshop/bike-cassettes/", supports: "shaped teeth and ramps on the sprockets" }
     - { id: S6, tier: T1, url: "https://www.sheldonbrown.com/gloss_p.html", supports: "parallelogram moves the cage sideways while staying parallel" }
+    - { id: S7, tier: T1, url: "https://www.trekbikes.com/us/en_US/how-to-shift-gears/", supports: "push the whole right lever inward = bigger cog, easier; the smaller inner lever = smaller cog, harder but faster" }
+    - { id: S8, tier: T2, url: "https://en.wikipedia.org/wiki/Shifter_(bicycle_part)", supports: "road brake levers with integrated shifters; other layouts exist (single lever with short/long throw, thumb button), hence 'on most road bikes'" }
   notes: |
     0 false claims; 4 rewordings applied (guide moves up OR down, slack appears when shifting to a smaller cog, "one fixed step" not "same length", the two limit screws named per end).
     Teaser math (canon 50/34 x 11-30): no exact duplicates, 7 pairs within 5%; closest 34x13 = 2.615 vs 50x19 = 2.632 (0.6%). Never put a count on screen.
@@ -35,6 +43,7 @@ beats:
     say:
       en: "Watch the chain. Still pedaling... and it jumps to a bigger cog. How?"
     mood: explain
+    take: { en: 3 }            # human pick by ear, 2026-12-20 (6 new takes; the old take 2's "How?" went up to a scream in voice conversion)
     pause_before_ms: 1000      # COLD OPEN like Ep02: 1 s of the real thing with no voice (cranks turning, the chain climbing one cog)
     visual: "Cold open, close-up of the cassette from behind the wheel: the cranks keep turning, the derailleur moves in, and the chain climbs from one cog to the next bigger one. Then the camera pulls out to the whole bike on the road slab."
     camera: "close-up of the cassette and derailleur, pull-out to the wide three-quarter on \"How?\""
@@ -87,19 +96,22 @@ beats:
 
   - id: cable
     say:
-      en: "Who moves it? A cable from your shifter. Pull the cable, and the chain climbs to bigger cogs. Let it go, and a spring pulls it back to smaller ones."
-    visual: "The shift cable runs from the right lever along the frame to the derailleur. Pull = the parallelogram swings in; release = the spring swings it out. Arrows show pull vs spring."
+      en: "Who moves it? You do. On most road bikes, push the brake lever sideways. It pulls a cable, and the chain climbs to a bigger cog, easier to pedal. Push the small lever behind it, and the cable lets go. A spring drops the chain to a smaller cog, harder but faster."
+    visual: "Split screen (human 2026-12-22, layout 17): the right brake/shift lever on top, the derailleur below with the camera swinging side -> rear -> side. The brake lever swings inward: the cable pulls, the chain climbs one cog (chain arrow, counter EASIER). The small lever behind it clicks: the cable lets go, the spring drops the chain one cog (counter HARDER). Arrows show pull vs spring."
     parts_added: [cable_shift, shifter_right]
-    cards: [{ type: stat, text: { en: "CABLE PULLS IN | SPRING PULLS OUT" } }]
-    camera: "follow the cable from the lever down to the derailleur"
+    # no stat card (human 2026-12-22, layouts 17/20): the split screen fills the frame; the gear counter (EASIER / HARDER) and the pull / spring arrows carry it
+    camera: "split screen: the rider's view of the lever on top; the derailleur below, swinging side -> rear (climb) -> side (drop)"
+    sentence_pause_ms: 900      # human 2026-12-22 (r22): 1300 made the 6-sentence line 20.7 s; 900 keeps a breath at each swing
 
   - id: index
     say:
-      en: "And every click of the shifter pulls the cable one fixed step. One click, one cog."
+      en: "And every click moves the cable one fixed step, in or out. One click, one cog."
     reveal: true
-    visual: "The lever clicks three times; each click the cable pulls one fixed step and the guide lands exactly under the next cog."
-    cards: [{ type: stat, text: { en: "1 CLICK = 1 COG | SAME CABLE STEP EVERY TIME" } }]
-    camera: "split attention, lever top and derailleur bottom"
+    visual: "The brake lever clicks inward three times; each click the cable pulls one fixed step and the guide lands exactly under the next cog. Then one click of the small lever at the rear view: the chain drops one cog (layout 20)."
+    # no stat card (as cable): the counter steps one cog per click
+    camera: "split screen: lever on top; the derailleur below, from behind, swinging between the clicks"
+    sentence_pause_ms: 1300     # human 2026-12-21: breath at each end of the camera swing
+    pause_after_ms: 2000        # human 2026-12-22 (layout 20): room for the small lever's click at the rear after the three clicks
 
   - id: limits
     say:
@@ -129,8 +141,10 @@ beats:
 
   - id: teaser
     say:
-      en: "Next episode: gears. Twenty-two combinations, but some of them are almost the same gear. Why? See you there."
+      en: "Next episode... Gears. Twenty-two combinations, but some of them are almost the same gear. Why? See you there."
     mood: hype
+    take: { en: 4 }            # human pick by ear, 2026-12-20 (r2 takes, "Next episode... Gears.")
+    sentence_pause_ms: 600     # human: "Why? See you there" needs a breath; longer pauses at the sentence ends of this beat only
     visual: "Both chainrings and the cassette light up; two pairs of combinations with nearly the same ratio glow in the same colour."
     cards: [{ type: stat, text: { en: "NEXT EPISODE | THE GEAR MATH" } }]
     camera: "wide on the drivetrain"

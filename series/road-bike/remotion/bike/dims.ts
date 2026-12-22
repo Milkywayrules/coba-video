@@ -69,6 +69,8 @@ export const HUB_PAWLS = 3;
 export const cogZ = (i: number): number => Z_CHAIN - i * COG_PITCH;
 export const CRANK_LENGTH = 172.5;
 export const CHAIN_LINKS = 102;
+/** Chain of the detailed rear derailleur (Ep03, `DriveSpec.swing`): the standard sizing rule, big ring + big cog wrap + 2 links, rounded to an even count (50x30 plain wrap = 104.9 links on this frame -> 108). Ep01/Ep02 keep CHAIN_LINKS. */
+export const CHAIN_LINKS_RD_DETAIL = 108;
 export const JOCKEY_TEETH = 11;
 
 // --- cockpit -----------------------------------------------------------------------------------------------------

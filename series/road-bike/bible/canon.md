@@ -39,3 +39,16 @@ Append facts here only after an episode is approved. Later episodes must stay co
 - Freewheel = ratchet inside the screw-on cog cluster (older bikes). Since the 1980s most road bikes moved it into the hub (freehub); the cassette slides on.
 - Teaser: next is the derailleur, shifting while you pedal.
 - Hub sound of Ep02: the "crisp" tick (one hub sound per episode; later episodes may improve it).
+
+### Ep03 "How Your Derailleur Shifts Gears" (final approved 2026-12-22)
+
+- Reference cassette: 11 cogs, 11 to 30 teeth. The chain sits on one cog; to change gear something pushes it sideways.
+- The guide wheel (guide pulley) nudges the chain towards the next cog. The chain only climbs while it is moving: shift while pedaling (card: "CHAIN MUST MOVE | NO PEDALING, NO SHIFT"). Specially shaped teeth catch the chain and lift it.
+- The guide hangs from a slanted parallelogram: as it moves sideways it also moves up or down, so it stays close to every cog (30 teeth is much bigger than 11).
+- A small cog needs less chain than a big one; a second wheel (tension pulley) on a spring-loaded arm takes up the slack and keeps the chain tight (card: "2 PULLEYS | GUIDE + TENSION").
+- On most road bikes the right brake lever is also the shifter: push the brake lever sideways = the cable is pulled, the chain climbs to a bigger cog (easier to pedal); push the small lever behind it = the cable lets go, a spring drops the chain to a smaller cog (harder but faster).
+- Every click moves the cable one fixed step, in or out: one click, one cog.
+- Two limit screws stop the derailleur at both ends: past the smallest cog the chain would jam against the frame, past the biggest it would go into the spokes.
+- Reference lever model: brake blade swings inward to shift up; a short black lever behind it releases (two-lever brake/shift lever).
+- Teaser: next is the gear math, 22 combinations and some almost the same gear (never a count of near-duplicates on screen).
+- Sounds of Ep03: CC0 chain clunk (cold open, slow guide-beat shift) and shift click (rider's shifts; quieter on payoff and recap).

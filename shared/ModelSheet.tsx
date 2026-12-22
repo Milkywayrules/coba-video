@@ -14,7 +14,7 @@ import { fitOrbit, orbitPose, type PixelRect, type Vec3 } from "./camera";
 import type { FocusProviderProps, FocusStates } from "./focus";
 import { Scene3D } from "./Scene3D";
 
-export type SheetView = "side" | "three_quarter" | "closeup" | "rear" | "pins";
+export type SheetView = "side" | "three_quarter" | "closeup" | "rear" | "pins" | "front";
 export type SheetMode = "solid" | "ghost" | "highlight";
 
 /** Camera per view: side = straight onto the drive side; three_quarter = the Hero angle; closeup = steeper angle, tighter fill. */
@@ -26,6 +26,8 @@ const VIEWS: Record<SheetView, { azimuth: number; elevation: number; fill: numbe
   rear: { azimuth: -95, elevation: 10, fill: 0.9 },
   /** Along the slanted pivot pins of the rear derailleur (from behind, below, drive side): the parallelogram face-on. */
   pins: { azimuth: -58, elevation: -38, fill: 0.9 },
+  /** From the front, a little to the drive side: sideways (inward/outward) motion reads as sideways on screen. */
+  front: { azimuth: 75, elevation: 15, fill: 0.9 },
 };
 
 export type SheetFocus = Pick<FocusProviderProps, "states" | "highlight">;
@@ -35,10 +37,15 @@ export interface ModelSheetProps {
   partId: string;
   view: SheetView;
   mode: SheetMode;
+  /** Optional: ids (joined with ",") the camera frames, when the shown parts reach further than the subject (e.g. the whole chain around a derailleur). Default: all shown ids. */
+  frame?: string;
   /** Draw the subject with these Focus props (all other parts hidden). */
   renderSubject: (focus: SheetFocus) => React.ReactNode;
   bible: Bible;
 }
+
+/** Smallest framed box (world units; 1 unit = 100 mm): see `onBox`. */
+const MIN_SPAN = 0.22;
 
 const Measure: React.FC<{ names: string[]; onBox: (b: THREE.Box3) => void }> = ({ names, onBox }) => {
   const scene = useThree((s) => s.scene);
@@ -55,11 +62,12 @@ const Measure: React.FC<{ names: string[]; onBox: (b: THREE.Box3) => void }> = (
   return null;
 };
 
-export const ModelSheet: React.FC<ModelSheetProps> = ({ partId, view, mode, renderSubject, bible: base }) => {
+export const ModelSheet: React.FC<ModelSheetProps> = ({ partId, view, mode, renderSubject, bible: base, frame }) => {
   const { width, height } = useVideoConfig();
   const [handle] = useState(() => delayRender("ModelSheet measure"));
   const [box, setBox] = useState<THREE.Box3 | null>(null);
   const names = React.useMemo(() => partId.split(",").map((s) => s.trim()), [partId]);
+  const frameNames = React.useMemo(() => (frame ? frame.split(",").map((s) => s.trim()) : names), [frame, names]);
   // Full-frame stage (no caption zones) so the ghost window covers the whole square.
   // The sheet camera sits close to the part (often < ghost.near_fade[1] world units): with the video's near-camera fade the Ghost column would be empty.
   const bible = React.useMemo<Bible>(
@@ -70,6 +78,9 @@ export const ModelSheet: React.FC<ModelSheetProps> = ({ partId, view, mode, rend
     (b: THREE.Box3) => {
       setBox((prev) => {
         if (prev) return prev;
+        // The camera's near plane is 0.5 world units: a tiny part (a few mm) would be framed from inside it and drawn half-clipped. Pad such a box.
+        const span = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z);
+        if (span < MIN_SPAN) b = b.clone().expandByScalar((MIN_SPAN - span) / 2);
         // wait one more frame so the re-fitted camera is what gets captured
         setTimeout(() => continueRender(handle), 50);
         return b;
@@ -96,7 +107,7 @@ export const ModelSheet: React.FC<ModelSheetProps> = ({ partId, view, mode, rend
         <BackdropGrain />
         <Scene3D width={width} height={height} pose={pose} shadowExtent={10} lightTarget={box ? [box.getCenter(new THREE.Vector3()).x, 0, 0] : [0, 0, 0]}>
           {renderSubject(focus)}
-          <Measure names={names} onBox={onBox} />
+          <Measure names={frameNames} onBox={onBox} />
         </Scene3D>
       </AbsoluteFill>
     </BibleProvider>

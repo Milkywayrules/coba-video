@@ -1,13 +1,15 @@
 // Drivetrain layouts of the reference bike in the bike frame. A layout ("Drive") is a chainring (50T or 34T), a cog of the
 // cassette and either a plain taut chain between the two (no derailleur yet: the chain beats before the derailleur beat) or the
 // chain routed through the rear derailleur's two jockey wheels, with the cage angle solved so the chain closes on exactly
-// CHAIN_LINKS_RD links. Chain is in world units, in the drivetrain plane (the component adds z).
+// CHAIN_LINKS links (Ep01/Ep02 simplified derailleur) or CHAIN_LINKS_RD_DETAIL links (`swing`, Ep03 detailed derailleur: 108, the sizing rule).
+// Chain is in world units, in the drivetrain plane (the component adds z).
 //
-// Only the layouts the episodes use are valid: with a derailleur the cage geometry is fixed (no b-knuckle travel), so it only
-// works with the small cogs (11T-13T); `getDrive` throws if the chain cannot close.
+// Only the layouts the episodes use are valid: with the simplified derailleur the cage pivot is fixed, so it only works with the small
+// cogs (11T-13T); the detailed one (`swing`) closes on 50x11 .. 50x30 and 34x30 (not 34x11, the 108-link chain is too long for it).
+// `getDrive` throws if the chain cannot close.
 import { chainLengthLinks, layoutChainPath, type ChainPath, type ChainWheel } from "../../../../shared/chain";
 import { MM, pitchRadiusMm } from "../../../../shared/gear";
-import { BB, CASSETTE, CHAIN_LINKS, JOCKEY_TEETH, REAR_AXLE, RING_BIG, RING_SMALL, Z_CHAIN, Z_RING_SMALL, cogZ, type P2 } from "./dims";
+import { BB, CASSETTE, CHAIN_LINKS, CHAIN_LINKS_RD_DETAIL, JOCKEY_TEETH, REAR_AXLE, RING_BIG, RING_SMALL, Z_CHAIN, Z_RING_SMALL, cogZ, type P2 } from "./dims";
 
 export const COG_SMALLEST = CASSETTE[0];
 
@@ -22,10 +24,14 @@ export const RD = {
 };
 
 // --- slanted parallelogram of the detailed rear derailleur (Bike `rdDetail`, Ep03) ----------------------------------------------------
-// Four pins on axes tilted about 45 degrees ("slant"), so the cage pivot (P-knuckle) moves sideways with the cog AND drops/moves back: the guide
-// pulley stays close to each cog. It is a rigid linkage (equal links, B-knuckle fixed, P-knuckle only translates), found by a numeric search so
-// that the sideways travel of one cog pitch per cog lowers the pivot by about 28 mm over the 11-30 cassette. Everything is a function of
-// `dz` = sideways offset of the chain plane (mm, <= 0 towards the spokes): the only pose input.
+// Built like a real road derailleur. The B-knuckle bolts to the frame's hanger (behind and below the axle, outboard of the smallest cog) and
+// carries the two FIXED pins; the P-knuckle carries the two MOVING pins and the cage pivot; two equal links join them, so the P-knuckle only
+// translates (a parallelogram). The four pin axes are one direction, tilted about 38 degrees from vertical towards the spokes (the "slant")
+// and about 34 degrees in the side view: the P-knuckle's swing is a circle in the plane square to that axis, which is not a vertical cross plane, so moving
+// inboard by one cog pitch also lowers (and moves back) the cage pivot. That is what keeps the guide pulley a nearly constant 5-10 mm below
+// the tooth tips of every cog from 11 to 30 with the chain on the 50 ring (numbers from a numeric search against the real chain solver and the 108-link chain; the table is in docs/LESSONS.md round 20). Everything is a
+// function of `dz` = sideways offset of the chain plane (mm, <= 0 towards the spokes): the only pose input. The chain is solved on top of the
+// pivot it gives (`getDrive`), so the chain path and the pulleys always agree.
 type V3m = [number, number, number];
 const vSub = (a: V3m, b: V3m): V3m => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const vAdd = (a: V3m, b: V3m): V3m => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -44,28 +50,39 @@ const rel = (x: number, y: number, z: number): V3m => [REAR_AXLE[0] + x, REAR_AX
 
 /** Z (mm) of the cage pivot with the chain on cog 11 (the cage plates sit at Z_CHAIN +- 4.6, the pivot housing outboard of them). */
 export const RD_PIVOT_Z = 58;
-/** The link pins of the P-knuckle sit this far above the cage pivot (mm). */
-export const RD_PIN_UP = 16;
-const LINK_B1 = rel(-50, -25, 22);
-const LINK_P1_0 = rel(RD.pivot[0] - REAR_AXLE[0], RD.pivot[1] - REAR_AXLE[1] + RD_PIN_UP, RD_PIVOT_Z);
-const LINK_R0 = vSub(LINK_P1_0, LINK_B1);
-/** Pin axis (unit, bike frame): tilted about 45 degrees in the side view, perpendicular to the link at rest. */
+/** Cage pivot relative to the first P-knuckle pin (mm, bike frame axes): the cage hangs below the pins, a little behind, and INBOARD of them. */
+export const RD_CAGE_OFFSET: V3m = [0.5464, -15.7727, -13.1288];
+/** Pin axis (unit, bike frame): about 38 degrees from vertical in the rear view, and about 34 degrees in the side view (the upper end leans back, the lower end to the front). */
 const LINK_AXIS: V3m = (() => {
-  const g: V3m = [Math.cos(0.785) * Math.cos(-0.42), Math.sin(0.785) * Math.cos(-0.42), Math.sin(-0.42)];
-  const r = vUnit(LINK_R0);
-  return vUnit(vSub(g, vScale(r, vDot(g, r))));
+  const az = 3.9896;
+  const el = 0.7617;
+  return vUnit([Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)]);
 })();
-const LINK_DIR: 1 | -1 = vRot(LINK_R0, LINK_AXIS, 0.05)[2] < LINK_R0[2] ? 1 : -1;
-/** Link length (mm) and spacing of the two pins of one knuckle. */
-export const RD_LINK_LEN = Math.hypot(...LINK_R0);
+/** Link length (pin to pin, mm). */
+export const RD_LINK_LEN = 54.0817;
+/** First P-knuckle pin on cog 11. */
+const LINK_P1_0 = rel(-4.988, -20.7756, RD_PIVOT_Z - RD_CAGE_OFFSET[2]);
+/** Frame of the swing circle: u = the sideways (outboard) direction in the plane square to the pin axis, w = square to both. */
+const LINK_U: V3m = (() => {
+  const k = LINK_AXIS[2];
+  return vUnit([-k * LINK_AXIS[0], -k * LINK_AXIS[1], 1 - k * LINK_AXIS[2]]);
+})();
+const LINK_W = vCross(LINK_AXIS, LINK_U);
+const LINK_PSI0 = 1.5993;
+/** First link at rest (cog 11), B-knuckle pin 1 -> P-knuckle pin 1. */
+const LINK_R0: V3m = vAdd(vScale(LINK_U, RD_LINK_LEN * Math.cos(LINK_PSI0)), vScale(LINK_W, RD_LINK_LEN * Math.sin(LINK_PSI0)));
+/** The fixed pin of the first link (on the B-knuckle). */
+const LINK_B1 = vSub(LINK_P1_0, LINK_R0);
+/** Pin spacing of one knuckle (mm). */
 const LINK_SPACING = 24;
+/** The link swings by theta about the pin axis; P-knuckle sideways travel = the cage z. The swing at which the chain is on cog 30 (rad). */
 const solveLinkTheta = (dz: number): number => {
   const target = LINK_P1_0[2] + dz;
   let lo = 0;
-  let hi = 2.2;
+  let hi = Math.PI - LINK_PSI0; // z is monotone (falling) up to the far end of the circle
   for (let i = 0; i < 50; i++) {
     const mid = (lo + hi) / 2;
-    if (LINK_B1[2] + vRot(LINK_R0, LINK_AXIS, LINK_DIR * mid)[2] > target) lo = mid;
+    if (LINK_B1[2] + vRot(LINK_R0, LINK_AXIS, mid)[2] > target) lo = mid;
     else hi = mid;
   }
   return (lo + hi) / 2;
@@ -75,15 +92,15 @@ const LINK_THETA_MAX = solveLinkTheta(cogZ(CASSETTE.length - 1) - Z_CHAIN);
 const LINK_S: V3m = (() => {
   const r = vUnit(LINK_R0);
   const n = vCross(LINK_AXIS, r);
-  const relAngle = Math.PI / 2 + LINK_DIR * (LINK_THETA_MAX / 2);
+  const relAngle = Math.PI / 2 + LINK_THETA_MAX / 2;
   const v = vScale(vAdd(vScale(r, Math.cos(relAngle)), vScale(n, Math.sin(relAngle))), LINK_SPACING);
-  return v[2] < 0 ? vScale(v, -1) : v; // the second pin is the outboard one: the P-knuckle lug never reaches into the chain plane
+  return v[2] > 0 ? vScale(v, -1) : v; // the second pin is the INBOARD one: pin 1 and the outer link plate face outboard
 })();
 
 export interface RdLink {
   /** Link swing from the cog-11 pose (rad). */
   theta: number;
-  /** The four pins (bike frame, mm): [B-knuckle outer, B-knuckle inner, P-knuckle outer, P-knuckle inner]; outer = the link on the p1 side. */
+  /** The four pins (bike frame, mm): [B-knuckle pin 1, B-knuckle pin 2, P-knuckle pin 1, P-knuckle pin 2]; pin 1 = the outer (outboard) link. */
   pins: [V3m, V3m, V3m, V3m];
   /** Cage pivot (P-knuckle reference, mm). */
   cage: V3m;
@@ -94,9 +111,8 @@ export interface RdLink {
 /** Pose of the parallelogram for a sideways offset `dz` (mm, <= 0) of the chain plane. */
 export const rdLinkAt = (dz: number): RdLink => {
   const theta = dz >= 0 ? 0 : solveLinkTheta(dz);
-  const r = vRot(LINK_R0, LINK_AXIS, LINK_DIR * theta);
-  const p1 = vAdd(LINK_B1, r);
-  return { theta, pins: [LINK_B1, vAdd(LINK_B1, LINK_S), p1, vAdd(p1, LINK_S)], cage: [p1[0], p1[1] - RD_PIN_UP, p1[2]], axis: LINK_AXIS };
+  const p1 = vAdd(LINK_B1, vRot(LINK_R0, LINK_AXIS, theta));
+  return { theta, pins: [LINK_B1, vAdd(LINK_B1, LINK_S), p1, vAdd(p1, LINK_S)], cage: vAdd(p1, RD_CAGE_OFFSET), axis: LINK_AXIS };
 };
 /** Cage pivot (mm, side view) for a sideways offset `dz` of the chain plane. */
 export const rdPivotAt = (dz: number): P2 => {
@@ -187,12 +203,13 @@ export const getDrive = (spec: DriveSpec): Drive => {
   let drive: Drive;
   if (spec.rd) {
     const pivot = spec.swing ? rdPivotAt(cogZ(cogIdx) - Z_CHAIN) : RD.pivot;
-    const phi = solveCage(spec.ring, spec.cog, CHAIN_LINKS, pivot);
+    const links = spec.swing ? CHAIN_LINKS_RD_DETAIL : CHAIN_LINKS;
+    const phi = solveCage(spec.ring, spec.cog, links, pivot);
     const laid = cageWheels(spec.ring, spec.cog, phi, pivot);
     drive = {
       spec,
       pivot,
-      path: layoutChainPath(laid.wheels, CHAIN_LINKS),
+      path: layoutChainPath(laid.wheels, links),
       ringIdx: 0,
       cogIdx: 3,
       cageAngle: phi,

@@ -28,21 +28,28 @@ export interface RoadBikeModelSheetProps {
   mode: SheetMode;
   /** Ep02 freehub parts only: pawl pose 0..1 (default 1 = up and engaged). */
   pawlPose?: number;
-  /** Ep03 derailleur parts only: the cog (teeth) the chain, and so the derailleur, is on. Default 11 (50x11). The big cogs (24+) use the small chainring: the 102-link chain cannot close on 50x24..30. */
+  /** Ep03 derailleur parts only: the cog (teeth) the chain, and so the derailleur, is on. Default 11. Always on the big chainring (50): the detailed derailleur's 108-link chain closes on 50x11..50x30. */
   rdCog?: number;
+  /** Ep03 right lever: 0..1 brake lever swung inward (bigger cog). Default 0. */
+  shifterPull?: number;
+  /** Ep03 right lever: 0..1 short lever pushed (smaller cog). Default 0. */
+  shifterRelease?: number;
+  /** Ids the camera frames (default: all shown ids): for a close framing of one part of a bigger assembly. */
+  frame?: string;
 }
 
 const rdDrive = (partId: string, cog: number): DriveSpec | undefined =>
-  isRdDetailPart(partId) ? ({ ring: cog >= 24 ? 34 : 50, cog, rd: true } as DriveSpec) : undefined;
+  isRdDetailPart(partId) ? ({ ring: 50, cog, rd: true } as DriveSpec) : undefined;
 
-export const RoadBikeModelSheet: React.FC<RoadBikeModelSheetProps> = ({ partId = "derailleur_rear", view = "three_quarter", mode = "solid", pawlPose = 1, rdCog = 11 }) => (
+export const RoadBikeModelSheet: React.FC<RoadBikeModelSheetProps> = ({ partId = "derailleur_rear", view = "three_quarter", mode = "solid", pawlPose = 1, rdCog = 11, shifterPull, shifterRelease, frame }) => (
   <BibleProvider bible={bible}>
     <GenericModelSheet
       partId={partId}
       view={view}
       mode={mode}
       bible={bible}
-      renderSubject={(focus) => (partId.startsWith("hw_") ? <HighWheeler frontRadius={HW_R_GIANT * 0.8} roll={-0.4} rearRoll={-1.2} {...focus} /> : <Bike pedalTurns={0.08} freehub={isFreehubPart(partId) ? { pawlPose } : undefined} rdDetail={isRdDetailPart(partId) || undefined} drive={rdDrive(partId, rdCog)} {...focus} />)}
+      frame={frame}
+      renderSubject={(focus) => (partId.startsWith("hw_") ? <HighWheeler frontRadius={HW_R_GIANT * 0.8} roll={-0.4} rearRoll={-1.2} {...focus} /> : <Bike pedalTurns={0.08} freehub={isFreehubPart(partId) ? { pawlPose } : undefined} rdDetail={isRdDetailPart(partId) || undefined} drive={rdDrive(partId, rdCog)} shifterPull={shifterPull} shifterRelease={shifterRelease} {...focus} />)}
     />
   </BibleProvider>
 );

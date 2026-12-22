@@ -155,6 +155,7 @@
       "style": "continuous; never hard-cut inside an episode. Slow orbit + push-ins on the new part, then HOLD still",
       "ease": "sine-in-out",
       "max_deg_per_s": 20,
+      "swing_max_deg_per_s": 40,
       "max_zoom_per_s": 0.8,
       "max_pan_per_s": 0.5,
       "min_move_s": 0.9,
@@ -302,6 +303,19 @@
       "fades": "in with the title card",
       "out under the closer": null
     },
+    "split_screen": {
+      "y": 0.335,
+      "divider_px": 6,
+      "divider": "card text white at 85%",
+      "from": "ep03",
+      "use": "the lever the rider pushes on top (rider's view), the derailleur below (its own camera, may swing); hard cut in and out at beat boundaries"
+    },
+    "gear_counter": {
+      "font": "cards",
+      "position": "lever panel right of the lever",
+      "style": "card_bg plate; 'COG' + the cog number (1 = smallest, 11 = biggest) in accent; ▲ EASIER (accent) / ▼ HARDER (pair_b) light up after each shift, the lit side's word shown big",
+      "from": "ep03"
+    },
     "tick_pop": {
       "target": "the caption word TICK in the Ep02 hook",
       "scale": 1.15,
@@ -344,7 +358,11 @@
     },
     "chain_clunk": {
       "file": "public/sfx/chain_clunk.wav",
-      "license": "self-generated (ours, commercial use ok)"
+      "license": "CC0 (freesound 435724, LampEight; no credit needed), scripts/fetch-sfx.py"
+    },
+    "shift_click": {
+      "file": "public/sfx/shift_click.wav",
+      "license": "CC0 (freesound 267915, ChemiCatz; no credit needed), scripts/fetch-sfx.py"
     },
     "buzz_crisp_loop": {
       "file": "public/sfx/buzz_crisp_loop.wav",

@@ -185,17 +185,70 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - Beat break (pattern interrupt): at most one per episode, at the "aha", ~1.5 s with no voice: the picture (and its one
   real sound) explains. Ep03: the chain climbing in the guide beat.
 
-### Round 20 (2026-12-20): Ep03 detailed rear derailleur (model sheet)
+### Round 20 (2026-12-20): Ep03 detailed rear derailleur (model sheet, r01 -> r03)
 - The old simplified derailleur has a FIXED cage pivot, so the chain cannot close on cogs 19+ (`getDrive` throws). Ep03's "guide follows the cog" needs the
-  pivot to move with the cog: `DriveSpec.swing` + `rdLinkAt(dz)` in driveline.ts (identical on cog 11, opt-in via `rdDetail`).
-- A rigid planar parallelogram cannot lower the guide as it moves inboard (the pendulum rises towards its pivot). A slanted one can, if the pin axes are
-  tilted and the upper pins sit inboard behind the cassette; found by a numeric search, not by eye. Real-world accuracy of those pin positions: unchecked.
-- 50x24..30 cannot close with 102 links (big-big cross chain): the big cogs are shown on the small ring.
-- A model-sheet tile that frames a huge empty area has a stray part at the origin (a placeholder `cylZ(0,0,...)`): `Measure` fits every geometry.
+  pivot to move with the cog: `DriveSpec.swing` + `rdLinkAt(dz)` in driveline.ts, one place for the chain, the pulleys and the parallelogram (opt-in via `rdDetail`).
+- r01 hid the fixed pins inboard behind the cassette (not how a derailleur is built; the human lead caught it). r02 is built like a real one: the B-knuckle on the hanger tab
+  (behind/below the axle, outboard of cog 11) carries the fixed pins, two equal black links run inboard to the P-knuckle (moving pins + cage pivot). A planar
+  parallelogram CAN lower the guide: the pin axes are tilted ~33 degrees from vertical towards the spokes, so the swing is a circle in a tilted plane (inboard AND down/back).
+  Found by a numeric search (random multi-start + refine) on the real chain solver, not by eye. The whole-derailleur rotation about the hanger bolt was tried and
+  was not needed (it moved the gap by about 1 mm), so it is not modelled.
+- Acceptance is a number, not a look: guide-pulley tooth tip to cog tooth tip, cogs 11..30. r02 got 4.8-10.2 mm only by putting cogs 17-30 on the 34 ring, because the
+  detailed derailleur used the 102-link chain of Ep01/Ep02. That chain is 6 links too short for this frame (50x30 plain wrap = 104.9 links; chainstay 410 mm).
+  **Chain-length rule (r03):** big ring + big cog wrap, plus 2 links, rounded to an even count = **108 links**. It is opt-in: `CHAIN_LINKS_RD_DETAIL` (dims.ts), used
+  only when `DriveSpec.swing` is true (so Ep01/Ep02 keep 102 and stay byte-identical; the Chain instance capacity follows `rdDetail`). With 108 links every cog 11-30
+  closes on the 50 ring, as on a real bike (no more `RD_SMALL_RING_FROM`; the model sheet shows 50x11 and 50x30). 34x30 also closes; 34x11 does not (the chain is too long
+  for the small-small combination, which a real bike also avoids).
+  r03 slant parameters (one place, driveline.ts): pin axis 38 deg from vertical (rear view), 34 deg (side view); link 54.1 mm; cage hangs 15.8 mm below the P-knuckle pins.
+  Guide gap on the 50 ring: 5.9 / 6.3 / 7.0 / 8.1 / 9.5 / 9.0 / 8.8 / 8.9 / 6.8 / 5.5 / 9.1 mm for cogs 11..30 (band 5.5-9.5 = 4.1 mm). Cage angle -8.7 deg (50x11, tilted back)
+  to +61.2 deg (50x30): 70 deg of cage rotation. Searching again after a chain change: seed from the old parameters, keep a trust region round them (pin height, link length),
+  and add the pin-vs-cassette clearance to the cost (it moved the P-knuckle pins lower and cut the worst boss/cog overlap from -11.5 to -6.7 mm).
+- **Return spring placement (r03):** the parallelogram return spring is NOT a coil in front of the outer link plate (r02 mistake: real road derailleurs hide it). It lies between the
+  inner and the outer link plate, in the plates' own layer, diagonal from the inner link's fixed pin (B2) to the outer link's moving pin (P1), ends on the pins, slim enough for
+  the gap between the plates; the outer plate covers most of it from the side. It stays its own part id `rd_springs` (with the cage spring, which coils round the P-knuckle's pivot).
+- Check collisions of swept parts numerically (pins vs cog tips at every z they pass), and check the shading at the real viewing angle: a slanted black plate gets
+  a strong fresnel rim and reads grey (fix: `rimScale` / `rimStart` on that mesh).
+- A model-sheet tile of a tiny part (screws, 15 mm) is framed from inside the camera's 0.5-unit near plane and drawn half-clipped (black hull blobs): `ModelSheet`
+  now pads boxes smaller than 22 mm; `frame` frames a row on other ids than it draws (context rows: derailleur + cassette + chain + stays).
 
-### Round 21 (2026-12-20): immutable releases
+### Round 21 (2026-12-20): Ep03 storyboard (level 2b, r01)
+- **Camera limits decide the shot list, not the other way round.** A pull-out from a cassette close-up to the whole bike is ln(zoom) ~1.9 = 3.8 s at the bible's 0.8/s zoom cap
+  (`PEAK * zoom / max_zoom_per_s`). Author arrival times from `choreo-report` ("STRETCHED, needs X s"), start each move after the previous arrival + hold, and re-orbit by <= ~40 deg per 3 s.
+  A cold-open close-up therefore needs ~2.3 s of hold before the pull-out can arrive at the end of the hook.
+- **Spokes smear in close-ups.** The rear wheel's blur spokes (wheelBlur > 0.09 rad/frame) turn into huge white streaks near the lens. Close-up beats use the wheel without `spokes_rear`
+  (hub/rim/tyre only) and a frame-only Ghost context; the full bike (spokes included) is only for wide beats (cable, index, payoff).
+- **A static anchor for a part on the moving derailleur is wrong; one for a part on the fixed hanger is right.** The limit screws sit on the B-knuckle (fixed), the PART_ANCHORS entry was
+  50 mm off; `LIMIT_SCREWS_AT` (RearDerailleur.tsx) is computed from the same geometry as the mesh.
+- **P-knuckle vs cog 11 (the r20 number, per chain position):** boss pin 1 reaches 6.7 mm inside the cog-11 tip circle with the chain on 14T/15T (7.5 mm over the whole scene's sweep
+  at s ~ 3.2-3.6; ~0.5 mm inside the root circle, i.e. it touches the cog body), 2.9-4.8 mm on 17T, 0.5-2.4 mm on 19T and 21T-30T clear. Cogs 11-13T: none. So only a full sweep (parallelogram beat, limits beat)
+  hits it; shifts inside 19T-30T (s 6..10) stay <= 2.4 mm (19T) and clean from 21T. Pin 2 boss: always clear (<= -3.4 mm).
+- Script wording to check: the parallelogram beat's visual says a straight sideways path "leaves a big gap on the big cog". Physically a guide set for the small cogs' height
+  COLLIDES with the big cog, and one set for the big cog leaves the gap at the small cogs. The Ep03 demo shows the second (guide set for cog 30 slides over to 11); the human decides whether to reword the script.
+- **r02 (lead review): the named part must be >= ~35 % of the frame width when it is named.** A whole-bike wide shot (shifter, cable, derailleur all tiny) fails that. Where the camera limits cannot get
+  from one framing to the next in time, cut on a sentence boundary (Ep03 `Shot.cut`): shifter close-up -> ~1.3 s cable-route wide -> derailleur close-up; index = click on the shifter, cut to the derailleur
+  for the one-cog step (the chain starts 0.25 s after the click so the cut sees the whole step). Hide the rear tyre/rim in derailleur close-ups from behind (it fills the foreground). A 15 mm part (limit screws) framed
+  with a +-24 mm box fills the frame but the low-poly body reads as blocks; +-45 mm keeps the pair readable on a recognisable derailleur. Arrows along z (sideways) only read from az <= -50; from az -30 they are end-on blobs.
+
+### Round 22 (2026-12-20): immutable releases
 - The repo has GitHub immutable releases on. Re-staging Ep01/Ep02 under new tags with `--public` created the releases
   already published, so the asset upload failed ("Cannot upload assets to an immutable release") and the two new tags
   (`001-01-v1`, `001-02-v1`) are burned: a tag of an immutable release can never be reused. The workflow now always
   creates a draft, uploads, then publishes, and refuses to touch a published release. Rename a published release by
   editing its title and notes only.
+
+### Round 23 (2026-12-20): Ep03 rough cut (level 3)
+- **True peak over 0 dBTP at -14 LUFS.** The paced narration beats peak at about -0.2 dBFS (about -14.5 LUFS), so the +0.5 dB to -14 LUFS has no room under TP -1.5:
+  linear loudnorm silently falls back to dynamic mode and the rough cut came out at +2.1 dBTP. A -3 dBFS peak limiter in front of the loudness pass
+  (`PEAK_LIMIT` in render-episode.ts, same chain in the /render final steps) gives -14.0 LUFS / -2.7 dBTP; loudness moves < 0.1 LU, so it only touches transients.
+- **A rule change is shown, not argued.** Before changing a bible rule (Ep03: hard cuts in the index beat), render the beat both ways (a temporary choreo edit,
+  `--beats=<ids> --no-pace`, then restore the file) and give the human one side-by-side file.
+- **QA spikes on a cut-heavy episode are mostly caption flips and card entrances.** Check each with a 6-frame strip; on Ep03 all 18 were intended.
+- **Explain a control from the rider's side, and check the part against a real one** (Ep03 r22). "Pull the cable / release" meant nothing to the human
+  until it became "push the brake lever sideways: bigger cog, easier; small lever: smaller cog, harder" (Trek's own how-to). The model must match it:
+  a flat paddle read as fake, so the right lever was remodelled as a brake/shift lever. A split screen (the hand's lever on top, the derailleur
+  below, a gear counter in rider words) ties cause to effect.
+- **An arrow lives only as long as its cause.** The cable-pull arrow stayed on until "lets go", so it said "pull" while the small lever let go
+  (r22). End every arrow when its motion settles, not at the next cue.
+- **The episode PR's description follows the approvals.** Tick the review level and update the summary in the same step as each
+  `approve` commit, and give the deliverables and the merge method (merge commit) at level 4: Ep03's PR still showed
+  levels 2b-4 open at hand-off (human caught it, 2026-12-22). From a cloud session: `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F body=@file`.
