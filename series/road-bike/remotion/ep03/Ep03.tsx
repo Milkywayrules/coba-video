@@ -90,13 +90,13 @@ const choreoFor = (timing: EpisodeTiming): Ep03Choreo => {
 
 /**
  * The bible `sfx` of a real shift (human picks 2026-12-21): the chain seating (chain_clunk) on the cold open and the slow beat break, the lever click
- * (shift_click) on the rider's shifts of `cable` / `index`, quieter on the payoff; none on the demos (slack, limits sweeps). Linear gains under the voice.
+ * (shift_click) on the rider's shifts of `cable` / `index`, quieter on the payoff and the recap's "one click"; none on the demos (slack, limits sweeps). Linear gains under the voice.
  */
 const shiftSfx = (sh: Ep03Choreo["shifts"][number]): { file: string; vol: number } | null => {
   if (sh.beat === "hook") return { file: "sfx/chain_clunk.wav", vol: 0.4 };
   if (sh.slow) return { file: "sfx/chain_clunk.wav", vol: 0.35 };
   if (sh.beat === "cable" || sh.beat === "index") return { file: "sfx/shift_click.wav", vol: 0.25 };
-  if (sh.beat === "payoff") return { file: "sfx/shift_click.wav", vol: 0.12 };
+  if (sh.beat === "payoff" || sh.beat === "recap") return { file: "sfx/shift_click.wav", vol: 0.15 };
   return null;
 };
 

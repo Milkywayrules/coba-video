@@ -228,6 +228,7 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     reSlanted: cue("recap", /^slanted$/i, 0.33),
     reSpring: cue("recap", /^spring-loaded$/i, 0.55),
     reCable: cue("recap", /^cable$/i, 0.72),
+    reClick: cue("recap", /^click/i, 0.85),
     tzNext: cue("teaser", /^next$/i, 0.0),
     tzGears: cue("teaser", /^gears$/i, 0.15),
     tzAlmost: cue("teaser", /^almost$/i, 0.55),
@@ -344,7 +345,10 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     [poC, 9, "inout"],
     [rel("payoff", 3.0), 9],
     [B("recap").startFrame, 8, "inout"],
-    [B("teaser").startFrame, 8],
+    // "one click, one cog": one real shift, down one cog (the teaser then shifts on from 7, so the chain never creeps back)
+    [c.reClick, 8],
+    [c.reClick + sec(0.45), 7, "inout"],
+    [B("teaser").startFrame, 7],
     [B("teaser").startFrame + sec(1.0), 6, "inout"],
   ];
   // keys must be strictly increasing in frame for `track`: nudge a key that lands on the same frame as the one before
