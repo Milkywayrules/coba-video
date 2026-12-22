@@ -14,12 +14,27 @@ thing: { en: the gear math }
 status: scripting  # production status, see docs/SYSTEM.md "Episode status"
 status_log:
   - { status: scripting, date: 2026-12-22, note: "draft r1 by /new-episode (research brief docs/research/road-bike-roadmap S4-S6 as the starting source list)" }
+  - { status: scripting, date: 2026-12-22, note: "r2: fact-check applied (0 false, 6 rewordings), sources S1-S8" }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 5"
 research:
   status: required
   reason: gear ratios, development, cadence ranges and gear overlap are not common knowledge; every number must be checked
-  sources: []   # filled by the fact-check
+  sources:   # fact-check r2, 2026-12-22 (every page opened, quotes checked)
+    - { id: S1, tier: T1, url: "https://www.sheldonbrown.com/gain.html", supports: "development = distance the bike moves per pedal revolution" }
+    - { id: S2, tier: T2, url: "https://en.wikipedia.org/wiki/Bicycle_gearing", supports: "ratio = front / rear teeth; development in metres; the two rings overlap, giving duplicates or near-duplicates" }
+    - { id: S3, tier: T1, url: "https://www.sheldonbrown.com/gears.html", supports: "a typical easy cadence is between 75 and 90 rpm" }
+    - { id: S4, tier: T2, url: "https://en.wikipedia.org/wiki/Cadence_(cycling)", supports: "many recreational riders pedal 60-80 rpm, so no 'most riders' for 75-90" }
+    - { id: S5, tier: T1, url: "https://www.sheldonbrown.com/gear-theory.html", supports: "duplicate gears; big ring with the largest cog makes a sharp chain angle, avoid it" }
+    - { id: S6, tier: T2, url: "https://www.bikeradar.com/advice/workshop/cross-chaining", supports: "the term cross-chaining: extreme chain angle, less efficient, more wear" }
+    - { id: S7, tier: T2, url: "https://en.wikipedia.org/wiki/Bicycle_chain", supports: "half-inch pitch, teeth enter between the rollers: one link per tooth" }
+    - { id: S8, tier: T1, url: "https://www.sheldonbrown.com/chain-wear.html", supports: "chain 'stretch' is mainly wear where the pin turns in the bushing (teaser)" }
+  notes: |
+    0 false claims; 6 rewordings applied: "development" named instead of "your real gear"; 75-90 rpm = "a typical easy" cadence,
+    not "most riders" (S4: many recreational riders 60-80); overlap "useful", not "on purpose" (no source for the design aim);
+    "many gears have a near twin" (13 of 22 within 5 %), not "most exist on both rings"; cross-chaining twin = 34x21 (3 %),
+    50x30 has no exact twin; teaser "Not really" (stretch is wear).
+    Front shift 50 -> 34 = 32 % easier ("about a third"); going up it is 47 % harder, so the line says "dropping to the small ring".
 beats:
   - id: hook
     say:
@@ -48,11 +63,11 @@ beats:
 
   - id: distance
     say:
-      en: "Two wheel turns. Our wheel rolls about two point one metres per turn, so every pedal turn moves you about four point two metres. That distance is your real gear."
+      en: "Two wheel turns. Our wheel rolls about two point one metres per turn, so every pedal turn moves you about four point two metres. That distance has a name: development."
     reveal: true
     visual: "The rear wheel rolls along the road slab for one pedal turn and leaves a ruler strip behind it with a tick at each wheel turn; the strip ends at 4.2 m."
     parts_added: [road_ruler]
-    callouts: [{ part: road_ruler, text: { en: DEVELOPMENT } }]
+    # no callout: the line names it (LESSONS: no tag that restates the caption)
     cards: [{ type: stat, text: { en: "1 PEDAL TURN ≈ 4.2 M" } }]
     camera: "low side view, tracking the wheel"
 
@@ -66,8 +81,8 @@ beats:
 
   - id: cadence
     say:
-      en: "So why so many? Your legs have a favourite pace: for most riders, about seventy-five to ninety pedal turns a minute. Hold that pace, and the gears take you from about twelve to almost fifty kilometres an hour."
-    visual: "The whole bike rides along the road slab, cranks turning at the same steady pace the whole time; the bike shifts up through the gears and the road speeds up under it. A speed readout climbs from 12 to 49 km/h."
+      en: "So why so many? Your legs have a favourite pace. A typical easy one is about seventy-five to ninety pedal turns a minute. Hold that pace, and the gears take you from about twelve to almost fifty kilometres an hour."
+    visual: "The whole bike rides along the road slab, cranks turning at the same steady pace the whole time; the bike shifts up through the gears and the road speeds up under it. The stat card counts up from 12 to 49 (bible count_up; no new readout overlay)."
     cards: [{ type: stat, text: { en: "AT 85 RPM | ≈ 12 → 49 KM/H" } }]
     camera: "wide three-quarter riding shot, slowly tracking"
 
@@ -81,8 +96,8 @@ beats:
 
   - id: overlap
     say:
-      en: "That's on purpose. Switching rings is a big jump, about a third. With the overlap, most gears exist on both rings, so you can pick the one that keeps the chain straighter."
-    visual: "Top view of the drivetrain: big ring with the biggest cog, the chain runs at a steep angle (marked); the same gear on the small ring runs much straighter. The ladder in a corner shows both dots."
+      en: "That overlap is useful. Dropping to the small ring is a big jump, about a third easier. With the overlap, many gears have a near twin on the other ring, so you can pick the one that keeps the chain straighter."
+    visual: "Top view of the drivetrain: big ring with the biggest cog (50 x 30), the chain runs at a steep angle (marked); almost the same gear on the small ring (34 x 21, 3 % away) runs much straighter. The ladder in a corner shows both dots."
     callouts: [{ part: chain, text: { en: CROSS-CHAINING } }]
     cards: [{ type: stat, text: { en: "50 → 34 | ≈ 1/3 EASIER" } }]
     camera: "top-down over the drivetrain, from the big-ring line to the small-ring line"
@@ -98,16 +113,16 @@ beats:
 
   - id: recap
     say:
-      en: "Quick recap. Teeth up front, divided by teeth at the back: the gear ratio. Times the wheel: metres per pedal turn. Gears keep your legs at their favourite pace. And the two rings overlap, on purpose."
+      en: "Quick recap. Teeth up front, divided by teeth at the back: the gear ratio. Times the wheel: metres per pedal turn. Gears keep your legs at their favourite pace. And the two rings overlap, which is handy."
     visual: "Recap checklist, one item per phrase; each item lights its part (ring and cog, the ruler, the cranks, the ladder's overlap)."
     cards: [{ type: recap, text: { en: "RATIO = FRONT ÷ BACK | × WHEEL = METRES PER TURN | GEARS KEEP YOUR PACE | THE RINGS OVERLAP" } }]
     camera: "drivetrain, slow turn"
 
   - id: teaser
     say:
-      en: "Next episode... Chains. Everyone says they stretch. They don't. So why do they get longer? See you there."
+      en: "Next episode... Chains. Everyone says they stretch. Not really. So why do they get longer? See you there."
     mood: hype
     sentence_pause_ms: 600
     visual: "Close on the chain; one link glows and its pin wobbles in its hole (a hint, no answer)."
-    cards: [{ type: stat, text: { en: "NEXT EPISODE | CHAINS DON'T STRETCH" } }]
+    cards: [{ type: stat, text: { en: "NEXT EPISODE | CHAINS DON'T REALLY STRETCH" } }]
     camera: "macro on the chain"
