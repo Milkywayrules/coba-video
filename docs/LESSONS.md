@@ -249,3 +249,6 @@ Each lesson says what happened and the rule we now follow (and where that rule l
   below, a gear counter in rider words) ties cause to effect.
 - **An arrow lives only as long as its cause.** The cable-pull arrow stayed on until "lets go", so it said "pull" while the small lever let go
   (r22). End every arrow when its motion settles, not at the next cue.
+- **The episode PR's description follows the approvals.** Tick the review level and update the summary in the same step as each
+  `approve` commit, and give the deliverables and the merge method (merge commit) at level 4: Ep03's PR still showed
+  levels 2b-4 open at hand-off (human caught it, 2026-12-22). From a cloud session: `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F body=@file`.
