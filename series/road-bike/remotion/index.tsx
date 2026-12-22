@@ -5,6 +5,7 @@ import { EP01_FPS, EP01_ID, EP01_NARRATION_DIR, Ep01, ep01Metadata } from "./ep0
 import { EP02_FPS, EP02_ID, EP02_NARRATION_DIR, Ep02, ep02Metadata } from "./ep02/Ep02";
 import { EP03_FPS, EP03_ID, EP03_NARRATION_DIR, Ep03, ep03Metadata } from "./ep03/Ep03";
 import { EP02_COVER_ID, Ep02Cover, ep02CoverMetadata } from "./ep02/Cover";
+import { EP03_COVER_ID, Ep03Cover, ep03CoverMetadata } from "./ep03/Cover";
 
 export const compositions: SeriesComposition[] = [
   {
@@ -59,6 +60,17 @@ export const compositions: SeriesComposition[] = [
     durationInFrames: 115 * EP02_FPS,
     defaultProps: { narrationDir: EP02_NARRATION_DIR },
     calculateMetadata: ep02CoverMetadata,
+  },
+  {
+    // Episode 3 cover (TikTok / Reels thumbnail): a still of this at EP03_COVER_FRAME, laid out like Ep02's.
+    id: EP03_COVER_ID,
+    component: Ep03Cover,
+    width: 1080,
+    height: 1920,
+    fps: EP03_FPS,
+    durationInFrames: 105 * EP03_FPS,
+    defaultProps: { narrationDir: EP03_NARRATION_DIR },
+    calculateMetadata: ep03CoverMetadata,
   },
   {
     // Asset review: one isolated part per still (props: partId, view, mode). See scripts/model-sheet.ts.
