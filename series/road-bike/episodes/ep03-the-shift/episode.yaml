@@ -98,7 +98,7 @@ beats:
     parts_added: [cable_shift, shifter_right]
     # no stat card (human 2026-12-22, layouts 17/20): the split screen fills the frame; the gear counter (EASIER / HARDER) and the pull / spring arrows carry it
     camera: "split screen: the rider's view of the lever on top; the derailleur below, swinging side -> rear (climb) -> side (drop)"
-    sentence_pause_ms: 1300     # human 2026-12-21: breath at each end of the camera swing
+    sentence_pause_ms: 900      # human 2026-12-22 (r22): 1300 made the 6-sentence line 20.7 s; 900 keeps a breath at each swing
 
   - id: index
     say:

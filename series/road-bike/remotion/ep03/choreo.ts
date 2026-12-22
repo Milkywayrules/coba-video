@@ -504,6 +504,11 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     hl("brake_lever_right", ixT[0] - sec(0.2), ixT[2] + IX_DUR + sec(0.3)),
     hl("shifter_right", ixE - IX_LAG - sec(0.2), ixE + sec(0.75)),
     hl("limit_screws", c.lmScrews - sec(0.05), speechEnd("limits") - sec(0.1)),
+    // recap: each checklist item lights its part as it lands (human 2026-12-22: "the recap is not showing anything, just a checklist and a voice")
+    hl(RD_GUIDE, c.reGuide - sec(0.05), c.reSlanted - sec(0.15)),
+    hl(RD_PARALLELOGRAM, c.reSlanted - sec(0.05), c.reSpring - sec(0.15)),
+    hl(["rd_cage", "tension_pulley"], c.reSpring - sec(0.05), c.reCable - sec(0.15)),
+    hl("cable_shift", c.reCable - sec(0.05), speechEnd("recap") - sec(0.1)),
     // teaser: both chainrings and the cassette light up, then two pairs of combinations with nearly the same ratio glow in the same colour (the closest two of the 22:
     // 34x13 = 2.615 and 50x19 = 2.632 (0.6 % apart) in orange; 34x14 = 2.429 and 50x21 = 2.381 (2 % apart) in teal). Never a count on screen (episode.yaml research notes).
     hl(["chainring_big", "chainring_small", "cassette"], c.tzGears - sec(0.1), c.tzAlmost - sec(0.5)),
@@ -803,8 +808,10 @@ export const buildChoreo = ({ timing, bible, cards: cardData, callouts: calloutD
     { at: lmCut, move: 0, cut: true, pts: bikeShot(RD_TRAVEL), az: -52, el: 12, fill: 0.95 },
     // payoff: pull back to the whole bike, slow orbit
     { at: rel("payoff", 2.3), move: 3.2, pts: bikeShot(BIKE_POINTS), az: -22, el: 12, fill: 0.92, drift: 4 },
-    // recap: the derailleur close-up, slow turn
-    { at: B("recap").startFrame, move: 0, cut: true, pts: bikeShot(RD_TRAVEL), az: -36, el: 10, fill: 0.92, drift: 6 },
+    // recap: the derailleur close-up. It opens from the rear three-quarter, where the guide wheel shows (from -36 it hides behind the cassette;
+    // human r22: "the recap is not showing anything"), and turns to the drive side as the parallelogram is named
+    { at: B("recap").startFrame, move: 0, cut: true, pts: bikeShot(RD_TRAVEL), az: -62, el: 12, fill: 0.92 },
+    { at: c.reSlanted + sec(1.9), move: 1.6, pts: bikeShot(RD_TRAVEL), az: -36, el: 10, fill: 0.92, drift: 6 },
     // teaser: wide on the drivetrain
     { at: B("teaser").startFrame + sec(1.2), move: 3.0, pts: bikeShot(DRIVE_WIDE), az: -18, el: 8, fill: 0.95, top: 0.26, bottom: 0.66 },
     // brand closer: the same view stepped back so the drivetrain sits above the closer text stack
