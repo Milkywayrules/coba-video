@@ -252,3 +252,14 @@ Each lesson says what happened and the rule we now follow (and where that rule l
 - **The episode PR's description follows the approvals.** Tick the review level and update the summary in the same step as each
   `approve` commit, and give the deliverables and the merge method (merge commit) at level 4: Ep03's PR still showed
   levels 2b-4 open at hand-off (human caught it, 2026-12-22). From a cloud session: `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F body=@file`.
+
+### Round 24 (2026-12-23): Ep04 model sheet (level 2a, r01)
+- **The small ring did not close with the detailed derailleur.** Ep03 only ever used the 50 ring, so the 108-link chain was only proven on 50x11..50x30
+  (and 34x30). On 34x13..34x27 `getDrive` threw: the cage solver never searched past -0.4 rad. The 34 ring takes up 16 more teeth of wrap, so the cage must
+  swing much further back (about -63 deg on 34x13, as a real medium cage does). `CAGE_BACK_LIMIT` in driveline.ts: big ring unchanged (-0.4, Ep01-Ep03
+  byte-identical), small ring -1.15, which keeps 34x11 / 34x12 failing (past the wrap, the corner riders avoid). **Rule:** before a script names a gear,
+  run `getDrive` on every ring x cog it shows; the model sheet group `gearmath` renders each one.
+- A chain-line (cross-chaining) angle is only ~3-6 degrees on this bike (44 mm offset over a 410 mm chainstay). From above it reads only when the camera is
+  nearly straight down (model-sheet view `top`, elevation 88) and the frame is tight; the episode needs a drawn angle mark, not the model alone.
+- `npm run regress` needs every published episode's narration in `out/`; a fresh cloud container has none, so the gate can only run after /narrate is
+  restored there. `npm test` (numeric goldens) still runs.

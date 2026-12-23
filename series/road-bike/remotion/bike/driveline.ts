@@ -170,8 +170,15 @@ const cageWheels = (ring: number, cog: number, phi: number, pivot: P2 = RD.pivot
   return { wheels, guide, tension };
 };
 
-const solveCage = (ring: number, cog: number, links: number, pivot: P2 = RD.pivot): number => {
-  let lo = -0.4; // cage rotated back
+/**
+ * Lowest cage angle the solver searches. The big ring needs no more than -0.4 rad (Ep01-Ep03, unchanged). The small ring on the
+ * 108-link chain (Ep04) takes up 16 more teeth of wrap, so the cage swings much further back, as a real one does: about -63 degrees
+ * on 34x13. 34x11 and 34x12 still do not close (the small-small corner, past the cage's wrap capacity; riders avoid it).
+ */
+const CAGE_BACK_LIMIT = { big: -0.4, small: -1.15 };
+
+const solveCage = (ring: number, cog: number, links: number, pivot: P2 = RD.pivot, back: number = CAGE_BACK_LIMIT.big): number => {
+  let lo = back; // cage rotated back
   let hi = 1.5; // cage rotated far forward (chain shorter)
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
@@ -204,7 +211,7 @@ export const getDrive = (spec: DriveSpec): Drive => {
   if (spec.rd) {
     const pivot = spec.swing ? rdPivotAt(cogZ(cogIdx) - Z_CHAIN) : RD.pivot;
     const links = spec.swing ? CHAIN_LINKS_RD_DETAIL : CHAIN_LINKS;
-    const phi = solveCage(spec.ring, spec.cog, links, pivot);
+    const phi = solveCage(spec.ring, spec.cog, links, pivot, spec.swing && spec.ring === RING_SMALL ? CAGE_BACK_LIMIT.small : CAGE_BACK_LIMIT.big);
     const laid = cageWheels(spec.ring, spec.cog, phi, pivot);
     drive = {
       spec,

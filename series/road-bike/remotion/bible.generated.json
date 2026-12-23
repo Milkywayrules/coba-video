@@ -322,6 +322,13 @@
       "duration_s": 0.15,
       "style": "one sine pulse (up and back) on top of the current-word scale",
       "starts at the spoken onset of the word": null
+    },
+    "gear_ladder": {
+      "font": "cards",
+      "from": "ep04",
+      "style": "card_bg plate (spec-tag border + shadow); title METRES PER PEDAL TURN; one scale 2-10 m, a tick each metre, digits every 2; one row per chainring: 50 (pair_a) above, 34 (pair_b) below, each on a light track of its range so the overlap reads; dots drop onto the scale easiest first; lit gears grow, get their 34×13 label and a dashed ink bracket joins near twins; others dim",
+      "sizes": "full width in the stage zone (ladder beat), about 640 px in a corner (overlap beat)",
+      "code": "series/road-bike/remotion/ep04/overlays.tsx"
     }
   },
   "safe_zones": {

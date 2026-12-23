@@ -1,0 +1,130 @@
+# Episode 04: The gear math (what a gear really is, and why 22 combinations are not 22 different gears)
+# `say` = exact TTS text (numbers spelled out). Cards use digits.
+# Reference bike: bible/canon.md (2 x 11: rings 50 / 34, cassette 11-12-13-14-15-17-19-21-24-27-30; wheel about 2.1 m around).
+# Ep03's teaser promised this episode: "Twenty-two combinations, but some of them are almost the same gear. Why?"
+# Gear math (canon bike): ratio = ring / cog; metres per pedal turn = ratio x 2.1 m.
+#   34x30 1.13 / 2.38 m (easiest), 50x11 4.55 / 9.55 m (hardest): range x4.0.
+#   At 85 rpm: 34x30 12.1 km/h, 50x11 48.7 km/h.
+#   Closest pair: 34x13 2.615 vs 50x19 2.632 (0.6 %). 7 pairs within 5 %. Never put a count of near-duplicates on screen (canon).
+#   Front shift 50 -> 34 = x0.68 (about a third easier).
+id: ep04
+title:
+  en: How Bike Gears Really Work
+thing: { en: the gear math }
+status: script_approved  # production status, see docs/SYSTEM.md "Episode status"
+status_log:
+  - { status: scripting, date: 2026-12-22, note: "draft r1 by /new-episode (research brief docs/research/road-bike-roadmap S4-S6 as the starting source list)" }
+  - { status: scripting, date: 2026-12-22, note: "r2: fact-check applied (0 false, 6 rewordings), sources S1-S8" }
+  - { status: script_approved, date: 2026-12-23, note: "level 1 approved (human): script + shot list r2; picks 34x13 / 50x19 overlap pair and the split-screen hook with two live drivetrains" }
+  - { status: script_approved, date: 2026-12-23, note: "level 2a approved (human): model sheet r01 (drivetrain in the 7 gears, small ring on the detailed derailleur; gear ladder overlay); narration r01 heard and OK (111.8 s paced); look_approved waits for 2b" }
+published: {}
+closer_cta: "FOLLOW FOR EPISODE 5"
+research:
+  status: required
+  reason: gear ratios, development, cadence ranges and gear overlap are not common knowledge; every number must be checked
+  sources:   # fact-check r2, 2026-12-22 (every page opened, quotes checked)
+    - { id: S1, tier: T1, url: "https://www.sheldonbrown.com/gain.html", supports: "development = distance the bike moves per pedal revolution" }
+    - { id: S2, tier: T2, url: "https://en.wikipedia.org/wiki/Bicycle_gearing", supports: "ratio = front / rear teeth; development in metres; the two rings overlap, giving duplicates or near-duplicates" }
+    - { id: S3, tier: T1, url: "https://www.sheldonbrown.com/gears.html", supports: "a typical easy cadence is between 75 and 90 rpm" }
+    - { id: S4, tier: T2, url: "https://en.wikipedia.org/wiki/Cadence_(cycling)", supports: "many recreational riders pedal 60-80 rpm, so no 'most riders' for 75-90" }
+    - { id: S5, tier: T1, url: "https://www.sheldonbrown.com/gear-theory.html", supports: "duplicate gears; big ring with the largest cog makes a sharp chain angle, avoid it" }
+    - { id: S6, tier: T2, url: "https://www.bikeradar.com/advice/workshop/cross-chaining", supports: "the term cross-chaining: extreme chain angle, less efficient, more wear" }
+    - { id: S7, tier: T2, url: "https://en.wikipedia.org/wiki/Bicycle_chain", supports: "half-inch pitch, teeth enter between the rollers: one link per tooth" }
+    - { id: S8, tier: T1, url: "https://www.sheldonbrown.com/chain-wear.html", supports: "chain 'stretch' is mainly wear where the pin turns in the bushing (teaser)" }
+  notes: |
+    0 false claims; 6 rewordings applied: "development" named instead of "your real gear"; 75-90 rpm = "a typical easy" cadence,
+    not "most riders" (S4: many recreational riders 60-80); overlap "useful", not "on purpose" (no source for the design aim);
+    "many gears have a near twin" (13 of 22 within 5 %), not "most exist on both rings"; cross-chaining twin = 34x21 (3 %),
+    50x30 has no exact twin; teaser "Not really" (stretch is wear).
+    Front shift 50 -> 34 = 32 % easier ("about a third"); going up it is 47 % harder, so the line says "dropping to the small ring".
+beats:
+  - id: hook
+    say:
+      en: "Big ring here. Small ring here. Different cogs... and almost exactly the same gear. Why?"
+    mood: explain
+    pause_before_ms: 1000      # COLD OPEN (Ep02/Ep03 style): 1 s of both drivetrains pedaling in sync, no voice
+    visual: "Cold open, split screen (bible overlays.split_screen): top = the chain on the big ring and the 19 cog, bottom = the small ring and the 13 cog. Both cranks turn at the same pace and both rear wheels turn at almost the same speed (a matching spoke marker on each wheel stays in step). On \"Why?\" the split closes into one wide shot of the bike."
+    camera: "top: drivetrain from the drive side, big ring; bottom: same framing, small ring; hard cut to the wide three-quarter on \"Why?\""
+
+  - id: hook-title
+    say:
+      en: "Let's build the gear math from zero!"
+    mood: hype
+    pause_after_ms: 500
+    visual: "Title card slams in; everything except one chainring, one cog, the chain and the rear wheel turns Ghost."
+    cards: [{ type: title, text: { en: "THE GEAR MATH | BUILD IT FROM ZERO" } }]
+    camera: "push in towards the drivetrain"
+
+  - id: ratio
+    say:
+      en: "Start simple. Thirty-four teeth up front, seventeen at the back. One pedal turn pulls thirty-four links of chain... so the back cog turns twice. That's the gear ratio."
+    visual: "Only the small ring, the 17 cog, the chain and the rear wheel are solid. The crank makes one slow turn; a link counter climbs 1 -> 34 as the links pass the ring; a turn marker on the cog goes round twice (two flashes)."
+    parts_added: [chainring_small, cassette, chain, wheel_rear]
+    cards: [{ type: stat, text: { en: "34 ÷ 17 = 2 | WHEEL TURNS PER PEDAL TURN" } }]
+    camera: "drive side, ring and cog both in frame, slow"
+
+  - id: distance
+    say:
+      en: "Two wheel turns. Our wheel rolls about two point one metres per turn, so every pedal turn moves you about four point two metres. That distance has a name: development."
+    reveal: true
+    visual: "The rear wheel rolls along the road slab for one pedal turn and leaves a ruler strip behind it with a tick at each wheel turn; the strip ends at 4.2 m."
+    parts_added: [road_ruler]
+    # no callout: the line names it (LESSONS: no tag that restates the caption)
+    cards: [{ type: stat, text: { en: "1 PEDAL TURN ≈ 4.2 M" } }]
+    camera: "low side view, tracking the wheel"
+
+  - id: range
+    say:
+      en: "Every combination is just one of these distances. Easiest: small ring, biggest cog, about two point four metres. Hardest: big ring, smallest cog, about nine and a half. Four times further."
+    visual: "Both rings and the whole cassette turn solid. Cut to the easiest layout (34 x 30): one pedal turn draws a short ruler. Cut to the hardest (50 x 11): the ruler runs four times as far, the camera pulls back to keep it in frame."
+    parts_added: [chainring_big]
+    cards: [{ type: stat, text: { en: "≈ 2.4 M → ≈ 9.5 M" } }]
+    camera: "side view; pull back with the long ruler"
+
+  - id: cadence
+    say:
+      en: "So why so many? Your legs have a favourite pace. A typical easy one is about seventy-five to ninety pedal turns a minute. Hold that pace, and the gears take you from about twelve to almost fifty kilometres an hour."
+    visual: "The whole bike rides along the road slab, cranks turning at the same steady pace the whole time; the bike shifts up through the gears and the road speeds up under it. The stat card counts up from 12 to 49 (bible count_up; no new readout overlay)."
+    cards: [{ type: stat, text: { en: "AT 85 RPM | ≈ 12 → 49 KM/H" } }]
+    camera: "wide three-quarter riding shot, slowly tracking"
+
+  - id: ladder
+    say:
+      en: "Now line up all twenty-two on one scale. The small ring covers the bottom. The big ring covers the top. And in the middle... they overlap. Thirty-four and thirteen. Fifty and nineteen. Less than one percent apart."
+    reveal: true
+    visual: "Gear ladder (new overlay): 22 dots slide onto one metres-per-pedal-turn scale, small-ring gears in one colour, big-ring gears in the other. The two rows overlap in the middle. 34 x 13 and 50 x 19 light up and land on the same spot."
+    cards: [{ type: stat, text: { en: "34×13 ≈ 50×19 | < 1 % APART" } }]
+    camera: "the drivetrain small behind the ladder, Ghost"
+
+  - id: overlap
+    say:
+      en: "That overlap is useful. Dropping to the small ring is a big jump, about a third easier. With the overlap, many gears have a near twin on the other ring, so you can pick the one that keeps the chain straighter."
+    visual: "Top view of the drivetrain: big ring with the biggest cog (50 x 30), the chain runs at a steep angle (marked); almost the same gear on the small ring (34 x 21, 3 % away) runs much straighter. The ladder in a corner shows both dots."
+    callouts: [{ part: chain, text: { en: CROSS-CHAINING } }]
+    cards: [{ type: stat, text: { en: "50 → 34 | ≈ 1/3 EASIER" } }]
+    camera: "top-down over the drivetrain, from the big-ring line to the small-ring line"
+
+  - id: payoff
+    say:
+      en: "Congratulations! You built the gear math. Twenty-two combinations, one number each: how far one pedal turn takes you."
+    mood: hype
+    reveal: true
+    visual: "Camera pulls back; the full bike rides and shifts, every part solid; the ladder dot of the current gear lights up with each shift."
+    cards: [{ type: title, text: { en: "CONGRATULATIONS! | YOU BUILT THE GEAR MATH" } }]
+    camera: "pull back to the whole bike, slow orbit"
+
+  - id: recap
+    say:
+      en: "Quick recap. Teeth up front, divided by teeth at the back: the gear ratio. Times the wheel: metres per pedal turn. Gears keep your legs at their favourite pace. And the two rings overlap, which is handy."
+    visual: "Recap checklist, one item per phrase; each item lights its part (ring and cog, the ruler, the cranks, the ladder's overlap)."
+    cards: [{ type: recap, text: { en: "RATIO = FRONT ÷ BACK | × WHEEL = METRES PER TURN | GEARS KEEP YOUR PACE | THE RINGS OVERLAP" } }]
+    camera: "drivetrain, slow turn"
+
+  - id: teaser
+    say:
+      en: "Next episode... Chains. Everyone says they stretch. Not really. So why do they get longer? See you there."
+    mood: hype
+    sentence_pause_ms: 600
+    visual: "Close on the chain; one link glows and its pin wobbles in its hole (a hint, no answer)."
+    cards: [{ type: stat, text: { en: "NEXT EPISODE | CHAINS DON'T REALLY STRETCH" } }]
+    camera: "macro on the chain"

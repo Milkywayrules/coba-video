@@ -5,7 +5,7 @@
 | 01 | Build a road bike from zero | whole bike, overview: frame, drive, gears, derailleur, brakes | published |
 | 02 | Why the back wheel clicks when you coast | freehub: pawls + ratchet ring | published |
 | 03 | How a derailleur actually shifts | parallelogram, spring, jockey wheels, cable pull | ready_to_publish |
-| 04 | Gears: the math your legs feel | ratios, development (metres per crank turn), cadence about 75–90 rpm, overlapping combos; indexed-shift detent | idea |
+| 04 | Gears: the math your legs feel | ratios, development (metres per crank turn), cadence about 75–90 rpm, overlapping combos; indexed-shift detent | script_approved |
 | 05 | Chains don't stretch | pins + bushings wear, pitch past 1/2 in, cog wear; replace at about 0.5 % | idea |
 | 06 | Why a moving bike stays up | steer-into-the-fall; gyro and trail not necessary; only inside a speed range | idea |
 | 07 | Hydraulic disc brakes | incompressible fluid, small master piston → bigger caliper pistons; rim caliper as comparison | idea |

@@ -6,6 +6,8 @@ import { EP02_FPS, EP02_ID, EP02_NARRATION_DIR, Ep02, ep02Metadata } from "./ep0
 import { EP03_FPS, EP03_ID, EP03_NARRATION_DIR, Ep03, ep03Metadata } from "./ep03/Ep03";
 import { EP02_COVER_ID, Ep02Cover, ep02CoverMetadata } from "./ep02/Cover";
 import { EP03_COVER_ID, Ep03Cover, ep03CoverMetadata } from "./ep03/Cover";
+import { EP04_FPS, EP04_ID, EP04_NARRATION_DIR, Ep04, ep04Metadata } from "./ep04/Ep04";
+import { EP04_LADDER_PREVIEW_ID, Ep04LadderPreview } from "./ep04/LadderPreview";
 
 export const compositions: SeriesComposition[] = [
   {
@@ -51,6 +53,17 @@ export const compositions: SeriesComposition[] = [
     calculateMetadata: ep03Metadata,
   },
   {
+    // Episode 4 ("The gear math"), English. Length and timing come from the narration manifest (calculateMetadata); 118 s is only the placeholder.
+    id: EP04_ID,
+    component: Ep04,
+    width: 1080,
+    height: 1920,
+    fps: EP04_FPS,
+    durationInFrames: 118 * EP04_FPS,
+    defaultProps: { narrationDir: EP04_NARRATION_DIR },
+    calculateMetadata: ep04Metadata,
+  },
+  {
     // Episode 2 cover (TikTok / Reels thumbnail): a still of this at EP02_COVER_FRAME = the episode scene + title and episode tags, laid out for the 3:4 profile grid.
     id: EP02_COVER_ID,
     component: Ep02Cover,
@@ -71,6 +84,15 @@ export const compositions: SeriesComposition[] = [
     durationInFrames: 105 * EP03_FPS,
     defaultProps: { narrationDir: EP03_NARRATION_DIR },
     calculateMetadata: ep03CoverMetadata,
+  },
+  {
+    // Ep04 look review (level 2a): the gear ladder overlay, frame 0..2 = the three ways the episode uses it (ep04/LadderPreview.tsx).
+    id: EP04_LADDER_PREVIEW_ID,
+    component: Ep04LadderPreview,
+    width: 1080,
+    height: 1920,
+    fps: 30,
+    durationInFrames: 3,
   },
   {
     // Asset review: one isolated part per still (props: partId, view, mode). See scripts/model-sheet.ts.
