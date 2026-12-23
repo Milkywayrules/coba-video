@@ -8,7 +8,7 @@
   "thing": {
     "en": "the gear math"
   },
-  "status": "scripting",
+  "status": "script_approved",
   "status_log": [
     {
       "status": "scripting",
@@ -19,6 +19,11 @@
       "status": "scripting",
       "date": "2026-12-22",
       "note": "r2: fact-check applied (0 false, 6 rewordings), sources S1-S8"
+    },
+    {
+      "status": "script_approved",
+      "date": "2026-12-23",
+      "note": "level 1 approved (human): script + shot list r2; picks 34x13 / 50x19 overlap pair and the split-screen hook with two live drivetrains"
     }
   ],
   "published": {},

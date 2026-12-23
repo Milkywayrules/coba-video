@@ -78,6 +78,13 @@ export const GROUPS: Record<string, [string, string, Record<string, unknown>?][]
     ["derailleur on bike, cog 30 (50 ring)", `${RD_ALL},${CASSETTE_ALL},chain,hub_rear,chain_stays`, { rdCog: 30, frame: `${RD_ALL},cog_21` }],
   ],
   brakes: ["brake_front", "brake_rear", "cable_brake", "cable_shift"].map((p) => [p, p]),
+  // Ep04 "The gear math": the whole drivetrain (detailed derailleur, 108-link chain) in every gear the episode shows. No new part ids:
+  // the new thing is the small ring with the detailed derailleur (cage swings back to about -63 deg on 34x13, driveline.ts).
+  gearmath: ([[34, 17], [34, 30], [50, 11], [34, 13], [50, 19], [50, 30], [34, 21]] as const).map(([ring, cog]): [string, string, Record<string, unknown>] => [
+    `${ring}x${cog}${ring === 50 && cog === 30 ? " (cross-chained)" : ""}`,
+    `${RD_ALL},${CASSETTE_ALL},chain,chainring_big,chainring_small,crank_right,derailleur_front,hub_rear,chain_stays`,
+    { rdRing: ring, rdCog: cog },
+  ]),
 };
 /** Extra columns of one group (after the standard ones): the derailleur is read from behind and along its slanted pins. */
 const EXTRA_COLS: Record<string, [string, string, string][]> = {
@@ -87,7 +94,17 @@ const EXTRA_COLS: Record<string, [string, string, string][]> = {
     ["solid_front", "front", "solid"],
   ],
 };
-const colsOf = (group: string): [string, string, string][] => [...COLS, ...(EXTRA_COLS[group] ?? [])];
+/** Groups that replace the standard columns: Ep04's gears are read from the side (ring, cog, cage), from above (the chain line) and as Ghost / highlight. */
+const OWN_COLS: Record<string, [string, string, string][]> = {
+  gearmath: [
+    ["solid_side", "side", "solid"],
+    ["solid_3q", "three_quarter", "solid"],
+    ["solid_top", "top", "solid"],
+    ["ghost_3q", "three_quarter", "ghost"],
+    ["highlight_3q", "three_quarter", "highlight"],
+  ],
+};
+const colsOf = (group: string): [string, string, string][] => OWN_COLS[group] ?? [...COLS, ...(EXTRA_COLS[group] ?? [])];
 const COLS: [string, string, string][] = [
   ["solid_side", "side", "solid"],
   ["solid_3q", "three_quarter", "solid"],
