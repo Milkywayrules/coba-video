@@ -16,6 +16,7 @@ status_log:
   - { status: scripting, date: 2026-12-22, note: "draft r1 by /new-episode (research brief docs/research/road-bike-roadmap S4-S6 as the starting source list)" }
   - { status: scripting, date: 2026-12-22, note: "r2: fact-check applied (0 false, 6 rewordings), sources S1-S8" }
   - { status: script_approved, date: 2026-12-23, note: "level 1 approved (human): script + shot list r2; picks 34x13 / 50x19 overlap pair and the split-screen hook with two live drivetrains" }
+  - { status: script_approved, date: 2026-12-23, note: "level 2a approved (human): model sheet r01 (drivetrain in the 7 gears, small ring on the detailed derailleur; gear ladder overlay); narration r01 heard and OK (111.8 s paced); look_approved waits for 2b" }
 published: {}
 closer_cta: "FOLLOW FOR EPISODE 5"
 research:

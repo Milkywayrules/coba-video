@@ -24,6 +24,11 @@
       "status": "script_approved",
       "date": "2026-12-23",
       "note": "level 1 approved (human): script + shot list r2; picks 34x13 / 50x19 overlap pair and the split-screen hook with two live drivetrains"
+    },
+    {
+      "status": "script_approved",
+      "date": "2026-12-23",
+      "note": "level 2a approved (human): model sheet r01 (drivetrain in the 7 gears, small ring on the detailed derailleur; gear ladder overlay); narration r01 heard and OK (111.8 s paced); look_approved waits for 2b"
     }
   ],
   "published": {},
